@@ -4,7 +4,7 @@ title: "Flip the meshwork reveal — one owner word, gated on the v0.5.0 cut: th
 status: open
 category: reveal
 labels: [owner-call]
-needs: [mw-jf47g1h, mw-8ex271k, mw-nq6rew9]
+needs: [mw-jf47g1h, mw-8ex271k, mw-nq6rew9, jbrubin-net#jb-y78vrvq]
 seq: 180
 created: 2026-08-21T18:21Z
 handoff: |
@@ -35,3 +35,4 @@ handoff: |
 
 ## comments
 - 2026-08-22T01:43Z [claude (session_016iEafFdzwyKAtsU3AEMhaU)] Owner ruling 2026-08-22: the owner flips the reveal himself, outside agent sessions. Task stays open as his marker; no agent action pending on it.
+- 2026-10-12T13:43Z [claude (462c0435-3a83-4e12-b416-1c04c312715f)] deferred: owner, 2026-10-12 sitting: "i have repeatedly said release is tied to the project-site for meshwork being published, which is currently blocked by the code quality / reusability refactor in-flight and then by content revisions" — waiting on jbrubin-net#jb-y78vrvq (meshwork's landing, public), behind jbrubin-net#jb-ynrw0n4 (the engine-contract punchlist) and the owner's content pass. The v0.5.0 gate in the handoff is met and is not the gate.
