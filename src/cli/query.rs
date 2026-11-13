@@ -169,10 +169,21 @@ fn block_on<T>(
         .build()
         .map_err(|e| e.to_string())?;
     // A failing query names every queryable table — the graph must be
-    // discoverable from the error, not archaeology (mw-0ssk8dg).
+    // discoverable from the error, not archaeology (mw-0ssk8dg) — and,
+    // first, where the refused name lives when it lives somewhere.
     rt.block_on(work).map_err(|e| {
+        let mut refusal = e.to_string();
+        if let Some(line) = super::query_hints::pointing_line(&e) {
+            // The engine guesses a function by spelling (`array_concat` for
+            // `group_concat`); with the right one in hand its guess goes.
+            if let Some(guess) = refusal.find("\nDid you mean") {
+                refusal.truncate(guess);
+            }
+            refusal.push_str("\n  ");
+            refusal.push_str(line);
+        }
         format!(
-            "{e}\n  queryable tables: {} (columns: q --help)\n  views: {} (FORMAT.md §Views)",
+            "{refusal}\n  queryable tables: {} (columns: q --help)\n  views: {} (FORMAT.md §Views)",
             crate::tables::TABLES.join(", "),
             crate::views::VIEWS.join(", ")
         )

@@ -206,3 +206,84 @@ fn portfolio_q_resolves_reached_for_names() {
     );
     assert_eq!(out, "src | dst\naz-x9b2 | beta#bz-c0r3\n(1 rows)\n");
 }
+
+/// The line `q` adds to a refusal when the name asked for lives somewhere
+/// else — the second line of stderr, under the engine's own message.
+fn pointing_line(repo: &Path, sql: &str) -> String {
+    let err = stderr_of(&meshwork(repo).args(["q", sql]).assert().failure());
+    let mut lines = err.lines().skip_while(|l| !l.starts_with("meshwork: "));
+    lines.next();
+    lines.next().unwrap_or_default().to_string()
+}
+
+/// A refused name that exists as an edge, a view column or a table gets one
+/// line saying where; a refused name that exists nowhere gets none.
+#[test]
+fn q_refusal_names_the_relation_that_has_it() {
+    let (_g, repo, _) = names_store();
+
+    for (sql, wants) in [
+        // An edge kind, and the view that already joins it.
+        (
+            "SELECT id FROM tasks WHERE answers IS NOT NULL",
+            &["kind = 'answers'", "asks", "answer_gid"][..],
+        ),
+        ("SELECT id, needs FROM tasks", &["kind = 'needs'", "graph.needs_open"]),
+        // Lifecycle times live in `facts`.
+        ("SELECT id, closed FROM tasks", &["facts.done_at"]),
+        ("SELECT id, closed_at FROM tasks", &["facts.done_at"]),
+        ("SELECT id, updated FROM tasks", &["facts.last_activity"]),
+        // A table, and a thing no table carries.
+        (
+            "SELECT id FROM tasks WHERE labels LIKE '%ask%'",
+            &["labels is a table", "l.gid = t.gid"],
+        ),
+        ("SELECT id, docs FROM tasks", &["not projected", "show <id>"]),
+        // The names the side tables do not use.
+        (
+            "SELECT text FROM comments WHERE task_id = 'x'",
+            &["id", "gid"],
+        ),
+        ("SELECT body FROM comments", &["comments.text"]),
+        ("SELECT at FROM log", &["date"]),
+        ("SELECT \"to\" FROM tasks", &["to_repo", "addressed_to"]),
+        // A function by its other name.
+        (
+            "SELECT group_concat(title) FROM tasks",
+            &["string_agg("],
+        ),
+    ] {
+        let line = pointing_line(&repo, sql);
+        assert!(line.starts_with("  "), "`{sql}` got no pointing line: {line:?}");
+        for want in wants {
+            assert!(line.contains(want), "`{sql}`: {line:?} lacks {want:?}");
+        }
+        assert!(!line.contains("queryable tables"), "`{sql}`: {line:?}");
+    }
+
+    // Nothing to point at: the refusal goes straight to the table list —
+    // after the engine's own guess, when it makes one.
+    let line = pointing_line(&repo, "SELECT nope FROM tasks");
+    assert!(line.starts_with("  queryable tables:"), "{line:?}");
+    let err = stderr_of(
+        &meshwork(&repo)
+            .args(["q", "SELECT array_concatt(title) FROM tasks"])
+            .assert()
+            .failure(),
+    );
+    assert!(
+        err.contains("Did you mean 'array_concat'?\n  queryable tables:"),
+        "{err}"
+    );
+
+    // `portfolio q` points the same way.
+    let (dir, portfolio) = portfolio_fixture();
+    let err = stderr_of(
+        &meshwork(dir.path())
+            .env("MESHWORK_PORTFOLIO", &portfolio)
+            .args(["portfolio", "q", "SELECT id, closed FROM tasks"])
+            .assert()
+            .failure(),
+    );
+    assert!(err.contains("facts.done_at"), "{err}");
+}

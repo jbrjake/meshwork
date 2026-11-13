@@ -19,6 +19,7 @@ mod prime;
 mod prime_render;
 mod pulse;
 mod query;
+mod query_hints;
 mod search;
 mod set;
 mod show;

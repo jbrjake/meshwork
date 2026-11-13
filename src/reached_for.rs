@@ -54,7 +54,8 @@ pub const NAMES: [Name; 4] = [
 ];
 
 /// The field a planning error could not find, whatever wraps the error.
-fn field_not_found(e: &DataFusionError) -> Option<&str> {
+#[must_use]
+pub fn field_not_found(e: &DataFusionError) -> Option<&str> {
     let DataFusionError::SchemaError(schema, _) = e.find_root() else {
         return None;
     };
