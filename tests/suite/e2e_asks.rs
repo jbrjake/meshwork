@@ -216,8 +216,8 @@ fn asks_verb_in_and_out() {
     let out = at(&beta, &portfolio, &["asks"]);
     assert!(
         out.starts_with(
-            "asks in (7): 7 unanswered \u{b7} 0 being answered \u{b7} 0 answered and not yet \
-             closed there\n  unanswered:\n"
+            "asks in (7):\n  7 unanswered \u{b7} 0 being answered \u{b7} 0 answered and not yet \
+             closed there\n"
         ),
         "{out}"
     );
@@ -226,9 +226,9 @@ fn asks_verb_in_and_out() {
     }
     assert!(
         out.contains(&format!(
-            "asks out (1): 0 unanswered \u{b7} 1 being answered \u{b7} 0 answered and not yet \
-             closed here\n  being answered:\n    bz-a5k040  \u{2192} alpha  Ask bz-a5k040 of \
-             alpha  (8d)  answered-by alpha#{answer} (open)\n"
+            "asks out (1):\n  0 unanswered \u{b7} 1 being answered \u{b7} 0 answered and not yet \
+             closed here\n  bz-a5k040  \u{2192} alpha  Ask bz-a5k040 of alpha  (8d)  \
+             answered-by alpha#{answer} (open)\n"
         )),
         "{out}"
     );
@@ -266,8 +266,8 @@ fn asks_verb_in_and_out() {
     assert!(alone.contains("asks in (0):\n  (none \u{2014} no registry"), "{alone}");
     assert!(
         alone.contains(
-            "asks out (1): 1 unanswered \u{b7} 0 being answered \u{b7} 0 answered and not yet \
-             closed here\n  unanswered:\n    bz-a5k040"
+            "asks out (1):\n  1 unanswered \u{b7} 0 being answered \u{b7} 0 answered and not yet \
+             closed here\n  bz-a5k040"
         ),
         "{alone}"
     );

@@ -125,7 +125,7 @@ fn session_tally_on_add_and_close() {
     let (_g, repo) = git_repo("work");
     init_store(&repo);
 
-    // No session author: no tally, and the log line is the bare form.
+    // No session author: no tally.
     let out = stdout_of(
         &meshwork(&repo)
             .args(["add", "Nobody's", "--verify", "true"])
@@ -134,45 +134,40 @@ fn session_tally_on_add_and_close() {
     );
     assert_eq!(out.lines().count(), 2, "{out}");
     let nobody = first_line(&out);
-    let file = std::fs::read_to_string(task_file(&repo, &nobody)).unwrap();
-    assert!(file.ends_with(" created\n"), "{file}");
 
-    // A session author: the log says who, and the last line counts.
+    // A session author: the last line counts. The task file is the file
+    // it always was — who filed it is the session's note, not the task's.
     let out = as_session(&repo, S1, &["add", "First", "--verify", "true"]);
     let first = first_line(&out);
     assert_eq!(out.lines().last().unwrap(), "this session: 1 filed, 0 closed");
     let file = std::fs::read_to_string(task_file(&repo, &first)).unwrap();
-    assert!(file.ends_with(&format!(" created by {S1}\n")), "{file}");
+    assert!(file.ends_with(" created\n"), "{file}");
     let out = as_session(&repo, S1, &["add", "Second", "--verify", "true"]);
     let second = first_line(&out);
     assert_eq!(out.lines().last().unwrap(), "this session: 2 filed, 0 closed");
 
-    // `close` counts too, and records the closer ahead of the anchor.
+    // `close` counts too, and writes the done line it always wrote.
     let out = as_session(&repo, S1, &["close", &first]);
     assert_eq!(
         out,
         format!("{first} open→done (verify exit 0)\nthis session: 2 filed, 1 closed\n")
     );
     let file = std::fs::read_to_string(task_file(&repo, &first)).unwrap();
-    assert!(
-        file.ends_with(&format!(" open→done — verify exit 0 — closed by {S1}\n")),
-        "{file}"
-    );
-    // Closed twice by one session is one task closed.
+    assert!(file.ends_with(" open→done — verify exit 0\n"), "{file}");
+    // A task reopened is not a closed task; closed again, it is one task.
     as_session(&repo, S1, &["reopen", &first]);
+    let out = as_session(&repo, S1, &["add", "Third", "--verify", "true"]);
+    assert_eq!(out.lines().last().unwrap(), "this session: 3 filed, 0 closed");
     let out = as_session(&repo, S1, &["close", &first, "--waive", "checked by hand"]);
-    assert_eq!(out.lines().last().unwrap(), "this session: 2 filed, 1 closed");
+    assert_eq!(out.lines().last().unwrap(), "this session: 3 filed, 1 closed");
     let file = std::fs::read_to_string(task_file(&repo, &first)).unwrap();
-    assert!(
-        file.ends_with(&format!(" open→done — waived: checked by hand — closed by {S1}\n")),
-        "{file}"
-    );
+    assert!(file.ends_with(" open→done — waived: checked by hand\n"), "{file}");
 
     // Another session counts its own; a close of someone else's filing is
     // a close of theirs.
     let out = as_session(&repo, S2, &["close", &second]);
     assert_eq!(out.lines().last().unwrap(), "this session: 0 filed, 1 closed");
-    // A close with no session author says nothing and records nobody.
+    // A close with no session author says nothing and notes nobody.
     let out = stdout_of(&meshwork(&repo).args(["close", &nobody]).assert().success());
     assert_eq!(out, format!("{nobody} open→done (verify exit 0)\n"));
 
@@ -182,29 +177,41 @@ fn session_tally_on_add_and_close() {
             .env("MESHWORK_AUTHOR", S1)
             .args(["add", "--batch", "-"])
             .write_stdin(
-                "---\ntitle: Three\nverify: \"true\"\n---\n---\ntitle: Four\nverify: \"true\"\n---\n",
+                "---\ntitle: Four\nverify: \"true\"\n---\n---\ntitle: Five\nverify: \"true\"\n---\n",
             )
             .assert()
             .success(),
     );
     assert_eq!(out.matches("this session:").count(), 1, "{out}");
-    assert_eq!(out.lines().last().unwrap(), "this session: 4 filed, 1 closed");
-    let batch_id = first_line(&out);
-    let file = std::fs::read_to_string(task_file(&repo, &batch_id)).unwrap();
-    assert!(file.ends_with(&format!(" created by {S1}\n")), "{file}");
+    assert_eq!(out.lines().last().unwrap(), "this session: 5 filed, 1 closed");
 
     // `--json` carries the counts; a dry run files nothing and counts nothing.
-    let out = as_session(&repo, S1, &["add", "Five", "--verify", "true", "--json"]);
+    let out = as_session(&repo, S1, &["add", "Six", "--verify", "true", "--json"]);
     let v: serde_json::Value = serde_json::from_str(&out).unwrap();
     assert_eq!(
         v["data"]["session"],
-        serde_json::json!({ "filed": 5, "closed": 1 }),
+        serde_json::json!({ "filed": 6, "closed": 1 }),
         "{out}"
     );
-    let out = as_session(&repo, S1, &["add", "Six", "--verify", "true", "--dry-run"]);
+    let out = as_session(&repo, S1, &["add", "Seven", "--verify", "true", "--dry-run"]);
     assert!(!out.contains("this session:"), "{out}");
+    let out = as_session(&repo, S1, &["add", "Seven", "--verify", "true"]);
+    assert_eq!(out.lines().last().unwrap(), "this session: 7 filed, 1 closed");
 
-    // The creation stamp is provenance, not news: prime does not quote it.
-    let prime = as_session(&repo, S1, &["prime"]);
-    assert!(!prime.contains("created by"), "{prime}");
+    // The count is this clone's own note: it sits in the cache that
+    // ignores itself, git never sees it, and losing it loses the count
+    // and nothing else.
+    let ledger = repo.join("docs/meshwork/.cache/session-ledger");
+    assert!(ledger.exists());
+    let status = std::process::Command::new("git")
+        .args(["status", "--porcelain", "--untracked-files=all"])
+        .current_dir(&repo)
+        .output()
+        .unwrap();
+    let status = String::from_utf8(status.stdout).unwrap();
+    assert!(status.contains(".cache/.gitignore"), "{status}");
+    assert!(!status.contains("session-ledger"), "{status}");
+    std::fs::remove_file(&ledger).unwrap();
+    let out = as_session(&repo, S1, &["add", "After the cache went", "--verify", "true"]);
+    assert_eq!(out.lines().last().unwrap(), "this session: 1 filed, 0 closed");
 }

@@ -122,8 +122,7 @@ fn close_waived(
         &out,
         "log",
         &format!(
-            "{today} {from}→done — waived: {reason}{}{}",
-            super::session::closed_by(author.as_deref()),
+            "{today} {from}→done — waived: {reason}{}",
             head_anchor(root)
         ),
     );
@@ -149,7 +148,9 @@ struct Afterword {
 }
 
 impl Afterword {
+    /// Note the close for the session, then read what follows from it.
     fn read(root: &std::path::Path, task: &crate::parse::Task, author: Option<&str>) -> Self {
+        super::session::record(root, author, super::session::Act::Closed, &[&task.id]);
         Self {
             leaves: super::close_leaves::gather(task),
             tally: super::session::Tally::read(root, author),
@@ -235,11 +236,7 @@ pub(crate) fn run(args: &CloseArgs, json: bool) -> Result<(), String> {
             let out = append_section_entry(
                 &out,
                 "log",
-                &format!(
-                    "{today} {from}→done — verify exit 0{}{}",
-                    super::session::closed_by(author.as_deref()),
-                    head_anchor(&root)
-                ),
+                &format!("{today} {from}→done — verify exit 0{}", head_anchor(&root)),
             );
             std::fs::write(&path, out).map_err(|e| e.to_string())?;
             crate::store::relocate_for_status(&path, true).map_err(|e| e.to_string())?;

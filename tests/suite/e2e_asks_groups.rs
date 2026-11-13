@@ -60,31 +60,32 @@ fn asks_fixture() -> (
 fn asks_groups_by_state_and_names_next() {
     let (_dir, portfolio, alpha, beta, done_old, live) = asks_fixture();
 
+    // The header and the rows are spelled as they always were; the counts
+    // are a line of their own, and the states are the order of the rows.
     let out = at(&beta, &portfolio, &["asks"]);
     let (inbound, outbound) = out.split_once("asks out ").unwrap();
     assert_eq!(
         inbound,
-        "asks in (1): 1 unanswered \u{b7} 0 being answered \u{b7} 0 answered and not yet closed there\n\
-         \x20 unanswered:\n\
-         \x20   alpha#az-1nb0und  Ask az-1nb0und of beta  (10d)\n"
+        "asks in (1):\n\
+         \x20 1 unanswered \u{b7} 0 being answered \u{b7} 0 answered and not yet closed there\n\
+         \x20 alpha#az-1nb0und  Ask az-1nb0und of beta  (10d)\n"
     );
     let lines: Vec<&str> = outbound.lines().collect();
+    assert_eq!(lines[0], "(4):");
     assert_eq!(
-        lines[0],
-        "(4): 1 unanswered \u{b7} 1 being answered \u{b7} 2 answered and not yet closed here"
+        lines[1],
+        "  1 unanswered \u{b7} 1 being answered \u{b7} 2 answered and not yet closed here"
     );
-    assert_eq!(lines[1], "  unanswered:");
-    assert_eq!(lines[2], "    bz-un4n5w  \u{2192} alpha  Ask bz-un4n5w of alpha  (13d)");
-    assert_eq!(lines[3], "  being answered:");
+    assert_eq!(lines[2], "  bz-un4n5w  \u{2192} alpha  Ask bz-un4n5w of alpha  (13d)");
     assert_eq!(
-        lines[4],
+        lines[3],
         format!(
-            "    bz-n3w35t  \u{2192} alpha  Ask bz-n3w35t of alpha  (18d)  answered-by alpha#{live} (open)"
+            "  bz-n3w35t  \u{2192} alpha  Ask bz-n3w35t of alpha  (18d)  answered-by alpha#{live} (open)"
         )
     );
-    assert_eq!(lines[5], "  answered and not yet closed here:");
-    assert!(lines[6].starts_with("    bz-0ld35t  \u{2192} alpha  "), "{out}");
-    assert!(lines[6].ends_with(&format!("answered-by alpha#{done_old} (done)")), "{out}");
+    assert!(lines[4].starts_with("  bz-0ld35t  \u{2192} alpha  "), "{out}");
+    assert!(lines[4].ends_with(&format!("answered-by alpha#{done_old} (done)")), "{out}");
+    assert!(lines[6].starts_with("  bz-m1ddle  \u{2192} alpha  "), "{out}");
     // One ask named, the oldest answered, and worded as one thing to do.
     let next = lines.last().unwrap();
     assert!(next.starts_with("  next: bz-0ld35t \u{2014} "), "{out}");
@@ -96,7 +97,7 @@ fn asks_groups_by_state_and_names_next() {
     let out = at(&alpha, &portfolio, &["asks"]);
     assert!(
         out.starts_with(
-            "asks in (4): 1 unanswered \u{b7} 1 being answered \u{b7} 2 answered and not yet closed there\n"
+            "asks in (4):\n  1 unanswered \u{b7} 1 being answered \u{b7} 2 answered and not yet closed there\n"
         ),
         "{out}"
     );

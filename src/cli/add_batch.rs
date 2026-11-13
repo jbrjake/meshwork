@@ -65,13 +65,12 @@ pub(crate) fn run(source: &str, dry_run: bool, json: bool) -> Result<(), String>
     // writing ANY file (partial failure writes nothing).
     let today = crate::clock::stamp();
     let author = super::session::author()?;
-    let created = super::session::created_note(author.as_deref());
     let mut files: Vec<(std::path::PathBuf, String, String)> = Vec::new(); // (path, rel, text)
     let mut verifies: Vec<Option<String>> = Vec::new();
     let mut froms: Vec<String> = Vec::new();
     for (i, (entry, id)) in entries.iter().zip(&ids).enumerate() {
         let n = i + 1;
-        let text = render_task(entry, id, &today, &created, &by_handle)
+        let text = render_task(entry, id, &today, &by_handle)
             .map_err(|e| format!("batch task {n}: {e}"))?;
         let file_name = format!("{id}-{}.md", slug_of(&entry.fm));
         let task = match parse_task_str(&file_name, &text) {
@@ -128,11 +127,7 @@ pub(crate) fn run(source: &str, dry_run: bool, json: bool) -> Result<(), String>
             }
         }
     }
-    let froms: Vec<&str> = froms.iter().map(String::as_str).collect();
-    let afterword = Afterword {
-        in_hand: super::session::in_hand(&tasks_dir, &froms, author.as_deref()),
-        tally: super::session::Tally::read(&root, author.as_deref()),
-    };
+    let afterword = Afterword::read(&root, &ids, &froms, author.as_deref());
     emit(json, &ids, &files, false, &afterword);
     Ok(())
 }
@@ -143,6 +138,24 @@ pub(crate) fn run(source: &str, dry_run: bool, json: bool) -> Result<(), String>
 struct Afterword {
     in_hand: Vec<super::session::InHand>,
     tally: Option<super::session::Tally>,
+}
+
+impl Afterword {
+    /// Note every minted id for the session, then read what follows.
+    fn read(
+        root: &std::path::Path,
+        ids: &[String],
+        froms: &[String],
+        author: Option<&str>,
+    ) -> Self {
+        let minted: Vec<&str> = ids.iter().map(String::as_str).collect();
+        super::session::record(root, author, super::session::Act::Filed, &minted);
+        let froms: Vec<&str> = froms.iter().map(String::as_str).collect();
+        Self {
+            in_hand: super::session::in_hand(root, &froms, author),
+            tally: super::session::Tally::read(root, author),
+        }
+    }
 }
 
 /// The per-document checks every batch task passes before any file is
@@ -297,7 +310,6 @@ fn render_task(
     entry: &Entry,
     id: &str,
     today: &str,
-    created: &str,
     by_handle: &BTreeMap<String, String>,
 ) -> Result<String, String> {
     let mut fm = format!("id: {id}\n");
@@ -333,7 +345,7 @@ fn render_task(
         let _ = writeln!(text, "{}", entry.body);
     }
     if !entry.body.contains("## log") {
-        let _ = write!(text, "\n## log\n- {today} {created}\n");
+        let _ = write!(text, "\n## log\n- {today} created\n");
     }
     Ok(text)
 }

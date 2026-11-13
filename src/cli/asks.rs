@@ -1,8 +1,8 @@
 //! `asks` (mw-jf47g1h, MW-M2): the asks in full, both directions — every
 //! live ask addressed to this repo, and every ask this repo owes elsewhere
-//! — sorted by what each needs next: unanswered, being answered, answered
-//! and not yet closed by its asker. Under an ask out, one line of what its
-//! answerer wrote; under the answered ones, the single ask to take next.
+//! — counted and ordered by what each needs next: unanswered, being
+//! answered, answered and not yet closed by its asker. Under an ask out,
+//! one line of what its answerer wrote; last, the single ask to take next.
 //! The same read-time join `prime` and `ready` render capped; this is the
 //! verb their footnotes name, uncapped by definition. The union is read
 //! once; nothing is written and nothing is sent.
@@ -77,9 +77,11 @@ fn next_out(asks_out: &[Outbound]) -> Option<&Outbound> {
         .find(|a| Group::of(a.answer.as_ref()) == Group::Answered)
 }
 
-/// `asks in (4): 1 unanswered · 1 being answered · 2 answered and …`.
-fn heading(direction: &str, closes: &str, groups: &[Group]) -> String {
-    let counts: Vec<String> = GROUPS
+/// `1 unanswered · 1 being answered · 2 answered and not yet closed here`
+/// — all three states, zeros included, so the line reads the same way
+/// every time.
+fn counts(closes: &str, groups: &[Group]) -> String {
+    GROUPS
         .iter()
         .map(|g| {
             format!(
@@ -88,21 +90,20 @@ fn heading(direction: &str, closes: &str, groups: &[Group]) -> String {
                 g.label(closes)
             )
         })
-        .collect();
-    format!(
-        "asks {direction} ({}): {}",
-        groups.len(),
-        counts.join(" \u{b7} ")
-    )
+        .collect::<Vec<_>>()
+        .join(" \u{b7} ")
 }
 
 /// Rows in the `ready` spellings, so what a session read there matches
 /// what it reads here; a direction with nothing says so, and an inbox with
-/// no registry says why it is empty.
+/// no registry says why it is empty. The header and the rows are as they
+/// have always printed: the counts are one line of their own under the
+/// header, and the states show as the order the rows come in.
 fn print_text(inbound: &[Ask], asks_out: &[Outbound], today: &str, registry: bool) {
+    println!("asks in ({}):", inbound.len());
     if inbound.is_empty() {
         println!(
-            "asks in (0):\n  (none{})",
+            "  (none{})",
             if registry {
                 ""
             } else {
@@ -114,17 +115,14 @@ fn print_text(inbound: &[Ask], asks_out: &[Outbound], today: &str, registry: boo
             .iter()
             .map(|a| Group::of(a.answer.as_ref()))
             .collect();
-        println!("{}", heading("in", "there", &groups));
+        println!("  {}", counts("there", &groups));
         for group in GROUPS {
-            let mut rows = inbound.iter().zip(&groups).filter(|(_, g)| **g == group);
-            let Some(first) = rows.next() else { continue };
-            println!("  {}:", group.label("there"));
-            for (a, _) in std::iter::once(first).chain(rows) {
+            for (a, _) in inbound.iter().zip(&groups).filter(|(_, g)| **g == group) {
                 let age = a
                     .age_days(today)
                     .map_or(String::new(), |d| format!("  ({d}d)"));
                 println!(
-                    "    {}  {}{age}{}",
+                    "  {}  {}{age}{}",
                     a.gid,
                     crate::cli::sanitize(&a.title),
                     answered_suffix(a.answer.as_ref(), "  ")
@@ -132,25 +130,23 @@ fn print_text(inbound: &[Ask], asks_out: &[Outbound], today: &str, registry: boo
             }
         }
     }
+    println!("asks out ({}):", asks_out.len());
     if asks_out.is_empty() {
-        println!("asks out (0):\n  (none)");
+        println!("  (none)");
         return;
     }
     let groups: Vec<Group> = asks_out
         .iter()
         .map(|a| Group::of(a.answer.as_ref()))
         .collect();
-    println!("{}", heading("out", "here", &groups));
+    println!("  {}", counts("here", &groups));
     for group in GROUPS {
-        let mut rows = asks_out.iter().zip(&groups).filter(|(_, g)| **g == group);
-        let Some(first) = rows.next() else { continue };
-        println!("  {}:", group.label("here"));
-        for (a, _) in std::iter::once(first).chain(rows) {
+        for (a, _) in asks_out.iter().zip(&groups).filter(|(_, g)| **g == group) {
             let age = a
                 .age_days(today)
                 .map_or(String::new(), |d| format!("  ({d}d)"));
             println!(
-                "    {}  \u{2192} {}  {}{age}{}",
+                "  {}  \u{2192} {}  {}{age}{}",
                 a.id,
                 crate::cli::sanitize(&a.to),
                 crate::cli::sanitize(&a.title),

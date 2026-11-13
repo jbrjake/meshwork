@@ -121,8 +121,7 @@ pub(crate) fn run(args: &AddArgs, json: bool) -> Result<(), String> {
         }
         None => String::new(),
     };
-    let created = super::session::created_note(author.as_deref());
-    let file = format!("---\n{fm}---\n\n{body}## log\n- {today} {created}\n");
+    let file = format!("---\n{fm}---\n\n{body}## log\n- {today} created\n");
     let path = tasks_dir.join(format!("{id}-{}.md", slugify(&title)));
     let rel = format!(
         "docs/meshwork/{}",
@@ -170,9 +169,9 @@ fn announce(
     author: Option<&str>,
     json: bool,
 ) {
-    let tasks_dir = root.join("docs").join("meshwork");
+    super::session::record(root, author, super::session::Act::Filed, &[id]);
     let froms: Vec<&str> = args.from.iter().map(String::as_str).collect();
-    let in_hand = super::session::in_hand(&tasks_dir, &froms, author);
+    let in_hand = super::session::in_hand(root, &froms, author);
     let tally = super::session::Tally::read(root, author);
     if json {
         crate::cli::emit_json(
