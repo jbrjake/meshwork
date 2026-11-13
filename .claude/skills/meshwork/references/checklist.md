@@ -1,7 +1,7 @@
 # The harness checklist
 
-Read this when you `start` a task, or when you cannot find the session's
-task-tracking tool.
+Read this when you `start` a task in a session that has a task-tracking
+tool.
 
 The checklist is what the owner watches while you work: what is in hand, what
 comes next, what just landed. meshwork is the record. The checklist is the
@@ -28,7 +28,6 @@ through one of two sets of tools:
   `TaskGet` read them back.
 - `TodoWrite` manages the same checklist through one tool.
 
-Use whichever the session has. They are not always in the list of tools a
-session opens with: before deciding there are none, search the session's
-tools for them by name. If the search finds neither, say so to the owner in
-one line and carry on — the store is the record either way.
+Use whichever the session has. A session that has neither keeps no
+checklist and says nothing about it: no note that it is missing, no looking
+for it, no word on how to turn it on. The store is the record either way.

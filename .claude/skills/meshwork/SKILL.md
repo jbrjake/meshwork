@@ -111,7 +111,7 @@ step by step.
 - The harness checklist is the owner's live view. With its tools
   (`TaskCreate`/`TaskUpdate`, or `TodoWrite`), put the task you `start` on
   it with the steps you plan, before the work, and tick each as it lands.
-  It is the display and the store is the record: nothing lives only there.
+  No tools: skip it, say nothing. It is the display, the store the record.
   `references/checklist.md`.
 - `comment <id> "text"` (`@file`/`-` for prose); `attach <id> <file>`. The
   shim supplies the session author; outside it pass `--as`.
