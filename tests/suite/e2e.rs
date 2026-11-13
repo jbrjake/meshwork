@@ -44,6 +44,9 @@ fn meshwork(dir: &Path) -> Command {
     // set MESHWORK_PORTFOLIO (or HOME) explicitly — later env() wins.
     cmd.env("HOME", dir);
     cmd.env_remove("MESHWORK_PORTFOLIO");
+    // No session author unless a test names one: `add` and `close` print
+    // and record more when one is set.
+    cmd.env_remove("MESHWORK_AUTHOR");
     cmd
 }
 
@@ -121,6 +124,7 @@ include!("e2e_query_names.rs");
 include!("e2e_registry.rs");
 include!("e2e_render_sanitized.rs");
 include!("e2e_search.rs");
+include!("e2e_session_tally.rs");
 include!("e2e_set.rs");
 include!("e2e_set_fields.rs");
 include!("e2e_show_docs.rs");

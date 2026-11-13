@@ -64,11 +64,14 @@ pub(crate) fn run(source: &str, dry_run: bool, json: bool) -> Result<(), String>
     // Resolve refs + inject defaults, then validate EVERY document before
     // writing ANY file (partial failure writes nothing).
     let today = crate::clock::stamp();
+    let author = super::session::author()?;
+    let created = super::session::created_note(author.as_deref());
     let mut files: Vec<(std::path::PathBuf, String, String)> = Vec::new(); // (path, rel, text)
     let mut verifies: Vec<Option<String>> = Vec::new();
+    let mut froms: Vec<String> = Vec::new();
     for (i, (entry, id)) in entries.iter().zip(&ids).enumerate() {
         let n = i + 1;
-        let text = render_task(entry, id, &today, &by_handle)
+        let text = render_task(entry, id, &today, &created, &by_handle)
             .map_err(|e| format!("batch task {n}: {e}"))?;
         let file_name = format!("{id}-{}.md", slug_of(&entry.fm));
         let task = match parse_task_str(&file_name, &text) {
@@ -86,6 +89,7 @@ pub(crate) fn run(source: &str, dry_run: bool, json: bool) -> Result<(), String>
         validate_task(&root, &tasks_dir, &task, &ids)
             .map_err(|e| format!("batch task {n}: {e} — nothing written"))?;
         verifies.push(task.verify.clone());
+        froms.extend(task.discovered_from.clone());
         warn_unresolvable_to(&task, n);
         files.push((
             tasks_dir.join(&file_name),
@@ -99,7 +103,7 @@ pub(crate) fn run(source: &str, dry_run: bool, json: bool) -> Result<(), String>
     // JSON appended (MW-C3, mw-0wvndqa).
     if dry_run {
         if json {
-            emit(json, &ids, &files, true);
+            emit(json, &ids, &files, true, &Afterword::default());
         } else {
             for (_, rel, text) in &files {
                 println!("--- {rel}");
@@ -124,8 +128,21 @@ pub(crate) fn run(source: &str, dry_run: bool, json: bool) -> Result<(), String>
             }
         }
     }
-    emit(json, &ids, &files, false);
+    let froms: Vec<&str> = froms.iter().map(String::as_str).collect();
+    let afterword = Afterword {
+        in_hand: super::session::in_hand(&tasks_dir, &froms, author.as_deref()),
+        tally: super::session::Tally::read(&root, author.as_deref()),
+    };
+    emit(json, &ids, &files, false, &afterword);
     Ok(())
+}
+
+/// What a batch that wrote its files says after listing them: the tasks in
+/// hand it filed from, and the session's tally — once, for the whole batch.
+#[derive(Default)]
+struct Afterword {
+    in_hand: Vec<super::session::InHand>,
+    tally: Option<super::session::Tally>,
 }
 
 /// The per-document checks every batch task passes before any file is
@@ -166,7 +183,13 @@ fn warn_unresolvable_to(task: &crate::parse::Task, n: usize) {
     }
 }
 
-fn emit(json: bool, ids: &[String], files: &[(std::path::PathBuf, String, String)], dry: bool) {
+fn emit(
+    json: bool,
+    ids: &[String],
+    files: &[(std::path::PathBuf, String, String)],
+    dry: bool,
+    afterword: &Afterword,
+) {
     if json {
         let tasks: Vec<_> = ids
             .iter()
@@ -179,14 +202,26 @@ fn emit(json: bool, ids: &[String], files: &[(std::path::PathBuf, String, String
                 }
             })
             .collect();
-        crate::cli::emit_json(
-            "add",
-            &serde_json::json!({ "tasks": tasks, "dry_run": dry }),
-        );
+        let mut data = serde_json::json!({ "tasks": tasks, "dry_run": dry });
+        if !dry {
+            data["from_in_hand"] = afterword
+                .in_hand
+                .iter()
+                .map(super::session::InHand::json)
+                .collect();
+            data["session"] = super::session::tally_json(afterword.tally.as_ref());
+        }
+        crate::cli::emit_json("add", &data);
     } else {
         for (id, (_, rel, _)) in ids.iter().zip(files) {
             println!("{id}");
             println!("  {rel}");
+        }
+        for held in &afterword.in_hand {
+            println!("{}", held.line());
+        }
+        if let Some(tally) = &afterword.tally {
+            println!("{}", tally.line());
         }
     }
 }
@@ -262,6 +297,7 @@ fn render_task(
     entry: &Entry,
     id: &str,
     today: &str,
+    created: &str,
     by_handle: &BTreeMap<String, String>,
 ) -> Result<String, String> {
     let mut fm = format!("id: {id}\n");
@@ -297,7 +333,7 @@ fn render_task(
         let _ = writeln!(text, "{}", entry.body);
     }
     if !entry.body.contains("## log") {
-        let _ = write!(text, "\n## log\n- {today} created\n");
+        let _ = write!(text, "\n## log\n- {today} {created}\n");
     }
     Ok(text)
 }

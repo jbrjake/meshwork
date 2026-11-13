@@ -75,6 +75,7 @@ pub(crate) fn run(args: &AddArgs, json: bool) -> Result<(), String> {
     }
 
     let tasks_dir = root.join("docs").join("meshwork");
+    let author = super::session::author()?;
     let seed = std::env::var("MESHWORK_ID_SEED").ok();
     let mut idgen = IdGen::from_seed_str(seed.as_deref());
     let id = mint_unique(&config.alias, &tasks_dir, &mut idgen).map_err(|e| e.to_string())?;
@@ -120,7 +121,8 @@ pub(crate) fn run(args: &AddArgs, json: bool) -> Result<(), String> {
         }
         None => String::new(),
     };
-    let file = format!("---\n{fm}---\n\n{body}## log\n- {today} created\n");
+    let created = super::session::created_note(author.as_deref());
+    let file = format!("---\n{fm}---\n\n{body}## log\n- {today} {created}\n");
     let path = tasks_dir.join(format!("{id}-{}.md", slugify(&title)));
     let rel = format!(
         "docs/meshwork/{}",
@@ -153,16 +155,47 @@ pub(crate) fn run(args: &AddArgs, json: bool) -> Result<(), String> {
         }
     }
 
+    announce(&root, &id, &rel, args, author.as_deref(), json);
+    Ok(())
+}
+
+/// What a single `add` says once the file is written: the id and path,
+/// then — when they apply — the question about a task in hand it was
+/// filed from, and the session's tally.
+fn announce(
+    root: &std::path::Path,
+    id: &str,
+    rel: &str,
+    args: &AddArgs,
+    author: Option<&str>,
+    json: bool,
+) {
+    let tasks_dir = root.join("docs").join("meshwork");
+    let froms: Vec<&str> = args.from.iter().map(String::as_str).collect();
+    let in_hand = super::session::in_hand(&tasks_dir, &froms, author);
+    let tally = super::session::Tally::read(root, author);
     if json {
-        crate::cli::emit_json("add", &serde_json::json!({ "id": id, "path": rel }));
+        crate::cli::emit_json(
+            "add",
+            &serde_json::json!({
+                "id": id, "path": rel,
+                "from_in_hand": in_hand.iter().map(super::session::InHand::json).collect::<Vec<_>>(),
+                "session": super::session::tally_json(tally.as_ref()),
+            }),
+        );
     } else {
         println!("{id}");
         println!("  {rel}");
+        for held in &in_hand {
+            println!("{}", held.line());
+        }
+        if let Some(tally) = &tally {
+            println!("{}", tally.line());
+        }
         if args.verify.is_none() {
             eprintln!("note: no --verify set — lint will warn until it is");
         }
     }
-    Ok(())
 }
 
 /// Refuse controls before anything is minted (mw-3tzfqmq) — every

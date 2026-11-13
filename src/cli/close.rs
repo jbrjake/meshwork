@@ -115,31 +115,58 @@ fn close_waived(
     json: bool,
 ) -> Result<(), String> {
     let from = task.status.as_str();
+    let author = super::session::author()?;
     let out = set_scalar(text, "status", Some("done"))?;
     let out = set_scalar(&out, "waived", Some(&yaml_scalar(reason)))?;
     let out = append_section_entry(
         &out,
         "log",
         &format!(
-            "{today} {from}→done — waived: {reason}{}",
+            "{today} {from}→done — waived: {reason}{}{}",
+            super::session::closed_by(author.as_deref()),
             head_anchor(root)
         ),
     );
     std::fs::write(path, out).map_err(|e| e.to_string())?;
     crate::store::relocate_for_status(path, true).map_err(|e| e.to_string())?;
-    let leaves = super::close_leaves::gather(task);
+    let afterword = Afterword::read(root, task, author.as_deref());
     if json {
-        crate::cli::emit_json(
-            "close",
-            &serde_json::json!({
-                "id": id, "closed": true, "waived": reason, "leaves": leaves.json(),
-            }),
-        );
+        let mut data = serde_json::json!({ "id": id, "closed": true, "waived": reason });
+        afterword.into_json(&mut data);
+        crate::cli::emit_json("close", &data);
     } else {
         println!("{id} {from}→done (waived: {reason})");
-        leaves.print();
+        afterword.print();
     }
     Ok(())
+}
+
+/// What a close that happened says under its transition line: what it
+/// leaves behind, then the session's tally.
+struct Afterword {
+    leaves: super::close_leaves::Leaves,
+    tally: Option<super::session::Tally>,
+}
+
+impl Afterword {
+    fn read(root: &std::path::Path, task: &crate::parse::Task, author: Option<&str>) -> Self {
+        Self {
+            leaves: super::close_leaves::gather(task),
+            tally: super::session::Tally::read(root, author),
+        }
+    }
+
+    fn print(&self) {
+        self.leaves.print();
+        if let Some(tally) = &self.tally {
+            println!("{}", tally.line());
+        }
+    }
+
+    fn into_json(self, data: &mut serde_json::Value) {
+        data["leaves"] = self.leaves.json();
+        data["session"] = super::session::tally_json(self.tally.as_ref());
+    }
 }
 
 pub(crate) fn run(args: &CloseArgs, json: bool) -> Result<(), String> {
@@ -202,27 +229,29 @@ pub(crate) fn run(args: &CloseArgs, json: bool) -> Result<(), String> {
     match verdict {
         Ok(()) => {
             uncommitted_notice(&root, &args.id, verify);
+            let author = super::session::author()?;
             let out = scrub_on_close(&task, &text)?;
             let out = set_scalar(&out, "status", Some("done"))?;
             let out = append_section_entry(
                 &out,
                 "log",
-                &format!("{today} {from}→done — verify exit 0{}", head_anchor(&root)),
+                &format!(
+                    "{today} {from}→done — verify exit 0{}{}",
+                    super::session::closed_by(author.as_deref()),
+                    head_anchor(&root)
+                ),
             );
             std::fs::write(&path, out).map_err(|e| e.to_string())?;
             crate::store::relocate_for_status(&path, true).map_err(|e| e.to_string())?;
-            let leaves = super::close_leaves::gather(&task);
+            let afterword = Afterword::read(&root, &task, author.as_deref());
             if json {
-                crate::cli::emit_json(
-                    "close",
-                    &serde_json::json!({
-                        "id": args.id, "closed": true, "verify_exit": 0,
-                        "leaves": leaves.json(),
-                    }),
-                );
+                let mut data =
+                    serde_json::json!({ "id": args.id, "closed": true, "verify_exit": 0 });
+                afterword.into_json(&mut data);
+                crate::cli::emit_json("close", &data);
             } else {
                 println!("{} {from}→done (verify exit 0)", args.id);
-                leaves.print();
+                afterword.print();
             }
             Ok(())
         }

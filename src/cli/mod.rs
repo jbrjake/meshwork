@@ -22,6 +22,7 @@ mod pulse;
 mod query;
 mod query_hints;
 mod search;
+mod session;
 mod set;
 mod show;
 mod spec;

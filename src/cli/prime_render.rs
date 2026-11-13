@@ -106,16 +106,16 @@ pub(super) fn rollup<'a>(tasks: &[&'a Task]) -> (Vec<(&'a str, i64, usize)>, Opt
 }
 
 /// The newest log entry that tells a session something — pure provenance
-/// stamps (`imported from …`, bare `created`) are skipped, and a task with
-/// nothing else gets no tail at all (mw-drrvpsg: the sazed pilot spent 8
-/// weather lines on the identical import stamp).
+/// stamps (`imported from …`, `created`, `created by …`) are skipped, and a
+/// task with nothing else gets no tail at all (mw-drrvpsg: the sazed pilot
+/// spent 8 weather lines on the identical import stamp).
 fn substantive_log_tail(t: &Task) -> Option<&String> {
     t.log.iter().rev().find(|l| {
         let text = l
             .split_once(' ')
             .map_or(l.as_str(), |(_, rest)| rest)
             .trim();
-        text != "created" && !text.starts_with("imported from ")
+        text != "created" && !text.starts_with("created by ") && !text.starts_with("imported from ")
     })
 }
 
