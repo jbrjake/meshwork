@@ -36,6 +36,7 @@ const MODEL_MODULES: &[&str] = &[
     "store.rs",
     "tables.rs",
     "trust.rs",
+    "unwired.rs",
     "verify_dsl.rs",
     "verify_exec.rs",
     "views.rs",

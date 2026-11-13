@@ -93,6 +93,56 @@ fn prime_1k() {
     );
 }
 
+/// `start` at 1K comment-tailed tasks, on the `ready` and `prime` budget:
+/// the verb an agent runs at every pick-up — locate, red-check, write,
+/// then the store loaded once more for the unwired mentions around the
+/// task. Each rep starts a task of its own that names another with no
+/// edge, so the scan has a row to find; its verify is a file test, so
+/// nothing is spawned and the time is the verb's.
+#[test]
+#[ignore = "gate §7 runs perf:: on release builds (MW-C4)"]
+fn start_1k() {
+    if cfg!(debug_assertions) {
+        eprintln!("perf::start_1k: budgets are release-only; skipping in debug");
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let repo = dir.path().join("synth1k");
+    synth_store_commented(&repo, "pf", 1000, &mut Lcg(11), 3);
+    for rep in 0..REPS {
+        std::fs::write(
+            repo.join(format!("docs/meshwork/pf-9{rep:06x}-picked-up-{rep}.md")),
+            format!(
+                "---\nid: pf-9{rep:06x}\ntitle: Picked up {rep}\nstatus: open\n\
+                 category: synth/load\nverify: exists never-written.txt\n\
+                 created: 2026-07-01\n---\nStarts beside pf-9{:06x}.\n\n\
+                 ## log\n- 2026-07-01 created\n",
+                (rep + 1) % REPS
+            ),
+        )
+        .unwrap();
+    }
+    git_init(&repo);
+
+    let mut samples = Vec::new();
+    for rep in 0..REPS {
+        let t = Instant::now();
+        let out = meshwork_at(&repo)
+            .args(["start", &format!("pf-9{rep:06x}")])
+            .assert()
+            .success();
+        samples.push(t.elapsed().as_millis());
+        let out = String::from_utf8(out.get_output().stdout.clone()).unwrap();
+        assert!(out.contains("named with no edge between them"), "{out}");
+    }
+    let med = median_ms(samples);
+    println!("perf-median start_1k {med}");
+    assert!(
+        med < 100,
+        "gate §7: start at 1K comment-tailed tasks — {med}ms >= 100ms"
+    );
+}
+
 /// The derived projection's budget (PROPOSAL-analytics §7, the MW-C4
 /// portfolio number): `q` over `pulse` cold at 1K tasks ≤ 1 s — every
 /// view registered and the whole tree planned and run, process start

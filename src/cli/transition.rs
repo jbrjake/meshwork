@@ -501,11 +501,11 @@ fn transition(
 
 /// The live tasks that name the task just started, or that it names, with
 /// no edge between them — what `lint` reports as `implicit-edge`, shown at
-/// the moment a run is picked. Read after the write; a store that cannot be
-/// read lists nothing, and the start has happened either way.
-fn unwired_around(root: &std::path::Path, id: &str) -> Vec<crate::lint_views::Unwired> {
+/// the moment a run is picked. Read after the write, from the parsed store
+/// and no view; a store that cannot be read lists nothing, and the start
+/// has happened either way.
+fn unwired_around(root: &std::path::Path, id: &str) -> Vec<crate::unwired::Unwired> {
     crate::store::load_repo(root)
-        .map_err(|e| e.to_string())
-        .and_then(|store| crate::lint_views::unwired_around(&store, id))
+        .map(|store| crate::unwired::around(&store, id))
         .unwrap_or_default()
 }

@@ -149,3 +149,142 @@ fn start_shows_unwired_mentions() {
     let out = stdout_of(&meshwork(&repo).args(["start", &wired]).assert().success());
     assert_eq!(out, format!("{wired} open→doing\n"));
 }
+
+/// The ids `start <id> --json` lists as unwired, sorted.
+fn unwired_ids(repo: &Path, id: &str) -> Vec<String> {
+    let out = stdout_of(&meshwork(repo).args(["start", id, "--json"]).assert().success());
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let mut ids: Vec<String> = v["data"]["unwired"]
+        .as_array()
+        .unwrap_or_else(|| panic!("no unwired list: {out}"))
+        .iter()
+        .map(|u| u["id"].as_str().unwrap().to_string())
+        .collect();
+    ids.sort();
+    ids
+}
+
+/// `start` reads its unwired rows from the store it has parsed and
+/// registers no view, and the rows are still `implicit-edge`'s: over a
+/// store with a mention in every field — wired and unwired, live and done,
+/// a `lint --fix` log line among them — each task's list is the pairs
+/// `lint` names with that task on either end.
+#[test]
+fn start_unwired_listing_matches_implicit_edge_without_views() {
+    let (_g, repo) = git_repo("work");
+    init_store(&repo);
+    let add_naming = |title: &str, extra: &[&str], body: &str| {
+        let mut args = vec!["add", title, "--verify", "true", "--body", body];
+        args.extend_from_slice(extra);
+        add_id(&repo, &args)
+    };
+
+    let hub = add_task(&repo, "The hub");
+    // One unwired mention per field.
+    let in_body = add_naming("Names it in the body", &[], &format!("Behind {hub}."));
+    let in_handoff = add_task(&repo, "Names it in the handoff");
+    meshwork(&repo)
+        .args(["set", &in_handoff, "--handoff", &format!("pick up after {hub}")])
+        .assert()
+        .success();
+    let in_comment = add_task(&repo, "Names it in a comment");
+    meshwork(&repo)
+        .args(["comment", &in_comment, &format!("{hub} changes this"), "--as", "t"])
+        .assert()
+        .success();
+    let in_log = add_task(&repo, "Names it in a log note");
+    meshwork(&repo)
+        .args(["block", &in_log, "--reason", &format!("waiting on {hub}")])
+        .assert()
+        .success();
+    // A line `lint --fix` wrote is provenance and never counts alone; it
+    // counts once a hand-written note carries the id too, even run into
+    // another word.
+    let fix_line = format!("- 2026-10-04T10:00Z lint --fix: needs now zz-0000000, was {hub}\n");
+    let fix_only = add_task(&repo, "Names it in a fix line only");
+    append(&task_file(&repo, &fix_only), &fix_line);
+    let fix_and_hand = add_task(&repo, "Names it in a fix line and a hand line");
+    append(
+        &task_file(&repo, &fix_and_hand),
+        &format!("{fix_line}- 2026-10-04T10:01Z see also pre{hub}\n"),
+    );
+    // Wired, by an edge of each kind and in each direction.
+    let body = format!("Beside {hub}.");
+    add_naming("Relates to it", &["--relates", &hub], &body);
+    add_naming("Needs it", &["--needs", &hub], &body);
+    add_naming("Filed from it", &["--from", &hub], &body);
+    add_naming("Under it", &["--parent", &hub], &body);
+    let related_back = add_naming("It relates to this one", &[], &body);
+    meshwork(&repo)
+        .args(["set", &hub, "--relates", &related_back])
+        .assert()
+        .success();
+    // Done at either end.
+    let done_naming = add_naming("Named it, and is done", &[], &body);
+    meshwork(&repo).args(["close", &done_naming]).assert().success();
+    let done_named = add_task(&repo, "Done, and named by it");
+    meshwork(&repo).args(["close", &done_named]).assert().success();
+    // And the hub names a live task and the done one.
+    let named = add_task(&repo, "Named by it");
+    meshwork(&repo)
+        .args(["set", &hub, "--body", &format!("Uses {named} and {done_named}.")])
+        .assert()
+        .success();
+
+    // What lint names, as (source, target).
+    let lint = stdout_of(&meshwork(&repo).args(["lint", "--json"]).assert());
+    let v: serde_json::Value = serde_json::from_str(&lint).unwrap();
+    let pairs: Vec<(String, String)> = v["data"]["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|f| f["code"] == "implicit-edge")
+        .map(|f| {
+            let message = f["message"].as_str().unwrap();
+            let target = message.strip_prefix("names ").unwrap();
+            let target = target.split_once(" in ").unwrap().0;
+            (f["subject"].as_str().unwrap().to_string(), target.to_string())
+        })
+        .collect();
+    let around = |id: &str| {
+        let mut far: Vec<String> = pairs
+            .iter()
+            .filter_map(|(src, dst)| match (src == id, dst == id) {
+                (true, _) => Some(dst.clone()),
+                (_, true) => Some(src.clone()),
+                _ => None,
+            })
+            .collect();
+        far.sort();
+        far.dedup();
+        far
+    };
+
+    // The hub's list, spelled out so that the equality below cannot hold
+    // between two empty lists.
+    let mut expected = vec![
+        in_body.clone(),
+        in_handoff.clone(),
+        in_comment.clone(),
+        in_log.clone(),
+        fix_and_hand.clone(),
+        named.clone(),
+    ];
+    expected.sort();
+    assert_eq!(around(&hub), expected, "lint's pairs around the hub:\n{lint}");
+    assert_eq!(unwired_ids(&repo, &hub), expected);
+
+    // Every other task `start` takes lists what lint names around it.
+    for id in [&in_body, &in_handoff, &in_comment, &fix_only, &fix_and_hand, &named, &related_back] {
+        assert_eq!(unwired_ids(&repo, id), around(id), "around {id}:\n{lint}");
+    }
+
+    // No view is registered on the way: the path from the verb to the scan
+    // opens no session, registers nothing and runs no query.
+    let verb = include_str!("../../src/cli/transition.rs");
+    let scan = include_str!("../../src/unwired.rs");
+    for engine in ["lint_views", "crate::views", "session_for", "datafusion", "query_blocking"] {
+        assert!(!verb.contains(engine), "src/cli/transition.rs names {engine}");
+        assert!(!scan.contains(engine), "src/unwired.rs names {engine}");
+    }
+}

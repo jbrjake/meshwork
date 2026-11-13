@@ -83,7 +83,7 @@ else
 fi
 
 # ---------------------------------------------------------------- §7 perf (MW-C4; N>=7 median; arrives M2)
-section 7 "perf: ready + prime <100ms @1K tasks, portfolio <1s @20 repos"
+section 7 "perf: ready + prime + start <100ms @1K tasks, portfolio <1s @20 repos"
 if PATH="$TEST_PATH" cargo test -- --list 2>/dev/null | grep -q '^perf::'; then
   # Exit code, not output-grep: cargo's doc-test phase ends the merged
   # stream with a blank line, so `tail -1` sees "" and a grep for the ok
@@ -92,7 +92,9 @@ if PATH="$TEST_PATH" cargo test -- --list 2>/dev/null | grep -q '^perf::'; then
   # Serial: the timed tests must not contend with each other for the CPU.
   PERF_OUT=$(PATH="$TEST_PATH" cargo test --release -- --ignored --nocapture --test-threads=1 perf:: 2>&1); PERF_RC=$?
   if [[ $PERF_RC -eq 0 ]]; then
-    pass "$(printf '%s' "$PERF_OUT" | grep '^perf-median ' | tr '\n' ' ')"
+    # --nocapture puts a test's line after the harness's own `test x ... `,
+    # so the marker is matched wherever it lands, never at a line start.
+    pass "$(printf '%s' "$PERF_OUT" | grep -o 'perf-median [A-Za-z0-9_]* [0-9]*' | tr '\n' ' ')"
   else
     fail "perf regression"; printf '%s\n' "$PERF_OUT" | grep -E 'panicked|FAILED|perf-median' | head -10
   fi
