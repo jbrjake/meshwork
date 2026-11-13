@@ -129,6 +129,21 @@ pub(crate) fn answer_json(answer: Option<&crate::addressed::Answer>) -> serde_js
     )
 }
 
+/// [`answer_json`] with the answerer's words under `said` — `asks` and
+/// `show`, where the text is read; the gated digests carry the state alone.
+pub(crate) fn answer_json_said(answer: Option<&crate::addressed::Answer>) -> serde_json::Value {
+    let mut value = answer_json(answer);
+    if let Some(a) = answer {
+        value["said"] = a.said.as_ref().map_or(serde_json::Value::Null, |s| {
+            serde_json::json!({
+                "from": if s.handoff { "handoff" } else { "comment" },
+                "date": s.date, "author": s.author, "text": s.text,
+            })
+        });
+    }
+    value
+}
+
 /// The store's cross-repo `needs` targets the registry resolves, every
 /// status (mw-k7r5): `session_for` injects the terminal ones as rows and
 /// resolves the edges of all of them. Shared with `prime`, whose

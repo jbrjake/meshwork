@@ -290,6 +290,9 @@ fn render_frontmatter(t: &Task, views: &Derived) {
             clean(to),
             crate::addressed::answered_suffix(views.answered_by, " \u{b7} ")
         );
+        if let Some(answer) = views.answered_by {
+            render_said(answer);
+        }
     }
     kv("verify", t.verify.clone());
     kv("seq", t.seq.map(|s| s.to_string()));
@@ -309,6 +312,26 @@ fn render_frontmatter(t: &Task, views: &Derived) {
     }
     for a in &t.attachments {
         println!("attachment: {}", clean(a));
+    }
+}
+
+/// What the answering task says, under the line that names it: its last
+/// comment, or its handoff. The text lives in the answerer's store and is
+/// foreign content — every line sanitized, the whole cut at the excerpt
+/// cap with the remainder named.
+fn render_said(answer: &crate::addressed::Answer) {
+    let clean = crate::cli::sanitize;
+    let Some(said) = &answer.said else {
+        println!("  | (the answering task carries no comment or handoff)");
+        return;
+    };
+    println!("  | {}", clean(&said.heading()));
+    let (text, rest) = said.capped();
+    for line in text.lines() {
+        println!("  | {}", clean(line));
+    }
+    if rest > 0 {
+        println!("  | \u{2026} {rest} more bytes on {}", clean(&answer.gid));
     }
 }
 
@@ -476,7 +499,7 @@ fn emit_json(
             "created": t.created, "blocked_reason": t.blocked_reason,
             "claimed_by": t.claimed_by, "waived": t.waived, "handoff": t.handoff,
             "to": t.to, "answers": t.answers,
-            "answered_by": super::query::answer_json(views.answered_by),
+            "answered_by": super::query::answer_json_said(views.answered_by),
             "description": t.description, "log": t.log,
             "comments": { "total": t.comments.len(), "shown": shown },
             "commits": commits.iter().take(COMMIT_CAP)

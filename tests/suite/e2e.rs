@@ -92,6 +92,7 @@ include!("e2e_addressed.rs");
 include!("e2e_archive.rs");
 include!("e2e_batch_keys.rs");
 include!("e2e_asks.rs");
+include!("e2e_asks_groups.rs");
 include!("e2e_claim.rs");
 include!("e2e_close_leaves.rs");
 include!("e2e_comment_identity.rs");

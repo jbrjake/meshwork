@@ -29,6 +29,76 @@ pub struct Answer {
     pub gid: String,
     /// Its current status — `done` retires the ask; anything else is intent.
     pub status: Status,
+    /// What the answering task says for itself, when it says anything.
+    pub said: Option<Said>,
+}
+
+/// The answerer's own words: the answering task's last comment, or its
+/// handoff when it carries no comment. They live in the answerer's store —
+/// the asker reads them here instead of going there to look.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Said {
+    /// The words are the task's `handoff:` block, not a comment.
+    pub handoff: bool,
+    /// A comment's date, as written; a handoff block carries none.
+    pub date: Option<String>,
+    /// A comment's author, as written.
+    pub author: Option<String>,
+    /// The text, verbatim — foreign content, sanitized where it is rendered.
+    pub text: String,
+}
+
+impl Said {
+    fn of(task: &crate::parse::Task) -> Option<Self> {
+        if let Some(c) = task.comments.last() {
+            return Some(Self {
+                handoff: false,
+                date: Some(c.date.clone()),
+                author: Some(c.author.clone()),
+                text: c.text.clone(),
+            });
+        }
+        let handoff = task.handoff.as_deref().map(str::trim)?;
+        (!handoff.is_empty()).then(|| Self {
+            handoff: true,
+            date: None,
+            author: None,
+            text: handoff.to_string(),
+        })
+    }
+
+    /// `<date> [<author>]` for a comment, `handoff` for a handoff.
+    #[must_use]
+    pub fn heading(&self) -> String {
+        match (&self.date, &self.author) {
+            (Some(date), Some(author)) if !self.handoff => format!("{date} [{author}]"),
+            _ => "handoff".to_string(),
+        }
+    }
+
+    /// The text cut at the excerpt cap, on a character boundary, and the
+    /// bytes left behind.
+    #[must_use]
+    pub fn capped(&self) -> (&str, usize) {
+        let mut end = self.text.len().min(crate::docs::EXCERPT_CAP);
+        while !self.text.is_char_boundary(end) {
+            end -= 1;
+        }
+        (&self.text[..end], self.text.len() - end)
+    }
+
+    /// One line for a listing: the heading, then the text with its line
+    /// breaks folded, cut at `width` characters.
+    #[must_use]
+    pub fn one_line(&self, width: usize) -> String {
+        let folded = self.text.split_whitespace().collect::<Vec<_>>().join(" ");
+        let line = format!("{} {folded}", self.heading());
+        if line.chars().count() <= width {
+            return line;
+        }
+        let cut: String = line.chars().take(width).collect();
+        format!("{cut}\u{2026}")
+    }
 }
 
 impl Answer {
@@ -64,6 +134,7 @@ pub fn answers_of(stores: &[RepoStore]) -> BTreeMap<String, Answer> {
             let cand = Answer {
                 gid: store.gid(&t.id),
                 status: t.status,
+                said: Said::of(t),
             };
             let replace = match out.get(&ask) {
                 None => true,
@@ -168,6 +239,17 @@ pub fn inbox(me: &str) -> Vec<Ask> {
 /// consumer in a digest.
 #[must_use]
 pub fn inbox_of(stores: &[RepoStore], me: &str) -> Vec<Ask> {
+    let mut asks = inbound_of(stores, me);
+    // Retired: a done task answered it. The asker has still to close it,
+    // which is theirs to do and no work of the addressee's.
+    asks.retain(|a| !a.answer.as_ref().is_some_and(Answer::is_done));
+    asks
+}
+
+/// Every live ask addressed to `me`, oldest first — the inbox, and with it
+/// the asks a done task has answered that their asker has not yet closed.
+#[must_use]
+pub fn inbound_of(stores: &[RepoStore], me: &str) -> Vec<Ask> {
     let answers = answers_of(stores);
     let mut asks: Vec<(String, Ask)> = Vec::new();
     for store in stores {
@@ -185,9 +267,6 @@ pub fn inbox_of(stores: &[RepoStore], me: &str) -> Vec<Ask> {
             }
             let gid = store.gid(&t.id);
             let answer = answers.get(&gid).cloned();
-            if answer.as_ref().is_some_and(Answer::is_done) {
-                continue; // retired: a done task answered it
-            }
             asks.push((
                 t.created.clone().unwrap_or_default(),
                 Ask {
