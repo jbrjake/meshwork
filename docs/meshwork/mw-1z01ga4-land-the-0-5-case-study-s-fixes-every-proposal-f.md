@@ -54,3 +54,21 @@ This task closes when no child is live.
   - On `start` reading the mentions view: "we need a task to speed up start, 0.2s slower is not good." Filed as mw-5rkfft1, seq 505, a child here.
   
   That makes ten live children: mw-5rkfft1 and the nine named above and in the notes before this.
+- 2026-11-13T23:19Z [claude (a0211ecd-998d-44d0-907b-363b26543281)] Session of 2026-11-13, the second on this umbrella: three children closed, one filed and held, eight live.
+  
+  Closed, in order: mw-5rkfft1 (`start` reads its unwired mentions from the parsed store — 90 ms to 24 at 1K tasks, 69 to 13 on a copy of this store — with `perf::start_1k` and its baseline row), mw-7zbm8x1 (`dep add` onto an ask says what it held), mw-gehgg6f (`drop` prints the way back and wants `--reason` for a task in hand or an ask; `reopen` takes a dropped task). Each carries a comment with what landed, what was chosen and what was measured. Each closed on its verify and a green gate.
+  
+  Filed and blocked: mw-6xvnv53, the back-out of the harness-checklist teaching. The owner asked for it in this session on the ground that nothing configures the task-tracking tools for good. A settings file's `env` block does, and a probe on this machine showed the four Task tools offered with the line and absent without it. Put to him in the transcript when found; not answered by the end of the session. Nothing in the skill was removed.
+  
+  Live after this, in seq order: mw-qyvszdz (prime: other sessions' doing tasks, and next →'s last log line — it carries the handoff), then mw-xpjt6dp, mw-t7j0yct, mw-qhrqfyy, mw-4tkwvdh, mw-fvgzd5b, mw-pepfjnw.
+  
+  For the session that takes those last six:
+  
+  - The owner's "yes i ruled on those cli changes" is in the raw transcript of the session before this one, in a `user` record of 2026-11-13T22:18:51 — checked there, not taken from the comment above. In this session he said to continue with this umbrella and its children. Neither is a ruling on a spelling the task bodies leave open; where a body does not fix a flag's name or a refusal's wording, that choice goes to him.
+  - SKILL.md's body is at 8,190 of 8,192 bytes, and each of the six adds a flag, an argument or a grammar arm that `arch::skill_names_every_verb_and_flag` wants taught in the same commit. Room comes from moving prose to `references/`, or from mw-6xvnv53 if the checklist bullet goes.
+  
+  For the owner, from this session's closing message:
+  
+  1. mw-6xvnv53: does the back-out stand, now that `"env": {"CLAUDE_CODE_ENABLE_TODO_TOOLS": "1"}` in `~/.claude/settings.json` is known to turn the tools on in every session?
+  2. The README's transcripts replay clean and omit one more real line: the second line `dep add` prints at README line 505, where its target is an ask. Beside the omissions listed in the comment of 22:11Z. His to add or leave.
+  3. `start` has a budget in gate §7 that he did not set: under 100 ms at 1K tasks, the `ready` and `prime` number. It measures 23–25.
