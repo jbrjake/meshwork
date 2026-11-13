@@ -26,3 +26,22 @@ This task closes when no child is live.
 
 ## log
 - 2026-11-13T20:36Z created
+
+## comments
+- 2026-11-13T22:11Z [claude (45f7aa02-18ab-49eb-8c25-6305d5317ae6)] Session of 2026-11-13: twelve children closed, nine live.
+  
+  Closed, in order: mw-g1g1mcn (batch keys), mw-n33d0yx (q names), mw-xjmt3gg (q refusal lines), mw-rk17z29 (start names docs), mw-b4753q0 (close afterword), mw-63my2zm (step question, session tally), mw-4aqk818 (the answer under answered-by), mw-n0c0477 (asks by state, next:), mw-ecak0bt and mw-t9j81c4 (skill), mw-cakmb0f (typed forms), mw-nkkqybs (unwired mentions at start). Each carries a comment with what landed, what was chosen and what was measured.
+  
+  Put to the owner in the session's closing message, none of them settled here:
+  1. The README's transcripts replay clean and now omit real output: `this session: …` after add and close, `needed it …` on two closes, the counts line and `next:` under `asks`. His to add or leave.
+  2. The session tally counts from a per-clone ledger in `.cache/`. The alternative — `created by` and `closed by` in the task file, queryable for good — is in 9916525 and needs two README lines and a FORMAT.md sentence from him. See mw-63my2zm.
+  3. The harness checklist needs `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` on models newer than Opus 4.7 / Sonnet 4.6 / Haiku 4.5. See mw-t9j81c4.
+  4. mw-gehgg6f asks `drop` to print `reopen <id>` as the way back; `reopen` refuses a dropped task.
+  5. Six remaining children add surface to a frozen CLI. The rulings their bodies quote were given in another session.
+  
+  mw-7zbm8x1 carries the handoff.
+- 2026-11-13T22:12Z [claude (45f7aa02-18ab-49eb-8c25-6305d5317ae6)] Notes on the live children after mw-7zbm8x1, in seq order, for the session that takes them:
+  
+  - mw-gehgg6f (drop): its Done says `drop` prints `reopen <id>` as the way back. `reopen` refuses a dropped task today — its allowed-from is blocked, doing, done, and tests/suite/e2e_lifecycle.rs asserts the refusal under the comment "dropped is terminal for reopen (DESIGN §6: blocked|doing|done)". Put to the owner before building: does `reopen` take dropped, or does drop name another way back? The `--reason` half does not depend on the answer.
+  - mw-qyvszdz (prime lists other sessions' doing tasks; next → gets its last log line): output only. It spends prime's byte budget — 4,927 of 6,144 at the last gate, with two tasks doing.
+  - mw-xpjt6dp, mw-t7j0yct, mw-qhrqfyy, mw-4tkwvdh, mw-fvgzd5b, mw-pepfjnw: each adds a flag, an argument, a view column, a grammar arm or a fourteenth view to a frozen surface. Their bodies quote the owner asking for the tasks, and two say he ruled the form (`block --owner` for mw-t7j0yct; `children done` only for mw-fvgzd5b). Those are claims from another session: confirm each with the owner in the transcript before DESIGN §6 or FORMAT.md moves.
