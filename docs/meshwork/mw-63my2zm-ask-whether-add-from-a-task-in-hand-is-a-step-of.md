@@ -10,6 +10,7 @@ docs:
   - docs/CASE-STUDY-sessions-on-0.5.md#32-finish-it--filing-as-a-way-to-stop-closing-as-a-way-to-move-on
 status: open
 created: 2026-11-13T20:19Z
+parent: mw-1z01ga4
 ---
 `add` is frictionless: `add --from <a doing task>` prints only the new id. Four sessions filed a
 `doing` task's own last steps as new tasks and then closed or handed off the parent. In the opener

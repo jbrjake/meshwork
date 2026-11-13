@@ -11,6 +11,7 @@ docs:
 status: open
 created: 2026-11-13T20:19Z
 relates: [mw-pepfjnw]
+parent: mw-1z01ga4
 ---
 
 The store's umbrella shape is a legacy-shell verify —
@@ -32,6 +33,7 @@ Done:
 - A close it refuses prints the live children: id, status, title.
 - `verify --help`, DESIGN's grammar, the SKILL.md grammar block and the umbrella shape in
   `references/verifies.md` carry the arm in the same commit.
+- This store's live umbrellas are recast to the arm, so `verify-shell` stops naming them.
 
 Verifies that count the rows of some other query — the change-feed check a triage task closes on —
 stay legacy shell. The upstream-closures view is where that idiom gets a home.

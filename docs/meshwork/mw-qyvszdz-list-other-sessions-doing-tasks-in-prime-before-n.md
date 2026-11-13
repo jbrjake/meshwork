@@ -10,6 +10,7 @@ docs:
   - docs/CASE-STUDY-sessions-on-0.5.md#34-not-that-one--the-queue-against-the-stated-focus
 status: open
 created: 2026-11-13T20:19Z
+parent: mw-1z01ga4
 ---
 `prime` counts `doing` in the weather line and then leads with `next →`. It does not name the
 tasks other sessions started and left, so a session that takes `next →` leaves them where they

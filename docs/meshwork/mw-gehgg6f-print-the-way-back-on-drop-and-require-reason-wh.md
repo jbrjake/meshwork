@@ -9,6 +9,7 @@ docs:
   - docs/CASE-STUDY-sessions-on-0.5.md#32-finish-it--filing-as-a-way-to-stop-closing-as-a-way-to-move-on
 status: open
 created: 2026-11-13T20:19Z
+parent: mw-1z01ga4
 ---
 `drop --reason` is optional — 19 of 57 drops in the corpus carried none — and a `doing` task drops
 without a word. Told to start nothing else, one agent dropped the task it was holding, wrote the

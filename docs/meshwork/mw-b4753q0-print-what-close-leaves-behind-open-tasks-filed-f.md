@@ -9,6 +9,7 @@ docs:
   - docs/CASE-STUDY-sessions-on-0.5.md#32-finish-it--filing-as-a-way-to-stop-closing-as-a-way-to-move-on
 status: open
 created: 2026-11-13T20:19Z
+parent: mw-1z01ga4
 ---
 `close` looks only at the verify and prints only the transition. The hottest family in the study
 — 26 incidents, 21 at heat 3 — is a task closed with its remainder filed as new tasks, and nothing

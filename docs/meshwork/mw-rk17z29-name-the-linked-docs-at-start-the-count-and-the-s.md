@@ -9,6 +9,7 @@ docs:
   - docs/CASE-STUDY-sessions-on-0.5.md#36-the-linked-documents-go-unread--and-the-feature-that-prints-them-is-invisible
 status: open
 created: 2026-11-13T20:19Z
+parent: mw-1z01ga4
 ---
 `show --docs` prints anchor-scoped excerpts of every document a task links. It ran once in 585
 sessions, against some 4,000 `show` calls. `start` — the moment an agent commits to a task —

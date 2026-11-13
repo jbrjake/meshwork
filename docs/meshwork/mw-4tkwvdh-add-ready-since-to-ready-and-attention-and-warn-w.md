@@ -10,6 +10,7 @@ docs:
   - docs/CASE-STUDY-sessions-on-0.5.md#5-sql-in-the-wild
 status: open
 created: 2026-11-13T20:19Z
+parent: mw-1z01ga4
 ---
 A fix task that had been unblocked for days sat at a middling `seq` while the stall it would have
 fixed cost a session; `why` settled it after the fact — "nothing blocking — every hard dep is

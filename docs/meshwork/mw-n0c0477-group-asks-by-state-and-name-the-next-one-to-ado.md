@@ -10,6 +10,7 @@ docs:
   - docs/CASE-STUDY-sessions-on-0.5.md#35-asks--the-half-of-the-loop-the-tool-does-not-show
 status: open
 created: 2026-11-13T20:19Z
+parent: mw-1z01ga4
 ---
 `asks` lists answered asks together and names none. The owner's rule, typed in three sessions, is
 one at a time: close, adopt, commit, next. From his side of the screen: "it's hard for me to tell

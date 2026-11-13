@@ -10,6 +10,7 @@ docs:
   - docs/CASE-STUDY-sessions-on-0.5.md#2-what-got-better
 status: open
 created: 2026-11-13T20:19Z
+parent: mw-1z01ga4
 ---
 The owner asked for this on 2026-11-13: "skill prose additions to tell the agent to make its
 activity visible to the user by using claude code harness task-tracking tools, so it shows that

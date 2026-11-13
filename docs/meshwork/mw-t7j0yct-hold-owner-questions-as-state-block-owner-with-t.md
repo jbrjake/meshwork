@@ -10,6 +10,7 @@ docs:
   - docs/CASE-STUDY-sessions-on-0.5.md#33-ask-me--owner-questions-have-no-channel
 status: open
 created: 2026-11-13T20:19Z
+parent: mw-1z01ga4
 ---
 
 Eighteen incidents, fourteen at heat 2 or 3, share one mechanism: the agent reaches a decision it

@@ -9,6 +9,7 @@ docs:
   - docs/CASE-STUDY-sessions-on-0.5.md#35-asks--the-half-of-the-loop-the-tool-does-not-show
 status: open
 created: 2026-11-13T20:19Z
+parent: mw-1z01ga4
 ---
 `show <ask>` prints `answered-by <id> (done)`. What the answerer wrote is a comment on a task in
 another store, one `cd` and one `show` away per id. Three incidents, two at heat 3, are an agent

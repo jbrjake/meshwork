@@ -9,6 +9,7 @@ docs:
   - docs/CASE-STUDY-sessions-on-0.5.md#39-mechanics--small-frequent-cheap-to-fix
 status: open
 created: 2026-11-13T20:19Z
+parent: mw-1z01ga4
 ---
 `add --batch` is the main authoring path on 0.5.x (1,140 of 2,224 adds) and refuses the whole
 document on the first key it does not know. Agents carry the flag's name into the file: 175

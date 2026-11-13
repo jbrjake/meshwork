@@ -10,6 +10,7 @@ docs:
   - docs/CASE-STUDY-sessions-on-0.5.md#34-not-that-one--the-queue-against-the-stated-focus
 status: open
 created: 2026-11-13T20:19Z
+parent: mw-1z01ga4
 ---
 262 of 481 opening prompts (54%) carry a focus clause — "this session, just work documentation
 update tickets, no code work". `ready` takes no filter and `prime`'s `next →` ranks by `seq` and

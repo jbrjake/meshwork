@@ -9,6 +9,7 @@ docs:
   - docs/CASE-STUDY-sessions-on-0.5.md#35-asks--the-half-of-the-loop-the-tool-does-not-show
 status: open
 created: 2026-11-13T20:19Z
+parent: mw-1z01ga4
 ---
 `dep add` prints the new `needs:` list and nothing about what just stopped being ready. Twice,
 once at heat 3, an agent wired work onto an ask filed minutes earlier and stopped work that could

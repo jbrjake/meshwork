@@ -10,6 +10,7 @@ docs:
   - docs/CASE-STUDY-sessions-on-0.5.md#37-missing-edges--it-should-not-have-been-possible
 status: open
 created: 2026-11-13T20:19Z
+parent: mw-1z01ga4
 ---
 A long run was launched while an open task that would invalidate its result sat in the same tree,
 linked by a shared parent and by prose and by no `needs:` edge; every run task read as ready.

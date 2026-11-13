@@ -9,6 +9,7 @@ docs:
   - docs/CASE-STUDY-sessions-on-0.5.md#39-mechanics--small-frequent-cheap-to-fix
 status: open
 created: 2026-11-13T20:19Z
+parent: mw-1z01ga4
 ---
 Column guesses cost 215 failed queries in 143 of 585 sessions. The names guessed are the ones the
 flags, the other tables and the views already use: `cat` (22 refusals; the column is `category`),

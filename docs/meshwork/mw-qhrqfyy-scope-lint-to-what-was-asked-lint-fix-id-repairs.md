@@ -9,6 +9,7 @@ docs:
   - docs/CASE-STUDY-sessions-on-0.5.md#39-mechanics--small-frequent-cheap-to-fix
 status: open
 created: 2026-11-13T20:19Z
+parent: mw-1z01ga4
 ---
 `lint --fix`, run to repair one file, bundled the archive and rewrote fifteen unrelated tasks.
 And `lint`'s tail in a long-lived store is hundreds of standing warnings, so the one row a session

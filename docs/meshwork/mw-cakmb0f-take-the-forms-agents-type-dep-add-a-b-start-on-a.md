@@ -9,6 +9,7 @@ docs:
   - docs/CASE-STUDY-sessions-on-0.5.md#39-mechanics--small-frequent-cheap-to-fix
 status: open
 created: 2026-11-13T20:19Z
+parent: mw-1z01ga4
 ---
 Three refusals where the intent is not in doubt.
 

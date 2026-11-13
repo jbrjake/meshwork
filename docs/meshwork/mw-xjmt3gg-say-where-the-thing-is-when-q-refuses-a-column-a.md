@@ -10,6 +10,7 @@ docs:
   - docs/CASE-STUDY-sessions-on-0.5.md#39-mechanics--small-frequent-cheap-to-fix
 status: open
 created: 2026-11-13T20:19Z
+parent: mw-1z01ga4
 ---
 `q`'s refusal of an unknown column lists the valid fields of the table asked. It does not say
 which other relation holds the thing wanted, so the next query is another guess: 24 of the 91

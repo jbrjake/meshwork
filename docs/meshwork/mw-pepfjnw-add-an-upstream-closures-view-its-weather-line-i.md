@@ -9,6 +9,7 @@ docs:
   - docs/CASE-STUDY-sessions-on-0.5.md#5-sql-in-the-wild
 status: open
 created: 2026-11-13T20:19Z
+parent: mw-1z01ga4
 ---
 One repo that consumes its siblings' output wrote the same query in 35 of the 46 SQL-rich sessions
 read: which tasks did the repos I depend on close since I last looked, that nothing of mine links

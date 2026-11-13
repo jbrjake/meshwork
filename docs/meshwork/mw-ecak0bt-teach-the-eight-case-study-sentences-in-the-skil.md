@@ -9,6 +9,7 @@ docs:
   - docs/CASE-STUDY-sessions-on-0.5.md#38-where-the-lesson-goes
 status: open
 created: 2026-11-13T20:19Z
+parent: mw-1z01ga4
 ---
 Eight sentences the binary cannot say for the owner. Of 152 tracker incidents the agent's
 correction went to a memory file 47 times and to a task 28; an owner decision was parked in prose
