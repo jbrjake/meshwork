@@ -21,11 +21,11 @@ order per table:
 
 | key | columns (in order) | sort |
 |---|---|---|
-| `tasks` | gid, repo, id, title, status, category, verify, waived, seq, created, blocked_reason, claimed_by, github, addressed_to, path, has_error, body, handoff, parent | gid |
+| `tasks` | gid, repo, id, title, status, category, verify, waived, seq, created, blocked_reason, claimed_by, github, addressed_to, path, has_error, body, handoff, parent, parent_gid | gid |
 | `edges` | src_gid, dst_gid, kind, resolved | src_gid, kind, dst_gid |
-| `labels` | gid, label | gid, label |
-| `comments` | gid, ord, date, author, text, hash | gid, ord |
-| `log` | gid, ord, date, from_status, to_status, note | gid, ord |
+| `labels` | gid, label, id | gid, label |
+| `comments` | gid, ord, date, author, text, hash, id | gid, ord |
+| `log` | gid, ord, date, from_status, to_status, note, id | gid, ord |
 
 Conventions: every value renders as a string — integers as digits,
 booleans as `true`/`false`, NULL/absent as the empty string. `repo` is
@@ -64,3 +64,21 @@ curve and a censored tail; a closed-then-reopened task; a three-task lane
 whose prerequisite is placed after its dependent; a nonconforming stamp.
 Every one of those columns is 0 or NULL over a single store by
 construction, which is why a single-store bless proves nothing about them.
+
+## The reached-for names: `expected/reached-for.json`
+
+FORMAT.md §Projection names four things a query may ask for that are not
+columns — `tasks.cat`, `tasks.to_repo`, `edges.src`, `edges.dst`. A reader
+that answers to them diffs against this file; a reader that does not
+ignores it. One object keyed by table, each `{columns, rows}`, cells
+rendered and rows sorted as in `expected.json`:
+
+| key | columns (in order) | sort |
+|---|---|---|
+| `tasks` | gid, cat, to_repo | gid |
+| `edges` | src_gid, kind, dst_gid, src, dst | src_gid, kind, dst_gid |
+
+The store carries each case: an ask whose `to:` is a bare repo; a need
+inside the store and one across it (`other#ox-1`, kept whole in `dst`);
+and an `answers:` that writes its own repo's prefix, which `dst` drops.
+`MESHWORK_BLESS=1 cargo test conformance::reached_for_golden` rewrites it.

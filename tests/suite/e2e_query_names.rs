@@ -1,0 +1,208 @@
+// The names a query reaches for. Where the missing name failed silently it
+// is a column now: `tasks.parent_gid`, and `id` on `labels`, `comments`,
+// `log` and `covers`. Where it was refused — `cat`, `to_repo`, `src`, `dst`
+// — it resolves once the projection has said no, without widening
+// `SELECT *` or changing a query that already plans.
+
+/// Text of `q <sql>`, header first.
+fn q_text(repo: &Path, sql: &str) -> String {
+    stdout_of(&meshwork(repo).args(["q", sql]).assert().success())
+}
+
+/// A store with one of everything the names read: a category, an ask, a
+/// parent, a local and a foreign need, a label and a comment.
+fn names_store() -> (tempfile::TempDir, std::path::PathBuf, [String; 3]) {
+    let (g, repo) = git_repo("work");
+    init_store(&repo);
+    let umbrella = add_id(
+        &repo,
+        &["add", "Umbrella", "--cat", "engine/doors", "--verify", "true"],
+    );
+    let child = add_id(
+        &repo,
+        &[
+            "add", "Child", "--cat", "engine/doors/hinge", "--parent", &umbrella, "--needs",
+            &umbrella, "--needs", "other#ot-1", "--label", "hinge", "--verify", "true",
+        ],
+    );
+    let ask = add_id(
+        &repo,
+        &["add", "Ask", "--to", "wyndam#wy-7", "--verify", "true"],
+    );
+    meshwork(&repo)
+        .args(["comment", &child, "first note", "--as", "tester"])
+        .assert()
+        .success();
+    (g, repo, [umbrella, child, ask])
+}
+
+#[test]
+fn q_resolves_reached_for_names() {
+    let (_g, repo, [umbrella, child, ask]) = names_store();
+
+    // `cat` is `category`, in every clause.
+    let out = q_text(
+        &repo,
+        "SELECT id, cat FROM tasks WHERE cat LIKE 'engine/%' ORDER BY cat",
+    );
+    assert_eq!(
+        out,
+        format!(
+            "id | cat\n{umbrella} | engine/doors\n{child} | engine/doors/hinge\n(2 rows)\n"
+        )
+    );
+
+    // One name for the addressee, in `tasks` and in `asks`: the repo.
+    let out = q_text(&repo, "SELECT id FROM tasks WHERE to_repo = 'wyndam'");
+    assert_eq!(out, format!("id\n{ask}\n(1 rows)\n"));
+    let out = q_text(&repo, "SELECT to_repo, to_ref FROM asks");
+    assert_eq!(out, "to_repo | to_ref\nwyndam | wyndam#wy-7\n(1 rows)\n");
+
+    // `src` and `dst` are the ends as ids: bare inside the declaring repo —
+    // so they join to `tasks.id` — and `repo#id` outside it.
+    let out = q_text(
+        &repo,
+        "SELECT e.src, e.kind, e.dst, t.title FROM edges e JOIN tasks t ON t.id = e.src \
+         ORDER BY e.kind, e.dst",
+    );
+    assert_eq!(
+        out,
+        format!(
+            "src | kind | dst | title\n\
+             {child} | needs | other#ot-1 | Child\n\
+             {child} | needs | {umbrella} | Child\n\
+             {child} | parent | {umbrella} | Child\n(3 rows)\n"
+        )
+    );
+
+    // `labels`, `comments`, `log` and `covers` carry the task's bare id.
+    let out = q_text(
+        &repo,
+        "SELECT t.title FROM tasks t JOIN labels l ON l.id = t.id WHERE l.label = 'hinge'",
+    );
+    assert_eq!(out, "title\nChild\n(1 rows)\n");
+    let out = q_text(
+        &repo,
+        &format!("SELECT id, text FROM comments WHERE id = '{child}'"),
+    );
+    assert_eq!(out, format!("id | text\n{child} | first note\n(1 rows)\n"));
+    let out = q_text(
+        &repo,
+        &format!("SELECT count(*) AS n FROM log WHERE id = '{ask}'"),
+    );
+    assert_eq!(out, "n\n1\n(1 rows)\n");
+    let out = q_text(&repo, "SELECT id FROM covers");
+    assert_eq!(out, "id\n(0 rows)\n");
+    // Inside a subquery the inner `id` is the side table's own. Without the
+    // column it bound to the enclosing `tasks.id` and matched every task.
+    let out = q_text(
+        &repo,
+        "SELECT title FROM tasks WHERE id IN (SELECT id FROM labels WHERE label = 'hinge')",
+    );
+    assert_eq!(out, "title\nChild\n(1 rows)\n");
+
+    // `parent_gid` joins where the bare `parent` returns nothing.
+    let out = q_text(
+        &repo,
+        "SELECT c.id, p.id AS parent FROM tasks c JOIN tasks p ON p.gid = c.parent_gid",
+    );
+    assert_eq!(out, format!("id | parent\n{child} | {umbrella}\n(1 rows)\n"));
+    let out = q_text(
+        &repo,
+        "SELECT count(*) AS n FROM tasks c JOIN tasks p ON p.gid = c.parent",
+    );
+    assert_eq!(out, "n\n0\n(1 rows)\n");
+
+    // A view and a reached-for name in one statement.
+    let out = q_text(
+        &repo,
+        &format!(
+            "SELECT t.cat, f.live FROM tasks t JOIN facts f ON f.gid = t.gid WHERE t.id = '{child}'"
+        ),
+    );
+    assert_eq!(out, "cat | live\nengine/doors/hinge | true\n(1 rows)\n");
+
+    // The help lists the columns, and the answered names apart from them.
+    let help = stdout_of(&meshwork(&repo).args(["q", "--help"]).assert().success());
+    assert!(help.contains("body, handoff, parent, parent_gid\n"), "{help}");
+    assert!(help.contains("  labels    gid, label, id\n"), "{help}");
+    let also: String = help
+        .lines()
+        .skip_while(|l| !l.starts_with("Also answered"))
+        .take_while(|l| !l.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n");
+    for name in ["tasks.cat", "tasks.to_repo", "edges.src", "edges.dst"] {
+        assert!(also.contains(name), "q --help does not name {name}:\n{help}");
+    }
+}
+
+/// The projection is what `SELECT *` returns and what a name resolves
+/// against first: a query that planned before the answered names existed
+/// plans the same way — its own alias of the same word included — and a
+/// name still unknown is refused with them in view.
+#[test]
+fn q_reached_for_names_leave_the_projection_alone() {
+    let (_g, repo, _) = names_store();
+
+    let header = |sql: &str| q_text(&repo, sql).lines().next().unwrap().to_string();
+    assert_eq!(
+        header("SELECT * FROM edges"),
+        "src_gid | dst_gid | kind | resolved"
+    );
+    let tasks = header("SELECT * FROM tasks");
+    assert!(tasks.ends_with("| handoff | parent | parent_gid"), "{tasks}");
+    assert!(
+        !tasks.split(" | ").any(|c| c == "cat" || c == "to_repo"),
+        "{tasks}"
+    );
+
+    // A query's own `src` is its alias — the repo here, not the bare id
+    // `edges.src` reads as. As a column, `src` would have taken the GROUP BY.
+    let out = q_text(
+        &repo,
+        "SELECT split_part(src_gid, '#', 1) AS src, count(*) AS n FROM edges GROUP BY src",
+    );
+    assert_eq!(out, "src | n\nwork | 3\n(1 rows)\n");
+
+    // An unknown name beside an answered one: the refusal is about the
+    // unknown name, and its field list carries the answered ones.
+    let err = stderr_of(
+        &meshwork(&repo)
+            .args(["q", "SELECT nope FROM edges WHERE src = 'x'"])
+            .assert()
+            .failure(),
+    );
+    assert!(err.contains("No field named nope"), "{err}");
+    assert!(err.contains("edges.src, edges.dst"), "{err}");
+    assert!(!err.contains("No field named src"), "{err}");
+
+    // A name no table answers to is refused against the projection alone.
+    let err = stderr_of(
+        &meshwork(&repo)
+            .args(["q", "SELECT nope FROM edges"])
+            .assert()
+            .failure(),
+    );
+    assert!(err.contains("No field named nope"), "{err}");
+    assert!(!err.contains("edges.src,"), "{err}");
+}
+
+/// The union resolves them too: `src` is the bare id of the declaring
+/// task, `dst` stays `repo#id` when it names another repo's task.
+#[test]
+fn portfolio_q_resolves_reached_for_names() {
+    let (dir, portfolio) = portfolio_fixture();
+    let out = stdout_of(
+        &meshwork(dir.path())
+            .env("MESHWORK_PORTFOLIO", &portfolio)
+            .args([
+                "portfolio",
+                "q",
+                "SELECT e.src, e.dst FROM edges e WHERE e.dst = 'beta#bz-c0r3'",
+            ])
+            .assert()
+            .success(),
+    );
+    assert_eq!(out, "src | dst\naz-x9b2 | beta#bz-c0r3\n(1 rows)\n");
+}

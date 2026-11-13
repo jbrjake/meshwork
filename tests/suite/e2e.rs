@@ -116,6 +116,7 @@ include!("e2e_prime.rs");
 include!("e2e_prime_provenance.rs");
 include!("e2e_pulse.rs");
 include!("e2e_query.rs");
+include!("e2e_query_names.rs");
 include!("e2e_registry.rs");
 include!("e2e_render_sanitized.rs");
 include!("e2e_search.rs");

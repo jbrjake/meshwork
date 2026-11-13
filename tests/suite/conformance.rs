@@ -124,6 +124,73 @@ fn run_views(
     }
 }
 
+/// The reached-for names of FORMAT.md §Projection, each beside the key that
+/// identifies its row, in the corpus's sort.
+const REACHED_FOR: [(&str, &str); 2] = [
+    ("tasks", "SELECT gid, cat, to_repo FROM tasks ORDER BY gid"),
+    (
+        "edges",
+        "SELECT src_gid, kind, dst_gid, src, dst FROM edges ORDER BY src_gid, kind, dst_gid",
+    ),
+];
+
+/// The names a reader answers without their being columns, over the
+/// conformance store, through the real binary — the only path that takes
+/// the second planning. One file, `expected/reached-for.json`: per table,
+/// `columns` and `rows`, cells rendered by the §Views rules.
+#[test]
+fn reached_for_golden() {
+    let dir = tempfile::tempdir().unwrap();
+    let corpus = fixtures_root().join("conformance");
+    let repo = store_copy(dir.path(), &corpus, "conformance");
+
+    let mut doc = serde_json::Map::new();
+    for (table, sql) in REACHED_FOR {
+        let out = meshwork(&repo, STAMP_A)
+            .args(["q", sql, "--json"])
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "`{sql}` failed:\n{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        let rows: Vec<Vec<String>> = v["data"]["rows"]
+            .as_array()
+            .expect("rows")
+            .iter()
+            .map(|r| r.as_array().expect("row").iter().map(cell).collect())
+            .collect();
+        doc.insert(
+            table.to_string(),
+            serde_json::json!({ "columns": v["data"]["columns"], "rows": rows }),
+        );
+    }
+    let actual = serde_json::to_string_pretty(&serde_json::Value::Object(doc)).unwrap() + "\n";
+
+    let path = corpus.join("expected").join("reached-for.json");
+    if std::env::var_os("MESHWORK_BLESS").is_some() {
+        std::fs::write(&path, &actual).unwrap();
+        eprintln!(
+            "blessed {} — review the diff against FORMAT.md §Projection",
+            path.display()
+        );
+    }
+    let expected = std::fs::read_to_string(&path).unwrap_or_else(|_| {
+        panic!(
+            "missing {}; generate with MESHWORK_BLESS=1 cargo test conformance::reached_for_golden",
+            path.display()
+        )
+    });
+    assert_eq!(
+        expected, actual,
+        "reached-for names drift from the blessed corpus (if FORMAT.md §Projection sides with \
+         the new output: MESHWORK_BLESS=1 cargo test conformance::reached_for_golden, then \
+         review the diff)"
+    );
+}
+
 /// A tempdir copy of a fixture store, git-initialised so the binary finds it.
 fn store_copy(dir: &Path, fixture: &Path, name: &str) -> PathBuf {
     let repo = dir.join(name);

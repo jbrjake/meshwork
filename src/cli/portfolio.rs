@@ -6,7 +6,9 @@
 //! overlays sequence.md (MW-G4, mw-jpbv); `seq` renumbers a repo's live
 //! weights to gaps of 10 when a gap exhausts (§15.2, mw-908n9k2).
 
-use crate::cli::query::{print_q_text, q_payload, run_query, string_rows, READY_SQL};
+use crate::cli::query::{
+    print_q_text, q_payload, run_query, run_typed_query, string_rows, READY_SQL,
+};
 use crate::registry::{self, Registry, SkippedRepo};
 use crate::registry_hygiene::PrunedEntry;
 use crate::store::RepoStore;
@@ -426,7 +428,7 @@ fn q(sql: &str, json: bool) -> Result<(), String> {
         let clock = crate::views::Clock::resolve(crate::views::DEFAULT_WINDOW_DAYS)?;
         crate::views::register_blocking(&ctx, &clock, sql)?;
     }
-    let (columns, batches) = run_query(&ctx, sql)?;
+    let (columns, batches) = run_typed_query(&ctx, sql)?;
     if json {
         let mut payload = q_payload(&columns, &batches);
         payload["skipped"] = skips_json(&p.skipped);

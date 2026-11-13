@@ -32,6 +32,15 @@ fn schema_help() -> String {
     for (table, columns) in crate::tables::SCHEMA {
         let _ = writeln!(out, "  {table:<9} {}", columns.join(", "));
     }
+    out.push_str("\nAlso answered when a query names one (SELECT * never carries them):\n");
+    for n in &crate::reached_for::NAMES {
+        let names: Vec<String> = n
+            .tables
+            .iter()
+            .map(|table| format!("{table}.{}", n.name))
+            .collect();
+        let _ = writeln!(out, "  {} — {}", names.join(", "), n.reads);
+    }
     let _ = writeln!(
         out,
         "\nViews (the derived projection, columns and derivations in FORMAT.md §Views):\n  {}",
@@ -138,35 +147,63 @@ pub(crate) fn resolved_foreign(
     Ok(crate::registry::resolve_foreign(&registry, &refs, &loaded))
 }
 
-/// Execute SQL, returning column names + batches (schema survives empty
-/// results). Shared with `portfolio` — same pipeline, N stores (MW-G3).
-pub(crate) fn run_query(
-    ctx: &SessionContext,
-    sql: &str,
-) -> Result<(Vec<String>, Vec<RecordBatch>), String> {
+type QueryRows = (Vec<String>, Vec<RecordBatch>);
+
+async fn execute(ctx: &SessionContext, sql: &str) -> datafusion::error::Result<QueryRows> {
+    let df = ctx.sql(sql).await?;
+    let columns = df
+        .schema()
+        .fields()
+        .iter()
+        .map(|f| f.name().clone())
+        .collect();
+    let batches = df.collect().await?;
+    Ok((columns, batches))
+}
+
+fn block_on<T>(
+    work: impl std::future::Future<Output = datafusion::error::Result<T>>,
+) -> Result<T, String> {
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
         .map_err(|e| e.to_string())?;
-    rt.block_on(async {
-        let df = ctx.sql(sql).await?;
-        let columns = df
-            .schema()
-            .fields()
-            .iter()
-            .map(|f| f.name().clone())
-            .collect();
-        let batches = df.collect().await?;
-        Ok((columns, batches))
-    })
     // A failing query names every queryable table — the graph must be
     // discoverable from the error, not archaeology (mw-0ssk8dg).
-    .map_err(|e: datafusion::error::DataFusionError| {
+    rt.block_on(work).map_err(|e| {
         format!(
             "{e}\n  queryable tables: {} (columns: q --help)\n  views: {} (FORMAT.md §Views)",
             crate::tables::TABLES.join(", "),
             crate::views::VIEWS.join(", ")
         )
+    })
+}
+
+/// Execute SQL, returning column names + batches (schema survives empty
+/// results). Shared with `portfolio` — same pipeline, N stores (MW-G3).
+pub(crate) fn run_query(ctx: &SessionContext, sql: &str) -> Result<QueryRows, String> {
+    block_on(execute(ctx, sql))
+}
+
+/// [`run_query`] for SQL a person typed — `q`, `portfolio q`. The
+/// projection plans it first, so a query that already works is planned
+/// exactly as before; only when that refuses a reached-for name is the
+/// query planned once more with those names in scope. Canned SQL never
+/// comes this way: a name it gets wrong must fail, not resolve.
+pub(crate) fn run_typed_query(ctx: &SessionContext, sql: &str) -> Result<QueryRows, String> {
+    block_on(async {
+        let refused = match execute(ctx, sql).await {
+            Err(e) if crate::reached_for::refused_for_one(&e) => e,
+            settled => return settled,
+        };
+        crate::reached_for::register(ctx).await?;
+        match execute(ctx, sql).await {
+            // With the names in scope the query broke some other way —
+            // an ambiguity they introduced, say. The projection's own
+            // refusal is the true one.
+            Err(e) if !crate::reached_for::still_unknown(&e) => Err(refused),
+            settled => settled,
+        }
     })
 }
 
@@ -335,7 +372,7 @@ fn print_asks_out(asks_out: &[crate::addressed::Outbound], all: bool, today: &st
 
 pub(crate) fn q(args: &QArgs, json: bool) -> Result<(), String> {
     let (ctx, _) = query_session(&args.sql)?;
-    let (columns, batches) = run_query(&ctx, &args.sql)?;
+    let (columns, batches) = run_typed_query(&ctx, &args.sql)?;
 
     if json {
         crate::cli::emit_json("q", &q_payload(&columns, &batches));

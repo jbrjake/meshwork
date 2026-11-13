@@ -39,7 +39,7 @@ const CONFORMANCE_QUERIES: [(&str, &str); 5] = [
         "tasks",
         "SELECT gid, repo, id, title, status, category, verify, waived, seq, \
          created, blocked_reason, claimed_by, github, addressed_to, path, \
-         (error IS NOT NULL) AS has_error, body, handoff, parent \
+         (error IS NOT NULL) AS has_error, body, handoff, parent, parent_gid \
          FROM tasks ORDER BY gid",
     ),
     (
@@ -49,15 +49,15 @@ const CONFORMANCE_QUERIES: [(&str, &str); 5] = [
     ),
     (
         "labels",
-        "SELECT gid, label FROM labels ORDER BY gid, label",
+        "SELECT gid, label, id FROM labels ORDER BY gid, label",
     ),
     (
         "comments",
-        "SELECT gid, ord, date, author, text, hash FROM comments ORDER BY gid, ord",
+        "SELECT gid, ord, date, author, text, hash, id FROM comments ORDER BY gid, ord",
     ),
     (
         "log",
-        "SELECT gid, ord, date, from_status, to_status, note FROM log ORDER BY gid, ord",
+        "SELECT gid, ord, date, from_status, to_status, note, id FROM log ORDER BY gid, ord",
     ),
 ];
 

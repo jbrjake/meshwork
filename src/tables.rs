@@ -45,20 +45,29 @@ pub const SCHEMA: [(&str, &[&str]); 7] = [
             "body",
             "handoff",
             "parent",
+            "parent_gid",
         ],
     ),
     ("edges", &["src_gid", "dst_gid", "kind", "resolved"]),
-    ("labels", &["gid", "label"]),
+    ("labels", &["gid", "label", "id"]),
     (
         "comments",
-        &["gid", "ord", "date", "author", "text", "hash"],
+        &["gid", "ord", "date", "author", "text", "hash", "id"],
     ),
     (
         "log",
-        &["gid", "ord", "date", "from_status", "to_status", "note"],
+        &[
+            "gid",
+            "ord",
+            "date",
+            "from_status",
+            "to_status",
+            "note",
+            "id",
+        ],
     ),
     ("repos", &["repo", "path", "remote", "present"]),
-    ("covers", &["gid", "ref", "sha", "resolved"]),
+    ("covers", &["gid", "ref", "sha", "resolved", "id"]),
 ];
 
 #[cfg(test)]
@@ -197,6 +206,7 @@ fn tasks_schema() -> Arc<Schema> {
         utf8(true, "body"),
         utf8(true, "handoff"),
         utf8(true, "parent"),
+        utf8(true, "parent_gid"),
     ]))
 }
 
@@ -222,6 +232,7 @@ struct TaskCols {
     body: Vec<Option<String>>,
     handoff: Vec<Option<String>>,
     parent: Vec<Option<String>>,
+    parent_gid: Vec<Option<String>>,
 }
 
 impl TaskCols {
@@ -247,6 +258,10 @@ impl TaskCols {
         // One edge kind, child-points-up, so the column is well-defined
         // (mw-0ssk8dg); the edges row remains the normative projection.
         self.parent.push(t.parent.clone());
+        // The same parent in the form every other join key takes: a join
+        // of `gid` to the bare `parent` matches nothing and says nothing.
+        self.parent_gid
+            .push(t.parent.as_deref().map(|p| qualify_ref(store, p)));
     }
 
     /// All-NULL optional columns; `error`/`status` mark the row invalid.
@@ -286,6 +301,7 @@ impl TaskCols {
         self.body.push(None);
         self.handoff.push(None);
         self.parent.push(None);
+        self.parent_gid.push(None);
     }
 
     fn into_columns(self) -> Vec<ArrayRef> {
@@ -309,6 +325,7 @@ impl TaskCols {
             Arc::new(StringArray::from(self.body)),
             Arc::new(StringArray::from(self.handoff)),
             Arc::new(StringArray::from(self.parent)),
+            Arc::new(StringArray::from(self.parent_gid)),
         ]
     }
 }
@@ -423,11 +440,13 @@ fn covers_batch(stores: &[RepoStore]) -> DfResult<RecordBatch> {
         utf8(false, "ref"),
         utf8(true, "sha"),
         Field::new("resolved", DataType::Boolean, false),
+        utf8(false, "id"),
     ]));
     let mut gid = Vec::new();
     let mut reference = Vec::new();
     let mut sha = Vec::new();
     let mut resolved = Vec::new();
+    let mut id = Vec::new();
     for store in stores {
         for entry in &store.entries {
             let ParsedTask::Valid(t) = &entry.parsed else {
@@ -438,6 +457,7 @@ fn covers_batch(stores: &[RepoStore]) -> DfResult<RecordBatch> {
                 reference.push(c.reference.clone());
                 sha.push(c.sha.clone());
                 resolved.push(crate::spec::resolve(&store.root, &c.reference).is_ok());
+                id.push(t.id.clone());
             }
         }
     }
@@ -448,20 +468,32 @@ fn covers_batch(stores: &[RepoStore]) -> DfResult<RecordBatch> {
             Arc::new(StringArray::from(reference)),
             Arc::new(StringArray::from(sha)),
             Arc::new(BooleanArray::from(resolved)),
+            Arc::new(StringArray::from(id)),
         ],
     )?)
 }
 
+// `labels`, `comments`, `log` and `covers` each end with the task's bare
+// `id` beside its `gid`. Without it an unqualified `id` in a subquery over
+// one of them binds to the enclosing `tasks.id` — `id IN (SELECT id FROM
+// labels …)` matches every task and reports nothing.
+
 fn labels_batch(stores: &[RepoStore]) -> DfResult<RecordBatch> {
-    let schema = Arc::new(Schema::new(vec![utf8(false, "gid"), utf8(false, "label")]));
+    let schema = Arc::new(Schema::new(vec![
+        utf8(false, "gid"),
+        utf8(false, "label"),
+        utf8(false, "id"),
+    ]));
     let mut gid = Vec::new();
     let mut label = Vec::new();
+    let mut id = Vec::new();
     for store in stores {
         for entry in &store.entries {
             if let ParsedTask::Valid(t) = &entry.parsed {
                 for l in &t.labels {
                     gid.push(store.gid(&t.id));
                     label.push(l.clone());
+                    id.push(t.id.clone());
                 }
             }
         }
@@ -469,6 +501,7 @@ fn labels_batch(stores: &[RepoStore]) -> DfResult<RecordBatch> {
     let columns: Vec<ArrayRef> = vec![
         Arc::new(StringArray::from(gid)),
         Arc::new(StringArray::from(label)),
+        Arc::new(StringArray::from(id)),
     ];
     Ok(RecordBatch::try_new(schema, columns)?)
 }
@@ -481,6 +514,7 @@ fn comments_batch(stores: &[RepoStore]) -> DfResult<RecordBatch> {
         utf8(false, "author"),
         utf8(false, "text"),
         utf8(false, "hash"),
+        utf8(false, "id"),
     ]));
     let mut gid = Vec::new();
     let mut ord = Vec::new();
@@ -488,6 +522,7 @@ fn comments_batch(stores: &[RepoStore]) -> DfResult<RecordBatch> {
     let mut author = Vec::new();
     let mut text = Vec::new();
     let mut hash = Vec::new();
+    let mut id = Vec::new();
     for store in stores {
         for entry in &store.entries {
             if let ParsedTask::Valid(t) = &entry.parsed {
@@ -498,6 +533,7 @@ fn comments_batch(stores: &[RepoStore]) -> DfResult<RecordBatch> {
                     author.push(c.author.clone());
                     text.push(c.text.clone());
                     hash.push(c.hash());
+                    id.push(t.id.clone());
                 }
             }
         }
@@ -509,6 +545,7 @@ fn comments_batch(stores: &[RepoStore]) -> DfResult<RecordBatch> {
         Arc::new(StringArray::from(author)),
         Arc::new(StringArray::from(text)),
         Arc::new(StringArray::from(hash)),
+        Arc::new(StringArray::from(id)),
     ];
     Ok(RecordBatch::try_new(schema, columns)?)
 }
@@ -524,6 +561,7 @@ fn log_batch(stores: &[RepoStore]) -> DfResult<RecordBatch> {
         utf8(true, "from_status"),
         utf8(true, "to_status"),
         utf8(true, "note"),
+        utf8(false, "id"),
     ]));
     let mut gid = Vec::new();
     let mut ord = Vec::new();
@@ -531,6 +569,7 @@ fn log_batch(stores: &[RepoStore]) -> DfResult<RecordBatch> {
     let mut from: Vec<Option<String>> = Vec::new();
     let mut to: Vec<Option<String>> = Vec::new();
     let mut note: Vec<Option<String>> = Vec::new();
+    let mut id = Vec::new();
     for store in stores {
         for entry in &store.entries {
             if let ParsedTask::Valid(t) = &entry.parsed {
@@ -542,6 +581,7 @@ fn log_batch(stores: &[RepoStore]) -> DfResult<RecordBatch> {
                     from.push(e.from.map(|s| s.as_str().to_string()));
                     to.push(e.to.map(|s| s.as_str().to_string()));
                     note.push(e.note);
+                    id.push(t.id.clone());
                 }
             }
         }
@@ -553,6 +593,7 @@ fn log_batch(stores: &[RepoStore]) -> DfResult<RecordBatch> {
         Arc::new(StringArray::from(from)),
         Arc::new(StringArray::from(to)),
         Arc::new(StringArray::from(note)),
+        Arc::new(StringArray::from(id)),
     ];
     Ok(RecordBatch::try_new(schema, columns)?)
 }

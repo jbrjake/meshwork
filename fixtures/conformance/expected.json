@@ -6,7 +6,8 @@
       "2026-08-02T11:00Z",
       "spec",
       "A comment whose text continues\nonto a second line, joined by a newline for the identity hash.",
-      "479c5750d1ab8e7b0b225955d0300f7880e41157624b4201c75b5c25bdb28212"
+      "479c5750d1ab8e7b0b225955d0300f7880e41157624b4201c75b5c25bdb28212",
+      "cf-a1b2c3d"
     ],
     [
       "conformance#cf-a1b2c3d",
@@ -14,7 +15,8 @@
       "2026-08-02T12:00Z",
       "reviewer",
       "Evidence convention in text: [evt:ledger:abcd1234] cites an external event.",
-      "04d2aad5a21376b54de9a010fb596f6027e4ed0481158cd063f09a0d4372c626"
+      "04d2aad5a21376b54de9a010fb596f6027e4ed0481158cd063f09a0d4372c626",
+      "cf-a1b2c3d"
     ],
     [
       "conformance#cf-bund2ed",
@@ -22,7 +24,8 @@
       "2026-08-06T10:00Z",
       "spec",
       "A comment appended into the bundle after compaction.",
-      "105012cbecf1b7e0db94fcfccc1bb66a8c1fd0f206da95ec113559ef9257bbf1"
+      "105012cbecf1b7e0db94fcfccc1bb66a8c1fd0f206da95ec113559ef9257bbf1",
+      "cf-bund2ed"
     ],
     [
       "conformance#cf-l0gedge",
@@ -30,7 +33,8 @@
       "2026-08-06T09:00Z",
       "spec",
       "A conforming comment.",
-      "7cc183aedc1b6761afbbabeb312d5425b57131480bf216e952f8ad469aec14ea"
+      "7cc183aedc1b6761afbbabeb312d5425b57131480bf216e952f8ad469aec14ea",
+      "cf-l0gedge"
     ]
   ],
   "edges": [
@@ -74,11 +78,13 @@
   "labels": [
     [
       "conformance#cf-a1b2c3d",
-      "perf"
+      "perf",
+      "cf-a1b2c3d"
     ],
     [
       "conformance#cf-a1b2c3d",
-      "spec"
+      "spec",
+      "cf-a1b2c3d"
     ]
   ],
   "log": [
@@ -88,7 +94,8 @@
       "2026-07-30",
       "",
       "",
-      "created"
+      "created",
+      "cf-42"
     ],
     [
       "conformance#cf-42",
@@ -96,7 +103,8 @@
       "2026-08-01T15:00Z",
       "open",
       "done",
-      "waived: superseded by cf-a1b2c3d @ 1234abc+2"
+      "waived: superseded by cf-a1b2c3d @ 1234abc+2",
+      "cf-42"
     ],
     [
       "conformance#cf-a1b2c3d",
@@ -104,7 +112,8 @@
       "2026-08-01T09:30Z",
       "",
       "",
-      "created"
+      "created",
+      "cf-a1b2c3d"
     ],
     [
       "conformance#cf-a1b2c3d",
@@ -112,7 +121,8 @@
       "2026-08-02T10:00Z",
       "open",
       "doing",
-      "claimed by spec"
+      "claimed by spec",
+      "cf-a1b2c3d"
     ],
     [
       "conformance#cf-a1b2c3d",
@@ -120,7 +130,8 @@
       "2026-08-02T18:12Z",
       "",
       "",
-      "close attempt — verify exit 1"
+      "close attempt — verify exit 1",
+      "cf-a1b2c3d"
     ],
     [
       "conformance#cf-a1b2c3d",
@@ -128,7 +139,8 @@
       "2026-08-03T08:00Z",
       "doing",
       "open",
-      "released, note spans lines\nand this continuation joins with a newline"
+      "released, note spans lines\nand this continuation joins with a newline",
+      "cf-a1b2c3d"
     ],
     [
       "conformance#cf-a1b2c3d",
@@ -136,7 +148,8 @@
       "2026-08-03T09:00Z",
       "open",
       "doing",
-      "claimed without the minted em-dash"
+      "claimed without the minted em-dash",
+      "cf-a1b2c3d"
     ],
     [
       "conformance#cf-bl0cked",
@@ -144,7 +157,8 @@
       "2026-08-03",
       "",
       "",
-      "created"
+      "created",
+      "cf-bl0cked"
     ],
     [
       "conformance#cf-bl0cked",
@@ -152,7 +166,8 @@
       "2026-08-03T16:20Z",
       "open",
       "blocked",
-      "upstream fixture not published"
+      "upstream fixture not published",
+      "cf-bl0cked"
     ],
     [
       "conformance#cf-bund1ed",
@@ -160,7 +175,8 @@
       "2026-07-31",
       "",
       "",
-      "created"
+      "created",
+      "cf-bund1ed"
     ],
     [
       "conformance#cf-bund1ed",
@@ -168,7 +184,8 @@
       "2026-08-05T09:00Z",
       "open",
       "done",
-      "verify exit 0"
+      "verify exit 0",
+      "cf-bund1ed"
     ],
     [
       "conformance#cf-bund2ed",
@@ -176,7 +193,8 @@
       "2026-08-01",
       "",
       "",
-      "created"
+      "created",
+      "cf-bund2ed"
     ],
     [
       "conformance#cf-bund2ed",
@@ -184,7 +202,8 @@
       "2026-08-05T09:30Z",
       "open",
       "done",
-      "verify exit 0"
+      "verify exit 0",
+      "cf-bund2ed"
     ],
     [
       "conformance#cf-dr0pped",
@@ -192,7 +211,8 @@
       "2026-08-01",
       "",
       "",
-      "created"
+      "created",
+      "cf-dr0pped"
     ],
     [
       "conformance#cf-dr0pped",
@@ -200,7 +220,8 @@
       "2026-08-04T12:00Z",
       "open",
       "dropped",
-      "out of scope"
+      "out of scope",
+      "cf-dr0pped"
     ],
     [
       "conformance#cf-h4nd0ff",
@@ -208,7 +229,8 @@
       "2026-08-02",
       "",
       "",
-      "created"
+      "created",
+      "cf-h4nd0ff"
     ],
     [
       "conformance#cf-h4nd0ff",
@@ -216,7 +238,8 @@
       "2026-08-02T14:00Z",
       "open",
       "doing",
-      "claimed by spec"
+      "claimed by spec",
+      "cf-h4nd0ff"
     ],
     [
       "conformance#cf-l0gedge",
@@ -224,7 +247,8 @@
       "2026-08-06",
       "",
       "",
-      "created"
+      "created",
+      "cf-l0gedge"
     ],
     [
       "conformance#cf-l0gedge",
@@ -232,7 +256,8 @@
       "2026-08-06",
       "",
       "",
-      ""
+      "",
+      "cf-l0gedge"
     ],
     [
       "conformance#cf-l0gedge",
@@ -240,7 +265,8 @@
       "",
       "",
       "",
-      ""
+      "",
+      "cf-l0gedge"
     ],
     [
       "conformance#cf-l0gedge",
@@ -248,7 +274,8 @@
       "2026-08-06",
       "",
       "",
-      "open→nowhere is free text because nowhere is not a status"
+      "open→nowhere is free text because nowhere is not a status",
+      "cf-l0gedge"
     ],
     [
       "conformance#cf-l0gedge",
@@ -256,7 +283,8 @@
       "fixed",
       "",
       "",
-      "the thing"
+      "the thing",
+      "cf-l0gedge"
     ]
   ],
   "tasks": [
@@ -279,6 +307,7 @@
       "false",
       "Archive placement carries no semantics; readers load it identically.\nSuffix length and alphabet are minting rules — `42` parses fine. The\ndone transition's trailing `@ <short-sha>[+N]` is a note convention,\nnot a parse rule.",
       "",
+      "",
       ""
     ],
     [
@@ -300,7 +329,8 @@
       "false",
       "The kitchen-sink row: exercises every frontmatter key that projects into\nthe `tasks`, `edges`, and `labels` tables. This description projects as\n`tasks.body` — trimmed, tail sections excluded, a quoted heading staying\nbody content:\n\n```md\n## log\n- fenced, so still description\n```",
       "",
-      "cf-42"
+      "cf-42",
+      "conformance#cf-42"
     ],
     [
       "conformance#cf-a5k0001",
@@ -320,6 +350,7 @@
       "docs/meshwork/cf-a5k0001-ask-addressed-to-another-repo.md",
       "false",
       "An ask lives in its author's store; `to:` projects as `addressed_to`.\nDelivery is the reader's join, never a write into the addressee.",
+      "",
       "",
       ""
     ],
@@ -342,6 +373,7 @@
       "false",
       "`answers` projects as an `answers` edge and never gates readiness.",
       "",
+      "",
       ""
     ],
     [
@@ -362,6 +394,7 @@
       "docs/meshwork/cf-bl0cked-blocked-with-reason.md",
       "false",
       "`blocked-reason` is required non-empty iff status is blocked.",
+      "",
       "",
       ""
     ],
@@ -384,6 +417,7 @@
       "false",
       "A bundle (FORMAT.md §Bundles, format 2) is task documents concatenated:\nthis one opens the file. The bundle's name carries no id; each document's\n`id:` line does. Readers load it exactly as a file of its own, with the\nbundle as its path.",
       "",
+      "",
       ""
     ],
     [
@@ -404,6 +438,7 @@
       "docs/meshwork/archive/bundle-0001.md",
       "false",
       "The boundary rule is `---` followed by an `id:` line, outside fences. Both\nof these stay in this body:\n\n```\n---\nid: cf-notadoc\ntitle: fenced text, not a document\n---\n```\n\n---\n\nThat bare rule above is a horizontal rule — no `id:` follows it.",
+      "",
       "",
       ""
     ],
@@ -426,6 +461,7 @@
       "false",
       "The fifth status value, archived like done.",
       "",
+      "",
       ""
     ],
     [
@@ -447,6 +483,7 @@
       "false",
       "A doing task carrying the advisory claim and an authored handoff.",
       "Multi-line handoff prose. It projects as `tasks.handoff`, newlines\nintact; a task without the key projects NULL there.\n",
+      "",
       ""
     ],
     [
@@ -467,6 +504,7 @@
       "docs/meshwork/cf-l0gedge-log-and-comment-grammar-edges.md",
       "false",
       "Log: date-only free text, an empty entry (NULL date), a token that looks\ntransition-shaped but names no status (free text), a dateless entry whose\nfirst token projects as the date anyway (mw-e60thg2). Comments: a\nnonconforming line is skipped with a warning, never fatal.",
+      "",
       "",
       ""
     ],
@@ -489,6 +527,7 @@
       "false",
       "Everything except id, title, and status is optional; every other\nprojected column on this row is NULL or empty.",
       "",
+      "",
       ""
     ],
     [
@@ -508,6 +547,7 @@
       "",
       "docs/meshwork/cf-p01s0n-union-damage-invalid-row.md",
       "true",
+      "",
       "",
       "",
       ""
@@ -530,6 +570,7 @@
       "docs/meshwork/cf-unkn0wn-unknown-key-still-valid.md",
       "false",
       "`flavor` is not in the schema: readers warn and keep the row valid.\nThis file MUST project as a normal open task, not an invalid row.",
+      "",
       "",
       ""
     ]

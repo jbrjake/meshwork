@@ -27,6 +27,7 @@ pub mod parse;
 pub mod paths;
 pub mod provenance;
 pub mod pulse;
+pub mod reached_for;
 pub mod registry;
 pub mod registry_hygiene;
 pub mod spec;
