@@ -1,6 +1,7 @@
 # The harness checklist
 
-Read this when you `start` a task, or when the session has no checklist tool.
+Read this when you `start` a task, or when you cannot find the session's
+task-tracking tool.
 
 The checklist is what the owner watches while you work: what is in hand, what
 comes next, what just landed. meshwork is the record. The checklist is the
@@ -19,14 +20,15 @@ display of this session's slice of it.
 
 ## The tools
 
-Claude Code offers one of two sets, never both:
+The checklist is the harness's task tracking: the checkboxes the owner sees
+at the foot of the session, marked off as work lands. Claude Code offers it
+through one of two sets of tools:
 
 - `TaskCreate` adds a row and `TaskUpdate` changes its status; `TaskList` and
   `TaskGet` read them back.
 - `TodoWrite` manages the same checklist through one tool.
 
-Use whichever the session lists. If it lists neither, the session's model is
-one Claude Code leaves these tools out of by default, and nothing reaches the
-checklist. Say so to the owner once: starting Claude Code with
-`CLAUDE_CODE_ENABLE_TODO_TOOLS=1` in the environment provides them on every
-model. Then carry on — the store is the record either way.
+Use whichever the session has. They are not always in the list of tools a
+session opens with: before deciding there are none, search the session's
+tools for them by name. If the search finds neither, say so to the owner in
+one line and carry on — the store is the record either way.
