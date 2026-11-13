@@ -4,6 +4,7 @@
 
 mod add;
 mod add_batch;
+mod add_batch_keys;
 mod asks;
 mod close;
 mod cover;

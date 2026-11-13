@@ -13,7 +13,8 @@ pub(crate) struct AddArgs {
     title: Option<String>,
     /// Several tasks at once from a file ("-" = stdin): concatenated task
     /// documents, `id:` omitted, local `handle:` names usable as @refs in
-    /// needs/parent/from/relates — atomic, all files or none.
+    /// needs/parent/from/relates; a key is its schema name or its flag's
+    /// (`cat`, `doc`, `label`, `from`) — atomic, all files or none.
     #[arg(long, value_name = "FILE", conflicts_with_all = ["title", "cat", "label", "needs", "parent", "from", "relates", "to", "answers", "verify", "seq", "docs", "body"])]
     batch: Option<String>,
     /// Print the would-be task file(s), write nothing.

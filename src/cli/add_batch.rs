@@ -6,6 +6,7 @@
 //! file or none: all validation happens before the first write. Handles
 //! never persist to disk. `--dry-run` prints the would-be files.
 
+use super::add_batch_keys::{parse_entry, refuse_unknown_keys, Entry};
 use crate::id::{mint_unique, slugify, IdGen};
 use crate::parse::{parse_task_str, ParsedTask};
 use std::collections::BTreeMap;
@@ -15,13 +16,6 @@ use std::io::Read as _;
 /// Frontmatter keys whose values are ids — the only places `@handle` refs
 /// are resolved (a literal `@` in a title or verify stays untouched).
 const EDGE_KEYS: &[&str] = &["needs", "parent", "discovered-from", "relates", "answers"];
-
-struct Entry {
-    handle: Option<String>,
-    /// Frontmatter with the `handle:` line stripped, refs unresolved.
-    fm: String,
-    body: String,
-}
 
 pub(crate) fn run(source: &str, dry_run: bool, json: bool) -> Result<(), String> {
     let root = crate::cli::require_store_root()?;
@@ -244,128 +238,8 @@ fn split_documents(input: &str) -> Result<Vec<Entry>, String> {
     if docs.is_empty() {
         return Err("empty batch — no task documents found".to_string());
     }
+    refuse_unknown_keys(&docs)?;
     Ok(docs)
-}
-
-/// Pull `handle:` out (it never persists) and reject a supplied `id:`.
-fn parse_entry(fm: &str, body: &str) -> Result<Entry, String> {
-    let mut handle = None;
-    let mut kept = String::new();
-    for line in fm.lines() {
-        if let Some(rest) = line.strip_prefix("handle:") {
-            let name = rest.trim();
-            if name.is_empty()
-                || !name
-                    .chars()
-                    .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
-            {
-                return Err(format!(
-                    "handle `{name}` must be non-empty [A-Za-z0-9_-] — it is referenced as @{name}"
-                ));
-            }
-            handle = Some(name.to_string());
-        } else {
-            if line.starts_with("id:") {
-                return Err(
-                    "ids are minted, never supplied — drop `id:` and use `handle:` for local refs"
-                        .to_string(),
-                );
-            }
-            if line.chars().next().is_some_and(|c| c.is_ascii_alphabetic()) {
-                let key = line.split(':').next().unwrap_or_default();
-                // A batch files open tasks: close is the one door to done,
-                // drop to dropped, start and block to the rest — each
-                // writes the log line a bare status never gets.
-                if key == "status" {
-                    let value = line["status:".len()..].trim().trim_matches(['"', '\'']);
-                    if value != "open" {
-                        return Err(format!(
-                            "status: {value} — a batch files open tasks; start, block, \
-                             close and drop are the only ways to any other status"
-                        ));
-                    }
-                }
-                // `from:` is the slot name the --batch help teaches; the
-                // canonical file key is what `add --from` writes (mw-16pyc5g).
-                if key == "from" {
-                    kept.push_str("discovered-from");
-                    kept.push_str(&line["from".len()..]);
-                    kept.push('\n');
-                    continue;
-                }
-                // `add --docs` takes scalar links and writes the sequence
-                // form; the batch slot accepts the same shape (mw-z578j81).
-                // A flow sequence or a block (empty rest) passes through.
-                if key == "docs" {
-                    let rest = line["docs:".len()..].trim();
-                    if !rest.is_empty() && !rest.starts_with('[') {
-                        kept.push_str("docs:\n  - ");
-                        kept.push_str(rest);
-                        kept.push('\n');
-                        continue;
-                    }
-                }
-                if !crate::parse::KNOWN_KEYS.contains(&key) {
-                    return Err(format!(
-                        "unknown frontmatter key `{key}` — schema keys only; \
-                         the whole batch is refused"
-                    ));
-                }
-                if let Some(fixed) = normalize_value(key, line) {
-                    kept.push_str(&fixed);
-                    kept.push('\n');
-                    continue;
-                }
-            }
-            kept.push_str(line);
-            kept.push('\n');
-        }
-    }
-    Ok(Entry {
-        handle,
-        fm: kept,
-        body: body.to_string(),
-    })
-}
-
-/// The plain values the flags take (mw-qf0bsb6). A scalar string key whose
-/// bare value YAML would misread — `: ` inside, a trailing `:`, ` #`, a
-/// leading indicator — is re-emitted through `write::yaml_scalar`, exactly
-/// as `add "title" --verify …` writes it: three adopter batches in two
-/// days refused on `verify: … "test result: ok…"` with a line-and-column
-/// error and nothing written. A bare scalar in a list slot (`needs: @b`,
-/// `labels: ask`, a quoted `needs: "@b"`) becomes a one-element flow
-/// sequence, as `docs:` already does; `@handle` refs resolve afterwards.
-/// A value already quoted, a block scalar, a collection, or an empty rest
-/// passes through untouched; numeric, enum, id and timestamp keys are
-/// never touched — an id or a `repo#id` never needs quoting, and the edge
-/// keys carry `@handle` refs that resolve after this pass.
-fn normalize_value(key: &str, line: &str) -> Option<String> {
-    const SCALARS: &[&str] = &[
-        "title",
-        "category",
-        "verify",
-        "blocked-reason",
-        "claimed-by",
-        "waived",
-        "handoff",
-    ];
-    const LISTS: &[&str] = &["needs", "relates", "labels"];
-    let rest = line.get(key.len() + 1..)?.trim();
-    if rest.is_empty() || rest.starts_with(['|', '>']) {
-        return None;
-    }
-    if SCALARS.contains(&key) {
-        if rest.starts_with(['"', '\'']) {
-            return None;
-        }
-        let quoted = crate::write::yaml_scalar(rest);
-        (quoted != rest).then(|| format!("{key}: {quoted}"))
-    } else if LISTS.contains(&key) && !rest.starts_with(['[', '{']) {
-        Some(format!("{key}: [{rest}]"))
-    } else {
-        None
-    }
 }
 
 /// The frontmatter key on the line a YAML error names — `at line L column
