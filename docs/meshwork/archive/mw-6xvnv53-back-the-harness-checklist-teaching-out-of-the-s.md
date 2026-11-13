@@ -1,7 +1,7 @@
 ---
 id: mw-6xvnv53
 title: Back the harness-checklist teaching out of the skill — the session-ritual bullet and references/checklist.md
-status: blocked
+status: dropped
 category: skill
 parent: mw-1z01ga4
 relates: [mw-t9j81c4]
@@ -10,7 +10,7 @@ docs:
   - .claude/skills/meshwork/SKILL.md#session-ritual
 seq: 500
 created: 2026-11-13T22:45Z
-blocked-reason: "The owner's call, put to him in the transcript of 2026-11-13: his reason for the back-out was that nothing configures the task tools for good, and a settings env line does. Does the back-out stand?"
+blocked-reason:
 ---
 
 The owner, in the transcript of 2026-11-13: "please back out the task-tracking stuff. you were
@@ -41,6 +41,7 @@ is rewritten to see that.
 ## log
 - 2026-11-13T22:45Z created
 - 2026-11-13T22:45Z open→blocked — The owner's call, put to him in the transcript of 2026-11-13: his reason for the back-out was that nothing configures the task tools for good, and a settings env line does. Does the back-out stand?
+- 2026-11-13T23:45Z blocked→dropped — The owner ruled in the transcript of 2026-11-13, shown that a settings line turns the tools on for good: "yeah keep the task stuff then, just don't note to users when it's off or on. if someone wants it on, they turn it on. if it's not in the tools, just don't try to use it." Nothing is backed out; what he asked for instead is mw-2k1tzc7.
 
 ## comments
 - 2026-11-13T22:46Z [claude (a0211ecd-998d-44d0-907b-363b26543281)] The evidence the hold rests on, gathered 2026-11-13 before any edit.

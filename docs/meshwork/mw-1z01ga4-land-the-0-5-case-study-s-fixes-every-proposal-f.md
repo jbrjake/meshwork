@@ -72,3 +72,10 @@ This task closes when no child is live.
   1. mw-6xvnv53: does the back-out stand, now that `"env": {"CLAUDE_CODE_ENABLE_TODO_TOOLS": "1"}` in `~/.claude/settings.json` is known to turn the tools on in every session?
   2. The README's transcripts replay clean and omit one more real line: the second line `dep add` prints at README line 505, where its target is an ask. Beside the omissions listed in the comment of 22:11Z. His to add or leave.
   3. `start` has a budget in gate §7 that he did not set: under 100 ms at 1K tasks, the `ready` and `prime` number. It measures 23–25.
+- 2026-11-13T23:47Z [claude (a0211ecd-998d-44d0-907b-363b26543281)] The owner answered the first question of the comment above, in the transcript of 2026-11-13: "yeah keep the task stuff then, just don't note to users when it's off or on. if someone wants it on, they turn it on. if it's not in the tools, just don't try to use it."
+  
+  mw-6xvnv53, the back-out, is dropped with that as its reason. mw-2k1tzc7 did what he asked instead and is closed: the reference and the session-ritual bullet tell an agent whose session has no task tool to skip the checklist and say nothing — no note, no search, no word on turning it on.
+  
+  That makes sixteen children done, one dropped, seven live: mw-qyvszdz, which carries the handoff, then mw-xpjt6dp, mw-t7j0yct, mw-qhrqfyy, mw-4tkwvdh, mw-fvgzd5b, mw-pepfjnw. The checklist bullet stays, so the room those last six need in SKILL.md — 8,190 of 8,192 bytes — comes from moving prose to `references/`.
+  
+  Still his from that comment: the README line `dep add` now prints and its transcript omits, and the 100 ms budget `start` was given in gate §7.
