@@ -379,16 +379,26 @@ fn transition(
     // (mw-45e2qf4 — the graph never notices, only the directory does).
     crate::store::relocate_for_status(&path, terminal).map_err(|e| e.to_string())?;
 
+    // `start` is where a task's linked documents get read or do not: say
+    // how many there are and what prints them. The excerpts stay behind
+    // `show --docs`.
+    let linked = (verb == "start").then_some(task.docs.len());
     if json {
-        crate::cli::emit_json(
-            verb,
-            &serde_json::json!({
-                "id": id, "from": task.status.as_str(), "to": to.as_str(),
-                "reason": reason,
-            }),
-        );
+        let mut data = serde_json::json!({
+            "id": id, "from": task.status.as_str(), "to": to.as_str(),
+            "reason": reason,
+        });
+        if let Some(n) = linked {
+            data["docs"] = n.into();
+        }
+        crate::cli::emit_json(verb, &data);
     } else {
         println!("{id} {}→{}", task.status.as_str(), to.as_str());
+        match linked {
+            Some(1) => println!("docs: 1 linked — show {id} --docs prints it"),
+            Some(n) if n > 1 => println!("docs: {n} linked — show {id} --docs prints them"),
+            _ => {}
+        }
     }
     Ok(())
 }
