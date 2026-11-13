@@ -457,6 +457,11 @@ fn transition(
     // how many there are and what prints them. The excerpts stay behind
     // `show --docs`.
     let linked = (verb == "start").then_some(task.docs.len());
+    let unwired = if verb == "start" {
+        unwired_around(&root, id)
+    } else {
+        Vec::new()
+    };
     if json {
         let mut data = serde_json::json!({
             "id": id, "from": task.status.as_str(), "to": to.as_str(),
@@ -464,6 +469,10 @@ fn transition(
         });
         if let Some(n) = linked {
             data["docs"] = n.into();
+            data["unwired"] = unwired
+                .iter()
+                .map(|u| serde_json::json!({ "id": u.id, "status": u.status, "title": u.title }))
+                .collect();
         }
         crate::cli::emit_json(verb, &data);
     } else {
@@ -473,6 +482,30 @@ fn transition(
             Some(n) if n > 1 => println!("docs: {n} linked — show {id} --docs prints them"),
             _ => {}
         }
+        if !unwired.is_empty() {
+            println!(
+                "named with no edge between them ({}) — `dep add {id} --needs <that>` if this \
+                 cannot run first, `set {id} --relates <that>` if it can:",
+                unwired.len()
+            );
+            for u in &unwired {
+                println!(
+                    "{}",
+                    crate::cli::sanitize(&format!("  {}  {}  [{}]", u.id, u.title, u.status))
+                );
+            }
+        }
     }
     Ok(())
+}
+
+/// The live tasks that name the task just started, or that it names, with
+/// no edge between them — what `lint` reports as `implicit-edge`, shown at
+/// the moment a run is picked. Read after the write; a store that cannot be
+/// read lists nothing, and the start has happened either way.
+fn unwired_around(root: &std::path::Path, id: &str) -> Vec<crate::lint_views::Unwired> {
+    crate::store::load_repo(root)
+        .map_err(|e| e.to_string())
+        .and_then(|store| crate::lint_views::unwired_around(&store, id))
+        .unwrap_or_default()
 }

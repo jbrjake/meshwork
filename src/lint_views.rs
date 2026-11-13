@@ -128,6 +128,60 @@ fn handoff_cites_closed(ctx: &SessionContext, bare: Bare) -> Result<Vec<Finding>
         .collect())
 }
 
+/// The one derivation behind `implicit-edge` and behind what `start` lists:
+/// source, target, the field of the mention, then each end's status and
+/// title.
+const IMPLICIT_SQL: &str = "\
+    SELECT m.src_gid, m.ref_gid, m.field, a.status, a.title, b.status, b.title FROM mentions m \
+    JOIN facts a ON a.gid = m.src_gid JOIN facts b ON b.gid = m.ref_gid \
+    JOIN tasks r ON r.gid = m.ref_gid \
+    WHERE NOT m.edge_backed AND a.live AND b.live \
+    AND (m.field <> 'log' OR EXISTS (\
+        SELECT 1 FROM log l WHERE l.gid = m.src_gid AND l.note IS NOT NULL \
+        AND l.note NOT LIKE 'lint --fix:%' AND strpos(l.note, r.id) > 0)) \
+    ORDER BY m.src_gid, m.ref_gid, m.field";
+
+/// The far end of an unwired mention, as a listing shows a task.
+pub(crate) struct Unwired {
+    pub(crate) id: String,
+    pub(crate) status: String,
+    pub(crate) title: String,
+}
+
+/// The live tasks that name `id`, or that it names, with no edge between
+/// them: `implicit-edge`'s own rows, read from one task's side at the
+/// moment it is picked up. Sorted by id; each task once, whichever way the
+/// mention runs.
+pub(crate) fn unwired_around(store: &RepoStore, id: &str) -> Result<Vec<Unwired>, String> {
+    let ctx =
+        crate::tables::session_for(std::slice::from_ref(store), &[]).map_err(|e| e.to_string())?;
+    let clock = crate::views::Clock::resolve(store.config.window_days())?;
+    crate::views::register_blocking(&ctx, &clock, "mentions facts")?;
+    let prefix = format!("{}#", store.repo);
+    let bare = |gid: &str| gid.strip_prefix(&prefix).unwrap_or(gid).to_string();
+    let mut found: BTreeMap<String, Unwired> = BTreeMap::new();
+    for r in query_blocking(&ctx, IMPLICIT_SQL)? {
+        let (src, dst) = (bare(&r[0]), bare(&r[1]));
+        let far = if src == id {
+            Unwired {
+                id: dst,
+                status: r[5].clone(),
+                title: r[6].clone(),
+            }
+        } else if dst == id {
+            Unwired {
+                id: src,
+                status: r[3].clone(),
+                title: r[4].clone(),
+            }
+        } else {
+            continue;
+        };
+        found.entry(far.id.clone()).or_insert(far);
+    }
+    Ok(found.into_values().collect())
+}
+
 /// A live task naming live work with no edge behind the mention. A `log`
 /// mention counts only when a log note `lint --fix` did not write names
 /// the task: the repair's own lines (`re-slugged from <id>`, `needs now
@@ -135,17 +189,7 @@ fn handoff_cites_closed(ctx: &SessionContext, bare: Bare) -> Result<Vec<Finding>
 /// (mw-pxm63n8). The `mentions` view itself stays faithful — every mention
 /// is a row there; the judgement is this finding's alone.
 fn implicit_edges(ctx: &SessionContext, bare: Bare) -> Result<Vec<Finding>, String> {
-    let rows = query_blocking(
-        ctx,
-        "SELECT m.src_gid, m.ref_gid, m.field FROM mentions m \
-         JOIN facts a ON a.gid = m.src_gid JOIN facts b ON b.gid = m.ref_gid \
-         JOIN tasks r ON r.gid = m.ref_gid \
-         WHERE NOT m.edge_backed AND a.live AND b.live \
-         AND (m.field <> 'log' OR EXISTS (\
-             SELECT 1 FROM log l WHERE l.gid = m.src_gid AND l.note IS NOT NULL \
-             AND l.note NOT LIKE 'lint --fix:%' AND strpos(l.note, r.id) > 0)) \
-         ORDER BY m.src_gid, m.ref_gid, m.field",
-    )?;
+    let rows = query_blocking(ctx, IMPLICIT_SQL)?;
     let mut by_pair: BTreeMap<(String, String), Vec<String>> = BTreeMap::new();
     for r in &rows {
         by_pair
