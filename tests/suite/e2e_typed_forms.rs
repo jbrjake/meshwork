@@ -171,3 +171,92 @@ fn block_on_blocked_replaces_reason() {
     let err = stderr_of(&block("too late").failure());
     assert!(err.contains("status is done"), "{err}");
 }
+
+/// `dep add` onto a live ask of this store says what the edge just held:
+/// the dependent now waits on another repo, and `relates` is the edge if
+/// the work can run today. It informs and never refuses — the edge is
+/// written either way — and every other `dep` call prints the one line it
+/// always did.
+#[test]
+fn dep_add_onto_ask_prints_what_it_held() {
+    let (_g, repo) = git_repo("work");
+    init_store(&repo);
+    let on = |day: &str, args: &[&str]| {
+        let mut cmd = meshwork(&repo);
+        cmd.env("MESHWORK_TODAY", day).args(args);
+        cmd.assert()
+    };
+    let add = |day: &str, args: &[&str]| {
+        stdout_of(&on(day, args).success()).lines().next().unwrap().to_string()
+    };
+    let ask = add(
+        "2026-09-01T10:00Z",
+        &["add", "Expose the wakeup interval", "--to", "governor", "--verify", "true"],
+    );
+    let fix = add("2026-09-01T10:00Z", &["add", "Fix spill batch sizing", "--verify", "true"]);
+    let relates = format!("`dep rm {fix} {ask}`, then `set {fix} --relates {ask}`");
+
+    // An open dependent, the day the ask was filed.
+    let out = stdout_of(&on("2026-09-01T11:00Z", &["dep", "add", &fix, "--needs", &ask]).success());
+    assert_eq!(
+        out,
+        format!(
+            "{fix} --needs {ask} added (now: [{ask}])\n\
+             {fix} now waits on an ask to governor, filed today — it is held out of ready until \
+             {ask} is done; if the work can run now, relates is the edge: {relates}\n"
+        )
+    );
+    assert!(file_text(&repo, &fix).contains(&format!("needs: [{ask}]")));
+
+    // Taking the edge off, and a target that is no ask: one line each.
+    let out = stdout_of(&on("2026-09-01T11:00Z", &["dep", "rm", &fix, &ask]).success());
+    assert_eq!(out, format!("{fix} --needs {ask} removed (now: [])\n"));
+    let plain = add("2026-09-01T10:00Z", &["add", "Reproduce the cliff", "--verify", "true"]);
+    let out = stdout_of(&on("2026-09-01T11:00Z", &["dep", "add", &fix, &plain]).success());
+    assert_eq!(out, format!("{fix} --needs {plain} added (now: [{plain}])\n"));
+    on("2026-09-01T11:00Z", &["dep", "rm", &fix, &plain]).success();
+
+    // A dependent in hand, three days on, by the short form: it is doing,
+    // and the line says it stays there.
+    on("2026-09-01T11:00Z", &["start", &fix]).success();
+    let out = stdout_of(&on("2026-09-04T10:00Z", &["dep", "add", &fix, &ask]).success());
+    assert_eq!(
+        out,
+        format!(
+            "{fix} --needs {ask} added (now: [{ask}])\n\
+             {fix} now waits on an ask to governor, filed 3 days ago — it is doing and stays in \
+             hand, held until {ask} is done; if the work can run now, relates is the edge: \
+             {relates}\n"
+        )
+    );
+
+    // `--json` carries the same facts beside `now`; null when nothing was held.
+    on("2026-09-04T10:00Z", &["dep", "rm", &fix, &ask]).success();
+    let out = stdout_of(&on("2026-09-02T10:00Z", &["dep", "add", &fix, &ask, "--json"]).success());
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(
+        v["data"]["ask"],
+        serde_json::json!({ "to": "governor", "age_days": 1, "dependent": "doing" }),
+        "{out}"
+    );
+    let out = stdout_of(&on("2026-09-02T10:00Z", &["dep", "add", &fix, &plain, "--json"]).success());
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert!(v["data"]["ask"].is_null(), "{out}");
+
+    // An ask addressed to a task of another repo names the repo; an ask
+    // already closed holds nothing.
+    let pointed = add(
+        "2026-09-01T10:00Z",
+        &["add", "Raise the cap", "--to", "governor#go-k9eeq4e", "--verify", "true"],
+    );
+    let other = add("2026-09-01T10:00Z", &["add", "Tune the default", "--verify", "true"]);
+    let out = stdout_of(&on("2026-09-02T10:00Z", &["dep", "add", &other, &pointed]).success());
+    assert!(
+        out.contains(&format!("{other} now waits on an ask to governor, filed 1 day ago — ")),
+        "{out}"
+    );
+    on("2026-09-02T10:00Z", &["close", &pointed]).success();
+    let late = add("2026-09-02T10:00Z", &["add", "Use the cap", "--verify", "true"]);
+    let out = stdout_of(&on("2026-09-02T11:00Z", &["dep", "add", &late, &pointed]).success());
+    assert_eq!(out, format!("{late} --needs {pointed} added (now: [{pointed}])\n"));
+}

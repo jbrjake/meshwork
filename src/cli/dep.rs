@@ -4,8 +4,67 @@
 //! targets (cycles stay lint's job, MW-B2).
 
 use crate::edit::set_list;
-use crate::parse::ParsedTask;
+use crate::parse::{ParsedTask, Status};
 use crate::store::find_task_file;
+
+/// What a new `needs` edge onto a live ask of this store just held.
+struct Held {
+    /// The repo the ask is addressed to.
+    to: String,
+    /// Whole days since the ask was filed, when its `created:` parses.
+    age_days: Option<i64>,
+    /// The dependent's status as the edge landed.
+    dependent: Status,
+}
+
+impl Held {
+    /// The ask `target` is, when it is one: a live task of this store
+    /// carrying `to:`. A `repo#id` target is another store's task and is
+    /// not read here; an ask already closed holds nothing.
+    fn by(tasks_dir: &std::path::Path, target: &str, dependent: Status) -> Option<Self> {
+        if target.contains('#') {
+            return None;
+        }
+        let ParsedTask::Valid(ask) = crate::archive::locate(tasks_dir, target)?.parse() else {
+            return None;
+        };
+        if !matches!(ask.status, Status::Open | Status::Doing | Status::Blocked) {
+            return None;
+        }
+        let to = ask.to.as_deref()?;
+        let today = crate::clock::today();
+        Some(Self {
+            to: to.split('#').next().unwrap_or(to).to_string(),
+            age_days: ask
+                .created
+                .as_deref()
+                .and_then(|created| crate::clock::days_between(created, &today))
+                .map(|days| days.max(0)),
+            dependent,
+        })
+    }
+
+    /// The line under the success line: what `a` now waits on, and the
+    /// edge to use instead when the work can run before the answer.
+    fn line(&self, a: &str, target: &str) -> String {
+        let filed = match self.age_days {
+            Some(0) => ", filed today".to_string(),
+            Some(1) => ", filed 1 day ago".to_string(),
+            Some(days) => format!(", filed {days} days ago"),
+            None => String::new(),
+        };
+        let state = if self.dependent == Status::Doing {
+            format!("it is doing and stays in hand, held until {target} is done")
+        } else {
+            format!("it is held out of ready until {target} is done")
+        };
+        crate::cli::sanitize(&format!(
+            "{a} now waits on an ask to {}{filed} \u{2014} {state}; if the work can run now, \
+             relates is the edge: `dep rm {a} {target}`, then `set {a} --relates {target}`",
+            self.to
+        ))
+    }
+}
 
 #[derive(clap::Args)]
 pub(crate) struct DepArgs {
@@ -103,12 +162,24 @@ pub(crate) fn run(args: &DepArgs, json: bool) -> Result<(), String> {
     };
     located.write(&text)?;
 
+    // An edge onto an ask holds the dependent on another repo's answer.
+    // That is said, never refused: the edge is already written.
+    let held = if adding {
+        Held::by(&tasks_dir, target, task.status)
+    } else {
+        None
+    };
     if json {
+        let ask = held.as_ref().map(|h| {
+            serde_json::json!({
+                "to": h.to, "age_days": h.age_days, "dependent": h.dependent.as_str(),
+            })
+        });
         crate::cli::emit_json(
             "dep",
             &serde_json::json!({
                 "action": verb_word, "a": edge.a, "needs": target,
-                "now": needs,
+                "now": needs, "ask": ask,
             }),
         );
     } else {
@@ -119,6 +190,9 @@ pub(crate) fn run(args: &DepArgs, json: bool) -> Result<(), String> {
             edge.a,
             needs.join(", ")
         );
+        if let Some(held) = &held {
+            println!("{}", held.line(&edge.a, target));
+        }
     }
     Ok(())
 }
