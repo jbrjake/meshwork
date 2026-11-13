@@ -41,7 +41,8 @@ pub(crate) struct DropArgs {
     /// Task id (e.g. az-k7f3).
     id: String,
     /// Why the work is not happening — recorded on the log entry.
-    /// Optional: some drops are self-evident.
+    /// Required when the task is doing or is an ask to another repo;
+    /// otherwise optional: some drops are self-evident.
     #[arg(long, value_name = "TEXT")]
     reason: Option<String>,
 }
@@ -299,6 +300,19 @@ fn reblock(args: &BlockArgs, json: bool) -> Result<bool, String> {
 pub(crate) fn drop(args: &DropArgs, json: bool) -> Result<(), String> {
     if let Some(reason) = &args.reason {
         crate::cli::reject_controls("reason", reason, false)?;
+    } else {
+        // A task in hand, or an ask another repo can see, does not go
+        // without a word. Asked only of a task `drop` would take: any
+        // other status is the transition's refusal to make.
+        let tasks_dir = crate::cli::require_store_root()?
+            .join("docs")
+            .join("meshwork");
+        let parsed = crate::archive::locate(&tasks_dir, &args.id).map(|found| found.parse());
+        if let Some(ParsedTask::Valid(task)) = parsed {
+            if matches!(task.status, Status::Open | Status::Doing | Status::Blocked) {
+                super::dropped::Dropped::of(&task).demand_reason(&args.id)?;
+            }
+        }
     }
     // Scan BEFORE the write (mw-kkvs8zq): a found-but-broken registry is
     // the mw-k7r5 loud error, and it must fire with nothing yet changed.
@@ -343,11 +357,17 @@ pub(crate) fn drop(args: &DropArgs, json: bool) -> Result<(), String> {
 }
 
 pub(crate) fn reopen(args: &IdArg, json: bool) -> Result<(), String> {
-    // The missing inverse: without it every unblock is a hand-edit (§6).
+    // The missing inverse: without it every unblock is a hand-edit (§6),
+    // and a task dropped by mistake stays dropped.
     transition(
         "reopen",
         &args.id,
-        &[Status::Blocked, Status::Doing, Status::Done],
+        &[
+            Status::Blocked,
+            Status::Doing,
+            Status::Done,
+            Status::Dropped,
+        ],
         Status::Open,
         None,
         None,
@@ -411,46 +431,11 @@ fn transition(
         located.path().to_path_buf()
     };
     let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
-    let mut text = set_scalar(&text, "status", Some(to.as_str()))?;
-    match (to, reason) {
-        (Status::Blocked, Some(reason)) => {
-            text = set_scalar(&text, "blocked-reason", Some(&yaml_scalar(reason)))?;
-        }
-        // Leaving blocked clears the reason but keeps the key — matching
-        // the normative example's empty `blocked-reason:` line (DESIGN §2).
-        (_, _) if task.status == Status::Blocked && task.blocked_reason.is_some() => {
-            text = set_scalar(&text, "blocked-reason", None)?;
-        }
-        _ => {}
-    }
-    if let Some(claimant) = claim {
-        text = set_scalar(&text, "claimed-by", Some(&yaml_scalar(claimant)))?;
-    } else if task.claimed_by.is_some() && !matches!(to, Status::Doing | Status::Blocked) {
-        // Leaving the claimed states releases the claim (mw-tb6gdr9).
-        text = remove_scalar(&text, "claimed-by")?;
-    }
-    // Terminal states silence the handoff (mw-e8hg2kt): the voice belongs
-    // to whatever is up next, and left behind it becomes a handoff-stale
-    // warning on an archived file — unfixable except by hand-edit.
-    let terminal = matches!(to, Status::Done | Status::Dropped);
-    if terminal && task.handoff.is_some() {
-        text = remove_scalar(&text, "handoff")?;
-    }
-
-    let today = crate::clock::stamp();
-    let mut entry = format!("{today} {}→{}", task.status.as_str(), to.as_str());
-    if let Some(reason) = reason {
-        use std::fmt::Write as _;
-        let _ = write!(entry, " — {reason}");
-    }
-    if let Some(claimant) = claim {
-        use std::fmt::Write as _;
-        let _ = write!(entry, " — claimed by {claimant}");
-    }
-    let text = append_section_entry(&text, "log", &entry);
+    let text = rewritten(&text, &task, to, reason, claim)?;
     std::fs::write(&path, text).map_err(|e| e.to_string())?;
     // Terminal tasks live in archive/; reopen brings the file back
     // (mw-45e2qf4 — the graph never notices, only the directory does).
+    let terminal = matches!(to, Status::Done | Status::Dropped);
     crate::store::relocate_for_status(&path, terminal).map_err(|e| e.to_string())?;
 
     // `start` is where a task's linked documents get read or do not: say
@@ -462,11 +447,15 @@ fn transition(
     } else {
         Vec::new()
     };
+    let dropped = (verb == "drop").then(|| super::dropped::Dropped::of(&task));
     if json {
         let mut data = serde_json::json!({
             "id": id, "from": task.status.as_str(), "to": to.as_str(),
             "reason": reason,
         });
+        if let Some(dropped) = &dropped {
+            data["ask_to"] = dropped.ask_to().into();
+        }
         if let Some(n) = linked {
             data["docs"] = n.into();
             data["unwired"] = unwired
@@ -477,6 +466,9 @@ fn transition(
         crate::cli::emit_json(verb, &data);
     } else {
         println!("{id} {}→{}", task.status.as_str(), to.as_str());
+        if let Some(dropped) = &dropped {
+            dropped.print(id);
+        }
         match linked {
             Some(1) => println!("docs: 1 linked — show {id} --docs prints it"),
             Some(n) if n > 1 => println!("docs: {n} linked — show {id} --docs prints them"),
@@ -497,6 +489,53 @@ fn transition(
         }
     }
     Ok(())
+}
+
+/// The task file's text after a transition: the status, the fields a
+/// status change carries with it, and the dated log line.
+fn rewritten(
+    text: &str,
+    task: &crate::parse::Task,
+    to: Status,
+    reason: Option<&str>,
+    claim: Option<&str>,
+) -> Result<String, String> {
+    let mut text = set_scalar(text, "status", Some(to.as_str()))?;
+    match (to, reason) {
+        (Status::Blocked, Some(reason)) => {
+            text = set_scalar(&text, "blocked-reason", Some(&yaml_scalar(reason)))?;
+        }
+        // Leaving blocked clears the reason but keeps the key — matching
+        // the normative example's empty `blocked-reason:` line (DESIGN §2).
+        (_, _) if task.status == Status::Blocked && task.blocked_reason.is_some() => {
+            text = set_scalar(&text, "blocked-reason", None)?;
+        }
+        _ => {}
+    }
+    if let Some(claimant) = claim {
+        text = set_scalar(&text, "claimed-by", Some(&yaml_scalar(claimant)))?;
+    } else if task.claimed_by.is_some() && !matches!(to, Status::Doing | Status::Blocked) {
+        // Leaving the claimed states releases the claim (mw-tb6gdr9).
+        text = remove_scalar(&text, "claimed-by")?;
+    }
+    // Terminal states silence the handoff (mw-e8hg2kt): the voice belongs
+    // to whatever is up next, and left behind it becomes a handoff-stale
+    // warning on an archived file — unfixable except by hand-edit.
+    if matches!(to, Status::Done | Status::Dropped) && task.handoff.is_some() {
+        text = remove_scalar(&text, "handoff")?;
+    }
+
+    let today = crate::clock::stamp();
+    let mut entry = format!("{today} {}→{}", task.status.as_str(), to.as_str());
+    if let Some(reason) = reason {
+        use std::fmt::Write as _;
+        let _ = write!(entry, " — {reason}");
+    }
+    if let Some(claimant) = claim {
+        use std::fmt::Write as _;
+        let _ = write!(entry, " — claimed by {claimant}");
+    }
+    Ok(append_section_entry(&text, "log", &entry))
 }
 
 /// The live tasks that name the task just started, or that it names, with

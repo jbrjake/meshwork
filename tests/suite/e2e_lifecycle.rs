@@ -432,13 +432,12 @@ fn transitions() {
         "cleared, key kept: {text}"
     );
 
-    // drop; dropped is terminal for reopen (DESIGN §6: blocked|doing|done).
-    // The file archives on drop (mw-45e2qf4) — re-locate it.
+    // drop. The file archives on drop (mw-45e2qf4) — re-locate it. What
+    // reopen makes of a dropped task is `e2e::drop_prints_the_way_back`'s.
     meshwork(&repo).args(["drop", &id]).assert().success();
     assert!(std::fs::read_to_string(task_file(&repo, &id))
         .unwrap()
         .contains("status: dropped"));
-    meshwork(&repo).args(["reopen", &id]).assert().failure();
 
     // JSON envelope on a transition.
     let id2 = add_task(&repo, "Json transition");

@@ -105,7 +105,10 @@ fn claim_released_on_close_drop_reopen_kept_on_block() {
         .args(["start", &drops, "--as", "alice"])
         .assert()
         .success();
-    meshwork(&repo).args(["drop", &drops]).assert().success();
+    meshwork(&repo)
+        .args(["drop", &drops, "--reason", "not worth finishing"])
+        .assert()
+        .success();
     assert!(!file_text(&repo, &drops).contains("claimed-by"));
 
     let reopens = add_task(&repo, "will reopen");

@@ -10,6 +10,7 @@ mod close;
 mod close_leaves;
 mod cover;
 mod dep;
+mod dropped;
 mod graph;
 mod import;
 mod init;
@@ -66,10 +67,10 @@ enum Cmd {
     Start(transition::StartArgs),
     /// open|doing → blocked; demands --reason.
     Block(transition::BlockArgs),
-    /// open|doing|blocked → dropped (recorded, never deleted); an
-    /// optional --reason lands on the log entry.
+    /// open|doing|blocked → dropped (recorded, never deleted); --reason
+    /// lands on the log entry, and a doing task or an ask needs one.
     Drop(transition::DropArgs),
-    /// blocked|doing|done → open.
+    /// blocked|doing|done|dropped → open.
     Reopen(transition::IdArg),
     /// Run verify:, close on exit 0 only; --waive records a loud skip.
     Close(close::CloseArgs),

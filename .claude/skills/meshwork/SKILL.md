@@ -107,7 +107,7 @@ step by step.
   others' `[claimed: …]`), `block --reason`, `reopen`, `drop`. The one way
   to close is `close <id>` — it runs `verify:` and closes on exit 0;
   `--waive "reason"` is the loud escape hatch. Closed tasks archive and
-  stay queryable.
+  stay queryable; `reopen` undoes a drop.
 - The harness checklist is the owner's live view. With its tools
   (`TaskCreate`/`TaskUpdate`, or `TodoWrite`), put the task you `start` on
   it with the steps you plan, before the work, and tick each as it lands.
