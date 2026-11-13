@@ -167,21 +167,16 @@ fn did_you_mean_inbox_verbs() {
     let note = stderr_of(&out);
     assert!(note.contains("outbound") && note.contains("prime"), "{note}");
 
+    // The target typed as a second id is taken as one; the line it prints
+    // still models the flag.
     let target = add_task(&repo, "Target");
-    let err = stderr_of(
+    let out = stdout_of(
         &meshwork(&repo)
             .args(["dep", "add", &id, &target])
             .assert()
-            .failure(),
-    );
-    assert!(err.contains(&format!("dep add {id} --needs {target}")), "{err}");
-    let out = stdout_of(
-        &meshwork(&repo)
-            .args(["dep", "add", &id, "--needs", &target])
-            .assert()
             .success(),
     );
-    assert!(out.contains("--needs"), "success line models the flag: {out}");
+    assert!(out.contains(&format!("{id} --needs {target} added")), "{out}");
 }
 
 /// Every hint names a door that exists: `set` carries --body, --from and

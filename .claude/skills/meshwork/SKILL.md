@@ -154,7 +154,7 @@ step by step.
   relates, values as plain as the flags take, atomic. Later: `set <id>
   --seq/--handoff/--verify/--cat/--title/--body/--parent/--from/--relates/
   --to/--answers`, `--docs <link>` to append or `--docs <old> <new>` to
-  replace; edges: `dep add <a> --needs <b>`, `dep rm`. Titles are imperative
+  replace; edges: `dep add <a> <b>`, `dep rm <a> <b>`. Titles are imperative
   work orders ("Fix the door check"); every task carries `verify:` and
   `docs:` (`path#anchor`, GitHub slug rules; `repo#path#anchor` crosses
   repos), and lint warns.

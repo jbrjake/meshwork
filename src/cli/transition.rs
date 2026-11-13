@@ -53,9 +53,25 @@ pub(crate) fn start(args: &StartArgs, json: bool) -> Result<(), String> {
     // is the first unit of the work itself. Waive stays a close-time
     // concept for the genuinely unverifiable; this is the not-yet-specified.
     let tasks_dir = root.join("docs").join("meshwork");
+    let claimant = super::notes::resolve_author(&root, args.author.as_deref())?;
+    // The claimant lands in `claimed-by:` frontmatter — same door
+    // (mw-3tzfqmq), whichever link of the identity chain supplied it.
+    if let Some(claimant) = claimant.as_deref() {
+        crate::cli::reject_controls("author", claimant, false)?;
+    }
     if let Some(located) = crate::archive::locate(&tasks_dir, &args.id) {
         let path = located.path().to_path_buf();
         if let ParsedTask::Valid(t) = located.parse() {
+            // Already in this claimant's hands: the start it asks for has
+            // happened. Say so and stop — a refusal here is a second call
+            // to learn nothing. Another claimant's task is theirs, and an
+            // unclaimed one is nobody's: both fall through to the gate.
+            if let Some(holder) = claimant.as_deref() {
+                if t.status == Status::Doing && t.claimed_by.as_deref() == Some(holder) {
+                    held(&args.id, holder, json);
+                    return Ok(());
+                }
+            }
             // The status refusal first: a task already doing, or done in
             // the archive, runs nothing — a `run cargo test` verify would
             // otherwise build for minutes ahead of the refusal.
@@ -72,12 +88,6 @@ pub(crate) fn start(args: &StartArgs, json: bool) -> Result<(), String> {
             }
         }
     }
-    let claimant = super::notes::resolve_author(&root, args.author.as_deref())?;
-    // The claimant lands in `claimed-by:` frontmatter — same door
-    // (mw-3tzfqmq), whichever link of the identity chain supplied it.
-    if let Some(claimant) = claimant.as_deref() {
-        crate::cli::reject_controls("author", claimant, false)?;
-    }
     transition(
         "start",
         &args.id,
@@ -87,6 +97,21 @@ pub(crate) fn start(args: &StartArgs, json: bool) -> Result<(), String> {
         claimant.as_deref(),
         json,
     )
+}
+
+/// `start` on a task its claimant already holds: nothing is written.
+fn held(id: &str, holder: &str, json: bool) {
+    if json {
+        crate::cli::emit_json(
+            "start",
+            &serde_json::json!({ "id": id, "from": "doing", "to": "doing", "held": true }),
+        );
+    } else {
+        println!(
+            "{id} is already doing \u{2014} claimed by {}; nothing changed",
+            crate::cli::sanitize(holder)
+        );
+    }
 }
 
 /// mw-175bn4c: a verify already green at start cannot detect the work —
@@ -211,6 +236,9 @@ fn store_only(root: &std::path::Path, task_path: &std::path::Path) -> bool {
 
 pub(crate) fn block(args: &BlockArgs, json: bool) -> Result<(), String> {
     crate::cli::reject_controls("reason", &args.reason, false)?;
+    if reblock(args, json)? {
+        return Ok(());
+    }
     transition(
         "block",
         &args.id,
@@ -220,6 +248,52 @@ pub(crate) fn block(args: &BlockArgs, json: bool) -> Result<(), String> {
         None,
         json,
     )
+}
+
+/// `block` on a task that is already blocked: the reason moves on. A stale
+/// one reads to the next session as a standing gate, and there was no way
+/// to change it but a hand-edit. The status does not move, so this is a
+/// note in the log and never a transition — one block stays one block in
+/// every count. Returns whether the call was this case.
+fn reblock(args: &BlockArgs, json: bool) -> Result<bool, String> {
+    let root = crate::cli::require_store_root()?;
+    let tasks_dir = root.join("docs").join("meshwork");
+    let Some(located) = crate::archive::locate(&tasks_dir, &args.id) else {
+        return Ok(false);
+    };
+    let ParsedTask::Valid(task) = located.parse() else {
+        return Ok(false);
+    };
+    if task.status != Status::Blocked {
+        return Ok(false);
+    }
+    let same = task.blocked_reason.as_deref() == Some(args.reason.as_str());
+    if !same {
+        let text = located.read()?;
+        let text = set_scalar(&text, "blocked-reason", Some(&yaml_scalar(&args.reason)))?;
+        let entry = format!(
+            "{} block reason replaced \u{2014} {}",
+            crate::clock::stamp(),
+            args.reason
+        );
+        located.write(&append_section_entry(&text, "log", &entry))?;
+    }
+    if json {
+        crate::cli::emit_json(
+            "block",
+            &serde_json::json!({
+                "id": args.id, "from": "blocked", "to": "blocked", "reason": args.reason,
+            }),
+        );
+    } else if same {
+        println!(
+            "{} is already blocked with that reason; nothing changed",
+            args.id
+        );
+    } else {
+        println!("{} blocked \u{2014} reason replaced", args.id);
+    }
+    Ok(true)
 }
 
 pub(crate) fn drop(args: &DropArgs, json: bool) -> Result<(), String> {

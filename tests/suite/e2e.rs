@@ -132,6 +132,7 @@ include!("e2e_show_docs.rs");
 include!("e2e_sigpipe.rs");
 include!("e2e_spec.rs");
 include!("e2e_start_lines.rs");
+include!("e2e_typed_forms.rs");
 include!("e2e_stats.rs");
 include!("e2e_verify_migration.rs");
 include!("e2e_verify_trust.rs");

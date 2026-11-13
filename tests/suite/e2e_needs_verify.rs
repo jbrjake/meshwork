@@ -54,9 +54,10 @@ fn needs_verify() {
     assert_eq!(v["data"]["rows"][0]["needs_verify"], false, "{js}");
 }
 
-/// The status refusal comes before the red-check: `start` on a task
-/// already doing, or done in the archive, runs nothing — a `run cargo
-/// test` verify would otherwise build for minutes ahead of the refusal.
+/// The status comes before the red-check: `start` on a task already
+/// doing — another claimant's, refused; the caller's own, told so — or done
+/// in the archive, runs nothing. A `run cargo test` verify would otherwise
+/// build for minutes ahead of the answer.
 #[test]
 fn start_refuses_status_before_red_check() {
     let (_g, repo) = git_repo("work");
@@ -67,11 +68,19 @@ fn start_refuses_status_before_red_check() {
     assert!(marker.is_file(), "the first start red-checks in a trusted clone");
     std::fs::remove_file(&marker).unwrap();
 
-    let assert = meshwork(&repo).args(["start", &id]).assert().code(1);
+    let assert = meshwork(&repo)
+        .args(["start", &id, "--as", "someone else"])
+        .assert()
+        .code(1);
     let err = stderr_of(&assert);
     assert!(err.contains("status is doing"), "{err}");
     assert!(!err.contains("red-checking"), "nothing announced: {err}");
     assert!(!marker.exists(), "the verify ran before the refusal: {err}");
+
+    let assert = meshwork(&repo).args(["start", &id]).assert().success();
+    assert!(stdout_of(&assert).contains("is already doing"));
+    assert!(!stderr_of(&assert).contains("red-checking"));
+    assert!(!marker.exists(), "the verify ran for a task already held");
 
     meshwork(&repo).args(["close", &id]).assert().success();
     let _ = std::fs::remove_file(&marker);

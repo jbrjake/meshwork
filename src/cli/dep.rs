@@ -1,7 +1,7 @@
-//! `meshwork dep add / dep rm <a> --needs <b>` (PLAN 1.1; MW-B1): edge
-//! edits without opening the file. One frontmatter line changes; guardrails
-//! refuse self-deps, duplicates, and dangling same-repo targets (cycles
-//! stay lint's job, MW-B2).
+//! `meshwork dep add / dep rm <a> <b>` — or `<a> --needs <b>` (PLAN 1.1;
+//! MW-B1): edge edits without opening the file. One frontmatter line
+//! changes; guardrails refuse self-deps, duplicates, and dangling same-repo
+//! targets (cycles stay lint's job, MW-B2).
 
 use crate::edit::set_list;
 use crate::parse::ParsedTask;
@@ -25,13 +25,11 @@ enum DepAction {
 struct EdgeArgs {
     /// The depending task.
     a: String,
+    /// The task it needs — the same as `--needs <ID>`.
+    b: Option<String>,
     /// The dependency target (`repo#id` crosses repos).
     #[arg(long, value_name = "ID")]
     needs: Option<String>,
-    /// A target typed positionally (`dep add A B`) — caught so the
-    /// refusal can model the flag (mw-48mzck9).
-    #[arg(hide = true)]
-    positional: Vec<String>,
 }
 
 pub(crate) fn run(args: &DepArgs, json: bool) -> Result<(), String> {
@@ -40,18 +38,19 @@ pub(crate) fn run(args: &DepArgs, json: bool) -> Result<(), String> {
         DepAction::Rm(e) => (e, false),
     };
     let verb_word = if adding { "add" } else { "rm" };
-    let target = match (&edge.needs, edge.positional.first()) {
-        (Some(t), None) => t,
-        (_, Some(p)) => {
+    // The target is the second id or the flag: one edge per call, so both
+    // at once must name the same task.
+    let target = match (&edge.needs, &edge.b) {
+        (Some(flag), Some(bare)) if flag != bare => {
             return Err(format!(
-                "dep {verb_word} takes the target as a flag — did you mean: \
-                 meshwork dep {verb_word} {} --needs {p}",
-                edge.a
+                "dep {verb_word} got two targets, `{bare}` and `--needs {flag}` — \
+                 one edge per call"
             ))
         }
+        (Some(t), _) | (None, Some(t)) => t,
         (None, None) => {
             return Err(format!(
-                "dep {verb_word} needs a target: meshwork dep {verb_word} {} --needs <id>",
+                "dep {verb_word} needs a target: meshwork dep {verb_word} {} <id>",
                 edge.a
             ))
         }
