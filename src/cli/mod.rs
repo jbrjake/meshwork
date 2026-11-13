@@ -7,6 +7,7 @@ mod add_batch;
 mod add_batch_keys;
 mod asks;
 mod close;
+mod close_leaves;
 mod cover;
 mod dep;
 mod graph;

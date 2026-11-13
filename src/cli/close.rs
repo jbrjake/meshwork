@@ -111,9 +111,10 @@ fn close_waived(
     reason: &str,
     text: &str,
     today: &str,
-    from: &str,
+    task: &crate::parse::Task,
     json: bool,
 ) -> Result<(), String> {
+    let from = task.status.as_str();
     let out = set_scalar(text, "status", Some("done"))?;
     let out = set_scalar(&out, "waived", Some(&yaml_scalar(reason)))?;
     let out = append_section_entry(
@@ -126,13 +127,17 @@ fn close_waived(
     );
     std::fs::write(path, out).map_err(|e| e.to_string())?;
     crate::store::relocate_for_status(path, true).map_err(|e| e.to_string())?;
+    let leaves = super::close_leaves::gather(task);
     if json {
         crate::cli::emit_json(
             "close",
-            &serde_json::json!({ "id": id, "closed": true, "waived": reason }),
+            &serde_json::json!({
+                "id": id, "closed": true, "waived": reason, "leaves": leaves.json(),
+            }),
         );
     } else {
         println!("{id} {from}→done (waived: {reason})");
+        leaves.print();
     }
     Ok(())
 }
@@ -181,7 +186,7 @@ pub(crate) fn run(args: &CloseArgs, json: bool) -> Result<(), String> {
             ));
         }
         let out = scrub_on_close(&task, &text)?;
-        return close_waived(&path, &root, &args.id, reason, &out, &today, from, json);
+        return close_waived(&path, &root, &args.id, reason, &out, &today, &task, json);
     }
 
     let Some(verify) = &task.verify else {
@@ -206,13 +211,18 @@ pub(crate) fn run(args: &CloseArgs, json: bool) -> Result<(), String> {
             );
             std::fs::write(&path, out).map_err(|e| e.to_string())?;
             crate::store::relocate_for_status(&path, true).map_err(|e| e.to_string())?;
+            let leaves = super::close_leaves::gather(&task);
             if json {
                 crate::cli::emit_json(
                     "close",
-                    &serde_json::json!({ "id": args.id, "closed": true, "verify_exit": 0 }),
+                    &serde_json::json!({
+                        "id": args.id, "closed": true, "verify_exit": 0,
+                        "leaves": leaves.json(),
+                    }),
                 );
             } else {
                 println!("{} {from}→done (verify exit 0)", args.id);
+                leaves.print();
             }
             Ok(())
         }
