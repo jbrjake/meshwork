@@ -23,6 +23,8 @@ mod prime_render;
 mod pulse;
 mod query;
 mod query_hints;
+mod ready;
+mod scope;
 mod search;
 mod session;
 mod set;
@@ -84,7 +86,7 @@ enum Cmd {
     /// Coverage and drift over a spec document: list its clauses, or audit them.
     Spec(spec::SpecArgs),
     /// Open tasks with met deps and no live children (the queue).
-    Ready(query::ReadyArgs),
+    Ready(ready::ReadyArgs),
     /// Blocked tasks with their reasons.
     Blocked(graph::BlockedArgs),
     /// Parent hierarchy below a task, any depth, cosmetic level names.
@@ -101,7 +103,7 @@ enum Cmd {
     /// Every inbound and outbound ask, uncapped, with its answer's state and age.
     Asks,
     /// The ≤6KB session-start digest.
-    Prime,
+    Prime(prime::PrimeArgs),
     /// Structural checks; --fix repairs merge damage.
     Lint(lint::LintArgs),
     /// Append-only GitHub view (not built yet).
@@ -358,7 +360,7 @@ pub fn run() -> i32 {
         Cmd::Verify(args) => verify::run(args, cli.json),
         Cmd::Cover(args) => cover::run(args, cli.json),
         Cmd::Spec(args) => spec::run(args, cli.json),
-        Cmd::Ready(args) => query::ready(args, cli.json),
+        Cmd::Ready(args) => ready::run(args, cli.json),
         Cmd::Q(args) => query::q(args, cli.json),
         Cmd::Search(args) => search::run(args, cli.json),
         Cmd::Stats(args) => stats::run(args, cli.json),
@@ -370,7 +372,7 @@ pub fn run() -> i32 {
         Cmd::Why(args) => graph::why(args, cli.json),
         Cmd::Comment(args) => notes::comment(args, cli.json),
         Cmd::Attach(args) => notes::attach(args, cli.json),
-        Cmd::Prime => prime::run(cli.json),
+        Cmd::Prime(args) => prime::run(args, cli.json),
         Cmd::Mirror(args) => stubs::mirror(args, cli.json),
         Cmd::Portfolio(args) => portfolio::run(args, cli.json),
         Cmd::Import(args) => stubs::import(args, cli.json),

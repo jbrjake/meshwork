@@ -238,12 +238,15 @@ fn handoff_tag(t: &Task) -> String {
 /// inbound ask past the triage age leads the block (MW-L4) — its gid, age
 /// and asking repo, then its title — and the local `next →` renders below
 /// it; the ask stays in the inbox above, and nothing records that it led.
+/// `ready` is the queue as scoped; `scope_line` says what it was scoped
+/// to, and an ask leads whatever the scope — it is no task of this store.
 pub(super) fn next_block_lines(
     tasks: &[&Task],
     ready: &[Vec<String>],
     cited: &[String],
     repo: &str,
     lead_ask: Option<&crate::addressed::Ask>,
+    scope_line: Option<&str>,
     today: &str,
 ) -> Vec<String> {
     let mut out = Vec::new();
@@ -257,6 +260,10 @@ pub(super) fn next_block_lines(
             LINE_CLAMP,
         ));
     }
+    // What the local queue was narrowed to, directly above the task that
+    // leads it — and there when nothing inside is ready, which is the one
+    // case the reader could not otherwise tell from an empty queue.
+    out.extend(scope_line.map(|l| clamp_bytes(l, LINE_CLAMP)));
     let Some(row) = ready.first() else {
         return out;
     };

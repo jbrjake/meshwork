@@ -83,6 +83,7 @@ Machine-checked by `verify_meshwork.sh` §6: every MW-* MUST must have a row; `d
 | MW-M2 | `e2e::asks_verb_in_and_out`, `e2e::prime_inbox_lists_all_or_names_the_verb` | done |
 | MW-M3 | `e2e::portfolio_search`, `e2e::portfolio_search_never_prunes` | done |
 | MW-M4 | `e2e::show_comment_count` | planned |
+| MW-M5 | `e2e::ready_scoped_to_focus`, `e2e::ready_scoped_to_focus_in_prime`, `e2e::ready_scoped_to_focus_for_a_repo`, `e2e::ready_scoped_to_focus_leaves_the_stale_ask_leading` | done |
 | MW-N1 | `verify_dsl::run_package_target_tokens`, `e2e::close_run_scoped_argv` | done |
 | MW-N2 | `verify_dsl::run_dash_refused_names_spelling` | done |
 | MW-N3 | `verify_dsl::lacks_predicate`, `e2e::lacks_missing_path_refuses` | done |

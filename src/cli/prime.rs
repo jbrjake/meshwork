@@ -12,7 +12,7 @@ use super::prime_render::{
     advisory_lines, also_ready_lines, assemble, counts_line, invalid_ids, next_block_lines,
     recent_dones, rollup, weather_lines, Digest, LINE_CLAMP, READY_ROWS, ROLLUP_GROUPS,
 };
-use crate::parse::{ParsedTask, Task};
+use crate::parse::Task;
 use crate::store::load_repo;
 use crate::write::clamp_bytes;
 use std::collections::{BTreeMap, BTreeSet};
@@ -87,7 +87,13 @@ fn provenance_line(root: &std::path::Path) -> Option<String> {
     Some(line)
 }
 
-pub(crate) fn run(json: bool) -> Result<(), String> {
+#[derive(clap::Args)]
+pub(crate) struct PrimeArgs {
+    #[command(flatten)]
+    scope: super::scope::ScopeArgs,
+}
+
+pub(crate) fn run(args: &PrimeArgs, json: bool) -> Result<(), String> {
     let root = crate::cli::require_store_root()?;
     let store = load_repo(&root).map_err(|e| e.to_string())?;
 
@@ -102,14 +108,7 @@ pub(crate) fn run(json: bool) -> Result<(), String> {
     let ready_ids: BTreeSet<&str> = ready.iter().map(|r| r[0].as_str()).collect();
     let clock = crate::views::Clock::resolve(store.config.window_days())?;
 
-    let tasks: Vec<&Task> = store
-        .entries
-        .iter()
-        .filter_map(|e| match &e.parsed {
-            ParsedTask::Valid(t) => Some(t.as_ref()),
-            ParsedTask::Invalid(_) => None,
-        })
-        .collect();
+    let tasks: Vec<&Task> = super::scope::valid_tasks(&store);
     let invalid_ids = invalid_ids(&store);
     let invalid = invalid_ids.len();
 
@@ -131,25 +130,40 @@ pub(crate) fn run(json: bool) -> Result<(), String> {
         .map_or_else(Vec::new, |s| crate::addressed::inbox_of(s, &store.repo));
     let asks_out = crate::addressed::outbound(&store, union.as_deref());
     let pulse = pulse_for(&store, &foreign, &clock, union.as_deref());
-    let next_task = ready
+    // A stated focus narrows the queue the next block and also-ready read.
+    // Everything above them stays the whole store's.
+    let scope = super::scope::Scope::resolve(&args.scope, &tasks, &store.repo, union.as_deref())?;
+    let narrowed = scope.as_ref().map(|s| s.narrow(&ready, &tasks));
+    let queue: &[Vec<String>] = narrowed.as_deref().unwrap_or(&ready);
+    let scope_line = scope.as_ref().map(|s| s.line(queue.len(), ready.len()));
+    let next_task = queue
         .first()
         .and_then(|r| tasks.iter().find(|t| t.id == r[0]).copied());
     let cited = cited_by_next(&store, &foreign, next_task);
     let lead_ask = lead_ask(&inbox, &today);
-    let next_block = next_block_lines(&tasks, &ready, &cited, &store.repo, lead_ask, &today);
+    let next_block = next_block_lines(
+        &tasks,
+        queue,
+        &cited,
+        &store.repo,
+        lead_ask,
+        scope_line.as_deref(),
+        &today,
+    );
     // Whose `doing` tasks are whose: a session author that cannot be read
     // has claimed nothing, so it holds nothing — the digest never fails
     // over who is asking.
     let me = super::session::author().ok().flatten();
     let doing_elsewhere = super::prime_doing::started_elsewhere(&tasks, me.as_deref(), &today);
-    let also_ready = also_ready_lines(&tasks, &ready);
+    let also_ready = also_ready_lines(&tasks, queue);
     let shim = crate::lint_shim::drift(&root);
 
     if json {
         emit_prime_json(&PrimeJson {
             shim: shim.as_ref(),
             counts: &counts,
-            ready: &ready,
+            ready: queue,
+            scope: super::scope::json(scope.as_ref(), queue.len(), ready.len()),
             rollup: &ranked,
             weather: &weather,
             pulse: &pulse,
@@ -186,7 +200,7 @@ pub(crate) fn run(json: bool) -> Result<(), String> {
         doing_elsewhere: &doing_elsewhere,
         next_block: &next_block,
         also_ready: &also_ready,
-        ready_total: ready.len(),
+        ready_total: queue.len(),
         dones: &dones,
         advisories: advisory_lines(&store, &tasks, &invalid_ids),
     };
@@ -272,7 +286,12 @@ fn cited_by_next(
 struct PrimeJson<'a> {
     shim: Option<&'a crate::lint_shim::Drift>,
     counts: &'a BTreeMap<&'a str, usize>,
+    /// The queue the digest leads with: the ready rows, narrowed to the
+    /// scope when one was given.
     ready: &'a [Vec<String>],
+    /// The scope's flags and the count of ready tasks outside it; null
+    /// for the whole queue.
+    scope: serde_json::Value,
     rollup: &'a [(&'a str, i64, usize)],
     weather: &'a [String],
     pulse: &'a crate::pulse::Pulse,
@@ -347,7 +366,7 @@ fn emit_prime_json(v: &PrimeJson) {
         "prime",
         &serde_json::json!({
             "shim": shim, "counts": v.counts, "provenance": v.provenance,
-            "ready_total": v.ready.len(), "ready": ready_rows,
+            "ready_total": v.ready.len(), "ready": ready_rows, "scope": v.scope,
             "rollup": rollup_rows, "rollup_total": v.rollup.len(),
             "weather": v.weather, "pulse": super::pulse::json(v.pulse),
             "next": next_row, "next_ask": next_ask, "recently_done": done_rows,

@@ -91,16 +91,17 @@ step by step.
   release (binary, `.meshwork-version`, shim — its first line names what to
   commit) and injects `meshwork prime`, the next task led by its
   `handoff:`. The store is the worklist. Re-run `prime` when the question
-  changes. This skill's frontmatter grants every verb for the turn that
-  invokes it, so invoke the skill in any turn that runs verbs, and before
-  filing.
-- `ready` → the queue. `show <id>`; `why <id>` (open blockers, placement,
+  changes, and scoped when the prompt states a focus. This skill's
+  frontmatter grants every verb for the turn that invokes it, so invoke
+  the skill in any turn that runs verbs, and before filing.
+- `ready` → the queue; `--cat`, `--label`, `--under <id>`, `--for <repo>`
+  scope it and `prime`. `show <id>`; `why <id>` (open blockers, placement,
   an umbrella's hidden live children); `blocked`; `tree <id>`. Prior art
   before filing: `search <term>` — literal, case-insensitive, every field,
-  archives and bundles included. Raw SQL: `q "SELECT …" [--json]`;
-  `q --help` lists the tables, columns and views; `--json` puts rows under
-  `data.rows`. A script that gates on blockers asks `why` or `q`; it never
-  lists ids. `stats [--window 28d]`: flow, close hazard, lanes, placement.
+  archives and bundles included. Raw SQL: `q "SELECT …"`; `q --help` lists
+  tables, columns and views; `--json` puts rows under `data.rows`. A
+  script that gates on blockers asks `why` or `q`; it never lists ids.
+  `stats [--window 28d]`: flow, close hazard, lanes, placement.
 - Before work on a task: `show <id> --docs` — `start` counts the links. A
   linked document is a lead; the code is the fact.
 - Status via verbs: `start` (claims it — `claimed-by:`, advisory; respect
@@ -173,19 +174,18 @@ step by step.
 
 The close gate is a DSL — one predicate, or `all(p, p, …)` — never shell:
 ```
-exists <path>       absent <path>        (exists: one * in the last segment)
-contains <path> <literal|/regex/>        lacks <path> <literal|/regex/>
-run cargo test|build|fmt <args…>         argv-spawned, no leading dashes;
-                                         package=<crate> target=<name> = -p/--test
+exists <path>  absent <path>  (exists: one * in the last segment)
+contains <path> <literal|/regex/>  lacks <path> <literal|/regex/>
+run cargo test|build|fmt <args…>  argv-spawned, no leading dashes;
+  package=<crate> target=<name> = -p/--test
 all(<pred>, <pred>, …)
 ```
 Paths are repo-relative. A verify FAILS while the work is undone — `start`
 red-checks it, and "already green" means it is blind to the work; `verify
-<id>` runs it and writes nothing. `run cargo test` must observe `ok. N
-passed`, N ≥ 1, and runs approval-free while the task's git history is
-store-only: commit task files apart from code. `references/verifies.md`:
-umbrellas, owner-gated holds, deliverable files, regexes that span lines,
-legacy shell.
+<id>` runs it and writes nothing. `run cargo test` runs approval-free
+while the task's git history is store-only: commit task files apart from
+code. `references/verifies.md`: umbrellas, owner-gated holds, deliverable
+files, regexes that span lines, legacy shell.
 
 ## Rationalizations seen in transcripts
 
