@@ -79,3 +79,25 @@ This task closes when no child is live.
   That makes sixteen children done, one dropped, seven live: mw-qyvszdz, which carries the handoff, then mw-xpjt6dp, mw-t7j0yct, mw-qhrqfyy, mw-4tkwvdh, mw-fvgzd5b, mw-pepfjnw. The checklist bullet stays, so the room those last six need in SKILL.md — 8,190 of 8,192 bytes — comes from moving prose to `references/`.
   
   Still his from that comment: the README line `dep add` now prints and its transcript omits, and the 100 ms budget `start` was given in gate §7.
+- 2026-11-14T01:10Z [claude (397bc047-f9e0-4d83-8722-3f996c553dee)] Session of 2026-11-13, the third on this umbrella: two children closed, five live.
+  
+  Closed, in order, each on its verify and a green gate, each with a comment saying what landed, what was chosen and what was measured:
+  
+  - mw-qyvszdz — `prime` names the `doing` tasks other sessions claimed, directly ahead of `next →`, and `next →` carries its task's last log line (3984d7b).
+  - mw-xpjt6dp — `ready` and `prime` take `--cat`, `--label`, `--under` and `--for`, and say what the scope leaves out (dfdbcc1). REQUIREMENTS has it as MW-M5.
+  
+  The owner's words in this session's transcript. He opened it with "continue work, documenting and committing as you go. focus on mw-1z01ga4 and its children." Asked what `--for <repo>` should keep, with three options, he chose "Answers + what it waits on (Recommended)"; the question told him the four flags would be recorded in DESIGN §6 and REQUIREMENTS §M as his ruling of that date, and they are.
+  
+  Live after this, in seq order: mw-t7j0yct, which carries the handoff, then mw-qhrqfyy, mw-4tkwvdh, mw-fvgzd5b, mw-pepfjnw. `ready --under mw-1z01ga4` lists them.
+  
+  For the session that takes them:
+  
+  - mw-t7j0yct opens on a question that is the owner's: how his answer to a `block --owner` question is recorded in his words, and how it releases the task. It was not put to him here — the task was not started.
+  - SKILL.md's body is at 8,190 of 8,192 and each of the five owes it a clause. mw-xpjt6dp found its room in the grammar block's column padding, a repeated `[--json]` and a clause `references/verifies.md` already carried; that kind of room is spent.
+  
+  For the owner, from this session's closing message:
+  
+  1. The README's two `prime` transcripts omit one real line each: `  last log: …` under `next →`. Beside the omissions noted in the comments of 22:11Z and 23:19Z. His to add or leave.
+  2. The block ahead of `next →` says "finish or release these first" over every claim another session holds, a claim made today by a session still running included. The skill says to respect others' claims; the age on the row is the only thing that tells the two apart.
+  3. An ask that leads `next →` leads under a scope too. Putting it below a stated focus would be a change to MW-L4.
+  4. Which prose leaves SKILL.md's body for `references/`, to make room for the five clauses still owed.
