@@ -18,6 +18,7 @@ mod lint;
 mod notes;
 mod portfolio;
 mod prime;
+mod prime_doing;
 mod prime_render;
 mod pulse;
 mod query;

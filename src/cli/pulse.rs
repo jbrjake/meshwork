@@ -15,12 +15,16 @@ use std::fmt::Write as _;
 const LINE_CLAMP: usize = 160;
 /// Also-ready rows the budget dance keeps at minimum.
 pub(crate) const ALSO_READY_FLOOR: usize = 3;
+/// Rows of other sessions' `doing` tasks the dance keeps at minimum.
+const DOING_ELSEWHERE_FLOOR: usize = 3;
 /// What a cut line says instead of its numbers.
 const CUT: &str = "cut (6KB budget)";
 
 /// What the budget dance has given up so far.
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct Cuts {
+    /// Rows shown of the tasks other sessions left in `doing`.
+    pub doing_elsewhere: usize,
     /// The inbox collapsed to its count, oldest age and the listing verb.
     pub inbox: bool,
     /// Also-ready rows shown.
@@ -221,20 +225,16 @@ fn size(lines: &[String]) -> usize {
     lines.iter().map(|l| l.len() + 1).sum()
 }
 
-/// Build the digest under `budget` bytes, giving up the least first: the
+/// Build the digest under `budget` bytes, starting from `uncut` and
+/// giving up the least first: the rows of other sessions' `doing` tasks
+/// down to the floor — the weather lists every one of them already; the
 /// inbox list collapses to a pointer that still carries its count, age
 /// and verb; then also-ready down to the floor, then friction, then
 /// graph. What still overflows after that is the caller's truncation tail.
-pub(crate) fn fit(
-    budget: usize,
-    also_ready: usize,
-    build: impl Fn(&Cuts) -> Vec<String>,
-) -> Vec<String> {
-    let mut cuts = Cuts {
-        also_ready,
-        ..Cuts::default()
-    };
-    let steps: [fn(&mut Cuts); 4] = [
+pub(crate) fn fit(budget: usize, uncut: Cuts, build: impl Fn(&Cuts) -> Vec<String>) -> Vec<String> {
+    let mut cuts = uncut;
+    let steps: [fn(&mut Cuts); 5] = [
+        |c| c.doing_elsewhere = c.doing_elsewhere.min(DOING_ELSEWHERE_FLOOR),
         |c| c.inbox = true,
         |c| c.also_ready = c.also_ready.min(ALSO_READY_FLOOR),
         |c| c.friction = true,
@@ -249,4 +249,44 @@ pub(crate) fn fit(
         lines = build(&cuts);
     }
     lines
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// One six-byte line for each thing a cut can take away.
+    fn build(c: &Cuts) -> Vec<String> {
+        let mut lines = vec!["doing"; c.doing_elsewhere];
+        lines.extend(vec!["ready"; c.also_ready]);
+        lines.extend((!c.inbox).then_some("inbox"));
+        lines.extend((!c.friction).then_some("frict"));
+        lines.extend((!c.graph).then_some("graph"));
+        lines.into_iter().map(String::from).collect()
+    }
+
+    /// How many of each line a digest fitted to `budget` keeps:
+    /// doing, inbox, ready, friction, graph.
+    fn kept(budget: usize) -> [usize; 5] {
+        let uncut = Cuts {
+            doing_elsewhere: 5,
+            also_ready: 9,
+            ..Cuts::default()
+        };
+        let lines = fit(budget, uncut, build);
+        ["doing", "inbox", "ready", "frict", "graph"]
+            .map(|w| lines.iter().filter(|l| *l == w).count())
+    }
+
+    #[test]
+    fn fit_gives_up_the_least_first() {
+        // 5 + 1 + 9 + 1 + 1 lines of six bytes: 102 whole.
+        assert_eq!(kept(102), [5, 1, 9, 1, 1], "everything fits");
+        assert_eq!(kept(101), [3, 1, 9, 1, 1], "other sessions' rows first");
+        assert_eq!(kept(89), [3, 0, 9, 1, 1], "then the inbox");
+        assert_eq!(kept(83), [3, 0, 3, 1, 1], "then also-ready");
+        assert_eq!(kept(47), [3, 0, 3, 0, 1], "then friction");
+        assert_eq!(kept(41), [3, 0, 3, 0, 0], "then graph");
+        assert_eq!(kept(0), [3, 0, 3, 0, 0], "the rest is the caller's tail");
+    }
 }

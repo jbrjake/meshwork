@@ -137,6 +137,11 @@ pub(crate) fn run(json: bool) -> Result<(), String> {
     let cited = cited_by_next(&store, &foreign, next_task);
     let lead_ask = lead_ask(&inbox, &today);
     let next_block = next_block_lines(&tasks, &ready, &cited, &store.repo, lead_ask, &today);
+    // Whose `doing` tasks are whose: a session author that cannot be read
+    // has claimed nothing, so it holds nothing — the digest never fails
+    // over who is asking.
+    let me = super::session::author().ok().flatten();
+    let doing_elsewhere = super::prime_doing::started_elsewhere(&tasks, me.as_deref(), &today);
     let also_ready = also_ready_lines(&tasks, &ready);
     let shim = crate::lint_shim::drift(&root);
 
@@ -150,6 +155,7 @@ pub(crate) fn run(json: bool) -> Result<(), String> {
             pulse: &pulse,
             next: next_task,
             lead_ask,
+            doing_elsewhere: &doing_elsewhere,
             cites: &cited,
             dones: &dones,
             inbox: &inbox,
@@ -160,10 +166,8 @@ pub(crate) fn run(json: bool) -> Result<(), String> {
         return Ok(());
     }
 
-    // Assemble lines under the byte budget — the pulse's cuts first, the
-    // loud tail last. The headline carries the inbox's silence as a
-    // number (mw-r6g9bhe): an ask nobody answers ages in every session's
-    // first line.
+    // The headline carries the inbox's silence as a number (mw-r6g9bhe):
+    // an ask nobody answers ages in every session's first line.
     let mut headline = counts_line(&counts, invalid, &store.repo);
     if let Some(tail) = crate::addressed::headline_tail(&inbox, &today) {
         let _ = write!(headline, " \u{b7} {tail}");
@@ -179,18 +183,29 @@ pub(crate) fn run(json: bool) -> Result<(), String> {
         inbox: &inbox,
         asks_out: &asks_out,
         today: &today,
+        doing_elsewhere: &doing_elsewhere,
         next_block: &next_block,
         also_ready: &also_ready,
         ready_total: ready.len(),
         dones: &dones,
         advisories: advisory_lines(&store, &tasks, &invalid_ids),
     };
+    print_digest(&digest);
+    Ok(())
+}
+
+/// Lay the digest out under the byte budget — the pulse's cuts first, the
+/// loud tail last — and print it above the footer.
+fn print_digest(digest: &Digest) {
     // The tail and the footer are reserved off the top: the footer is the
     // one line that must outlive every cut (mw-d539ppk).
     let reserved = TAIL.len() + 1 + FOOTER.len() + 1;
-    let lines = super::pulse::fit(BUDGET - reserved, also_ready.len(), |cuts| {
-        assemble(&digest, cuts)
-    });
+    let uncut = super::pulse::Cuts {
+        doing_elsewhere: super::prime_doing::ROWS,
+        also_ready: digest.also_ready.len(),
+        ..Default::default()
+    };
+    let lines = super::pulse::fit(BUDGET - reserved, uncut, |cuts| assemble(digest, cuts));
 
     let mut out = String::new();
     for line in &lines {
@@ -204,7 +219,6 @@ pub(crate) fn run(json: bool) -> Result<(), String> {
     // One choke point for the whole digest — this text also lands in
     // hook-injected agent context (mw-8fmsws3).
     print!("{}", crate::cli::sanitize(&out));
-    Ok(())
 }
 
 /// The repo's pulse row. With a registry the asks half is the union's
@@ -264,6 +278,7 @@ struct PrimeJson<'a> {
     pulse: &'a crate::pulse::Pulse,
     next: Option<&'a Task>,
     lead_ask: Option<&'a crate::addressed::Ask>,
+    doing_elsewhere: &'a [super::prime_doing::Started<'a>],
     cites: &'a [String],
     dones: &'a [(String, &'a str, &'a str)],
     inbox: &'a [crate::addressed::Ask],
@@ -291,7 +306,7 @@ fn emit_prime_json(v: &PrimeJson) {
     let next_row = v.next.map(|t| {
         serde_json::json!({ "id": t.id, "title": t.title, "handoff": t.handoff,
             "verify": t.verify, "docs": t.docs, "category": t.category,
-            "cites": v.cites })
+            "cites": v.cites, "last_log": t.log.last() })
     });
     let next_ask = v.lead_ask.map(|a| {
         serde_json::json!({ "gid": a.gid, "title": a.title,
@@ -336,6 +351,7 @@ fn emit_prime_json(v: &PrimeJson) {
             "rollup": rollup_rows, "rollup_total": v.rollup.len(),
             "weather": v.weather, "pulse": super::pulse::json(v.pulse),
             "next": next_row, "next_ask": next_ask, "recently_done": done_rows,
+            "doing_in_other_sessions": super::prime_doing::json(v.doing_elsewhere),
             "addressed": addressed, "asks_out": asks_out, "asks": asks,
         }),
     );

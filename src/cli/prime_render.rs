@@ -232,7 +232,8 @@ fn handoff_tag(t: &Task) -> String {
     }
 }
 
-/// The next-task block: the `handoff:` voice first, mechanics after (§7b);
+/// The next-task block: the task's last log line under its `next →` line,
+/// then the `handoff:` voice, mechanics after (§7b);
 /// `cited` names the closed tasks the voice still refers to (MW-S6). An
 /// inbound ask past the triage age leads the block (MW-L4) — its gid, age
 /// and asking repo, then its title — and the local `next →` renders below
@@ -266,6 +267,10 @@ pub(super) fn next_block_lines(
         &format!("next \u{2192} {} {}", row[0], row[1]),
         LINE_CLAMP,
     ));
+    // What last happened to the task the reader is being told to take.
+    if let Some(last) = t.log.last() {
+        out.push(clamp_bytes(&format!("  last log: {last}"), LINE_CLAMP));
+    }
     if let Some(voice) = t.handoff.as_deref() {
         for line in voice
             .lines()
@@ -517,6 +522,7 @@ pub(super) struct Digest<'a> {
     pub(super) inbox: &'a [crate::addressed::Ask],
     pub(super) asks_out: &'a [crate::addressed::Outbound],
     pub(super) today: &'a str,
+    pub(super) doing_elsewhere: &'a [super::prime_doing::Started<'a>],
     pub(super) next_block: &'a [String],
     pub(super) also_ready: &'a [String],
     pub(super) ready_total: usize,
@@ -525,7 +531,9 @@ pub(super) struct Digest<'a> {
 }
 
 /// Every line of the digest in order, under the given cuts: the pulse
-/// leads the weather; also-ready shows what the cut allows and says so.
+/// leads the weather; what other sessions left in `doing` sits directly
+/// ahead of the next block; also-ready shows what the cut allows and
+/// says so.
 pub(super) fn assemble(d: &Digest, cuts: &super::pulse::Cuts) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     lines.extend(d.shim.clone());
@@ -540,6 +548,10 @@ pub(super) fn assemble(d: &Digest, cuts: &super::pulse::Cuts) -> Vec<String> {
     }
     lines.append(&mut inbox_lines(d.inbox, d.today, cuts.inbox));
     lines.append(&mut asks_out_lines(d.asks_out, d.today, cuts.inbox));
+    lines.append(&mut super::prime_doing::lines(
+        d.doing_elsewhere,
+        cuts.doing_elsewhere,
+    ));
     lines.extend(d.next_block.iter().cloned());
     let shown = d.also_ready.len().min(cuts.also_ready);
     if shown > 0 {
