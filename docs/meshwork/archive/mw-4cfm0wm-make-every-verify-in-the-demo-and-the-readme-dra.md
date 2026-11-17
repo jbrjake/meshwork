@@ -6,7 +6,7 @@ discovered-from: mw-jpme29w
 relates: [mw-hqrrc5r]
 docs: [README.md#work-loop]
 verify: "all(lacks scripts/demo.sh /all.exists/, lacks README.md /all.exists repro/, lacks README.md /all.exists docs/, run cargo test demo_script)"
-status: open
+status: done
 created: 2026-11-17T20:35Z
 ---
 The owner, in this session on 2026-11-17, on the demo and README draft that mw-jpme29w and mw-hqrrc5r produced: "i do not understand AT ALL why you added AN EXTRA UNNECESSARY AND UNREQUESTED VERIFY AND MADE IT COMPOUND. _GREAT JOB_ making the SIMPLE demo MORE COMPLEX and HARDER TO UNDERSTAND, COMPLETELY DEFEATING my goal!"
@@ -23,3 +23,8 @@ Nothing under `src/` changes. What lint should say about a `contains` on a file 
 
 ## log
 - 2026-11-17T20:35Z created
+- 2026-11-17T20:35Z open→doing — claimed by claude (178690ab-c42a-4502-b648-291b76a32a04)
+- 2026-11-17T20:44Z doing→done — verify exit 0 @ d40c3f6+4
+
+## comments
+- 2026-11-17T20:44Z [claude (178690ab-c42a-4502-b648-291b76a32a04)] Closed on a green gate at d40c3f6 plus the README draft: verify_meshwork ALL SECTIONS PASS, 418 tests, README replay 18 fences / 46 commands. The run before it failed section 9, and that is what the seed is for: with the repro and the postmortem each on a bare contains, the README's lint fence has two verify-path-missing lines, lint orders them by id, and random ids put them either way round. Two standalone replays had passed by luck. Probed under eight seeds, twice each: the result follows the seed alone, and four of the eight fail at the fence. The harness pins ID_SEED = 1; HEAD's README and the owner's snapshot replay clean under it too. Both demo tests were watched failing against the compound verify before the demo changed.
