@@ -34,7 +34,9 @@ README's world does. Each command runs under a `MESHWORK_TODAY` stamp one
 minute after the last: `ready` orders by (seq, created) with no further
 tiebreaker, so same-minute created stamps would leave tied rows to engine
 luck — the README's row order encodes add order, and a distinct minute per
-command pins exactly that.
+command pins exactly that. Ids mint from `MESHWORK_ID_SEED`, so they are
+the same on every run: `lint` lists findings of one code in id order, and
+with random ids two such lines in one fence would swap from run to run.
 """
 
 import os
@@ -46,6 +48,7 @@ import tempfile
 from pathlib import Path
 
 ENGINE = Path(__file__).resolve().parent / "demo-engine"
+ID_SEED = "1"
 
 MINTED_ID = re.compile(r"\b[a-z]{2}-[a-z0-9]{7}\b")
 HEREDOC = re.compile(r"<<-?\s*'?(\w+)'?")
@@ -238,6 +241,7 @@ def build_env(tmp):
     env["PATH"] = f"{bindir}:{env.get('PATH', '')}"
     env["MESHWORK_PORTFOLIO"] = str(stage_portfolio(tmp))
     env["MESHWORK_AUTHOR"] = "claude"  # the session shim's job, in the README's world
+    env["MESHWORK_ID_SEED"] = ID_SEED
     return env
 
 

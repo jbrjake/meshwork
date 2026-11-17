@@ -18,13 +18,12 @@ fn demo_verifies() -> Vec<String> {
         .collect()
 }
 
-/// The paths a verify's `exists` arms name.
-fn exists_paths(verify: &str) -> Vec<String> {
+/// The file a `contains <path> <pattern>` verify reads.
+fn contains_path(verify: &str) -> &str {
     verify
-        .split("exists ")
-        .skip(1)
-        .map(|rest| rest.split([',', ')']).next().unwrap().trim().to_string())
-        .collect()
+        .strip_prefix("contains ")
+        .and_then(|rest| rest.split(' ').next())
+        .unwrap_or_else(|| panic!("`{verify}` is not one `contains <path> <pattern>`"))
 }
 
 /// Run the demo the way a clone's owner does and return whether it exited
@@ -73,7 +72,7 @@ fn demo_script_closes_on_what_the_work_wrote() {
         out.find(needle)
             .unwrap_or_else(|| panic!("the demo never printed `{needle}`:\n{out}"))
     };
-    let refused = at("stays open: verify failed — exists repro.log: no such path");
+    let refused = at("stays open: verify failed — contains repro.log: missing file");
     let repro_run = at("$ cargo test spill::cliff > repro.log 2>&1");
     let log_line = at("hit the cliff at 600000000 rows");
     let closes: Vec<usize> = out
@@ -97,9 +96,9 @@ fn demo_script_closes_on_what_the_work_wrote() {
     );
 }
 
-/// Each verify the demo files reads what the work produces: it runs a
-/// test, or it carries a `contains` arm that an empty file at every path
-/// it names cannot satisfy.
+/// Each verify the demo files is one predicate that reads what the work
+/// produces: it runs a test, or it is a `contains` that an empty file at
+/// its path cannot satisfy.
 #[test]
 fn demo_script_verifies_refuse_an_empty_file() {
     let script = std::fs::read_to_string(demo_script_path()).unwrap();
@@ -117,8 +116,8 @@ fn demo_script_verifies_refuse_an_empty_file() {
             continue;
         }
         assert!(
-            verify.contains("contains "),
-            "`{verify}` closes on a file being there, whatever is in it"
+            verify.starts_with("contains "),
+            "`{verify}` is not one `contains`: it closes on a file being there, or it is compound"
         );
         let (_dir, repo) = git_repo("demo");
         init_store(&repo);
@@ -127,16 +126,14 @@ fn demo_script_verifies_refuse_an_empty_file() {
             .assert()
             .success();
         let id = stdout_of(&add).lines().next().unwrap().to_string();
-        for path in exists_paths(verify) {
-            let file = repo.join(&path);
-            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
-            std::fs::write(&file, "").unwrap();
-        }
+        let file = repo.join(contains_path(verify));
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, "").unwrap();
         let close = meshwork(&repo).args(["close", &id]).assert().failure();
         let why = String::from_utf8_lossy(&close.get_output().stderr).into_owned();
         assert!(
             why.contains("stays open: verify failed — contains ") && why.contains(": no match"),
-            "an empty file at every path `{verify}` names must not close it, got: {why}"
+            "an empty file where `{verify}` reads must not close it, got: {why}"
         );
     }
 }
