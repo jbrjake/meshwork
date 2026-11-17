@@ -6,8 +6,34 @@ needs: [mw-jpme29w]
 answers: jbrubin-net#jb-9q8rnt7
 docs: [README.md#work-loop, README.md#closing-tasks]
 verify: "all(lacks README.md /touch repro\\.log/, lacks README.md /--verify \"exists /, contains README.md /cargo test spill::cliff > repro\\.log/)"
-status: open
+status: doing
 created: 2026-11-17T20:12Z
+claimed-by: claude (178690ab-c42a-4502-b648-291b76a32a04)
+attachments: [attachments/mw-hqrrc5r/mw-hqrrc5r-readme-transcripts.patch]
+handoff: |
+  The work is done and waits on one thing: the owner committing README.md.
+  
+  README.md in the tree carries this task's six transcript edits over his
+  own uncommitted lines. Nothing of it is committed and none of it is
+  yours to commit. The attached patch is exactly the six edits. The last
+  comment lists the prose line they contradict and the calls left to him;
+  all of that was put to him in the session that drafted it, 2026-11-17.
+  
+  If README.md is committed when you arrive: read what he kept, run
+  ./scripts/check-readme-transcripts.sh, then `close mw-hqrrc5r`. Its
+  verify is green on the draft as written. If he reworded a fence so the
+  verify no longer matches, the fence is right and the verify moves.
+  
+  If he asks for the second refusal beat, or the comment citing the log:
+  draft in a scratch copy, replay it with
+  MESHWORK_BIN=target/debug/meshwork python3
+  scripts/check_readme_transcripts.py <copy>, then edit README.md.
+  
+  The demo half landed at 27d597e: scripts/demo-engine, scripts/demo.sh,
+  the replay's staging, e2e::demo_script_*.
+  
+  No release is filed or proposed. The ask closes in jbrubin-net on a line
+  its own session writes after reading a release.
 ---
 Answers jbrubin-net#jb-9q8rnt7: a quick-start demo where every task closes on a check of what its work wrote, for the README and meshwork's landing to replay.
 
@@ -21,3 +47,33 @@ The release that carries it is his call and is not filed.
 
 ## log
 - 2026-11-17T20:12Z created
+- 2026-11-17T20:22Z open→doing — claimed by claude (178690ab-c42a-4502-b648-291b76a32a04)
+- 2026-11-17T20:24Z handoff by claude (178690ab-c42a-4502-b648-291b76a32a04)
+- 2026-11-17T20:24Z handoff by claude (178690ab-c42a-4502-b648-291b76a32a04)
+
+## comments
+- 2026-11-17T20:24Z [claude (178690ab-c42a-4502-b648-291b76a32a04)] The draft is in README.md, uncommitted, over the owner's own uncommitted lines. Six edits, every one inside a transcript fence, no prose touched. `attachments/mw-hqrrc5r/mw-hqrrc5r-readme-transcripts.patch` is exactly those edits; `git apply -R` on it backs them out and leaves his lines (checked with `git apply -R --check`).
+  
+  **What the fences say now.**
+  - The repro is filed on `all(exists repro.log, contains repro.log /cliff at [0-9]+ rows/)`, and the task file's `verify:` line and `why`'s line follow it.
+  - The postmortem is filed on `all(exists docs/postmortem.md, contains docs/postmortem.md /^## Root cause/)`.
+  - The batch's benchmark is on `all(exists bench/spill.csv, contains bench/spill.csv 1048576)`.
+  - The work loop: `start`, `cargo test spill::cliff > repro.log 2>&1`, `grep "cliff at" repro.log` and its four lines, the comment, `close`. The `touch` line is gone. The comment's words are the owner's, unchanged; it moved below the run.
+  
+  **Proven, 2026-11-17, binary at 27d597e.** `./scripts/check-readme-transcripts.sh`: OK, 18 fences, 46 commands. A dump of every command's whole real output, before and after, differs in these lines and nowhere else: `lint` still prints one warning, the refused close keeps its bytes, both primes, both SQL results and the ask section are unchanged. A copy with one log line's row count changed fails the replay at that line.
+  
+  **Prose the fences now contradict. Not edited; the owner's to word.**
+  - README.md:277, "An agent absolutely will just touch the file to hit that requirement." A touched file no longer closes the postmortem: the `contains` arm refuses it.
+  
+  **Left as they are, each one his call.**
+  - The refused close still reads `exists docs/postmortem.md: no such path`, because `all(…)` stops at its first failing arm. The ask quotes him on the landing's draft: "step 5 still errors on 'exists'". A second beat would show the content arm refusing: `touch docs/postmortem.md`, `close`, `stays open: verify failed — contains docs/postmortem.md /^## Root cause/: no match`. Not drafted in.
+  - The comment could cite the log ("repro.log: …") as the ask suggests.
+  - README.md:539, `echo 'pub wakeup_ms: u64,' > src/config.rs   # stand-in for the work`: a content check already, and the line still calls itself a stand-in.
+  - README.md:506 and :526 file the ask and its answer on a bare `contains`. Probed: `lint` run after the ask is filed reports `verify-path-missing` on it. The README never runs lint there.
+  - README.md:76 does not say the demo needs cargo.
+  
+  **Real output the README omits, seen in the dump, not edited in.** `last log: …` under `next →` in both primes; the line `dep add` prints when the dependent now waits on an ask; `init`'s listing.
+  
+  **Why the shape is `all(exists, contains)` and not the bare `contains` of the landing's draft.** A bare `contains` on a file that is not there yet draws `verify-path-missing`, which would put a second warning in the README's `lint` transcript. The `exists` arm is what `references/verifies.md` teaches for a deliverable file.
+  
+  A regex with a comma cannot sit inside `all(…)`; filed as mw-9t50azb.

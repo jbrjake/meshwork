@@ -1,0 +1,63 @@
+--- a/README.md
++++ b/README.md
+@@ -170,7 +170,7 @@
+ File work as tasks with dependencies and a runnable definition of done:
+ 
+ ```
+-$ meshwork add "Reproduce the 600M-row spill cliff" --cat engine/spill --verify "exists repro.log"
++$ meshwork add "Reproduce the 600M-row spill cliff" --cat engine/spill --verify "all(exists repro.log, contains repro.log /cliff at [0-9]+ rows/)"
+ sa-nmvpyqr
+   docs/meshwork/sa-nmvpyqr-reproduce-the-600m-row-spill-cliff.md
+ this session: 1 filed, 0 closed
+@@ -181,7 +181,7 @@
+ title: Reproduce the 600M-row spill cliff
+ status: open
+ category: engine/spill
+-verify: exists repro.log
++verify: "all(exists repro.log, contains repro.log /cliff at [0-9]+ rows/)"
+ created: 2026-08-06T21:47Z
+ ---
+ 
+@@ -196,7 +196,7 @@
+ sa-38wd6se
+   docs/meshwork/sa-38wd6se-fix-spill-batch-sizing.md
+ this session: 2 filed, 0 closed
+-$ meshwork add "Write the spill postmortem" --cat docs --verify "exists docs/postmortem.md"
++$ meshwork add "Write the spill postmortem" --cat docs --verify "all(exists docs/postmortem.md, contains docs/postmortem.md /^## Root cause/)"
+ sa-jt7zg9w
+   docs/meshwork/sa-jt7zg9w-write-the-spill-postmortem.md
+ this session: 3 filed, 0 closed
+@@ -215,7 +215,7 @@
+ title: Benchmark spill at 64k-1M batch sizes
+ category: engine/spill
+ needs: [sa-38wd6se]
+-verify: exists bench/spill.csv
++verify: all(exists bench/spill.csv, contains bench/spill.csv 1048576)
+ ---
+ Numbers before and after the sizing fix.
+ ---
+@@ -254,7 +254,7 @@
+ ```
+ $ meshwork why sa-38wd6se
+ sa-38wd6se blocked by 1:
+-- sa-nmvpyqr (open) — verify: exists repro.log
++- sa-nmvpyqr (open) — verify: all(exists repro.log, contains repro.log /cliff at [0-9]+ rows/)
+ ```
+ 
+ `lint` is aware of the task graph. That fix is ranked `seq: 10`, but depends on another task that isn't ranked, so it lets you know you're deadlocked:
+@@ -330,9 +330,14 @@
+ ```
+ $ meshwork start sa-nmvpyqr --as claude
+ sa-nmvpyqr open→doing
++$ cargo test spill::cliff > repro.log 2>&1
++$ grep "cliff at" repro.log
++spill: batch=16384 wakeup=1500ms hit the cliff at 600000000 rows
++spill: batch=65536 wakeup=1500ms hit the cliff at 600000000 rows
++spill: batch=262144 wakeup=1500ms hit the cliff at 600000000 rows
++spill: batch=1048576 wakeup=1500ms hit the cliff at 600000000 rows
+ $ meshwork comment sa-nmvpyqr --as claude "cliff reproduces at batch=64k; tracks the governor wakeup interval, not batch size"
+ sa-nmvpyqr: comment added as [claude]
+-$ touch repro.log        # stand-in for the actual work
+ $ meshwork close sa-nmvpyqr
+ sa-nmvpyqr doing→done (verify exit 0)
+ needed it (1):

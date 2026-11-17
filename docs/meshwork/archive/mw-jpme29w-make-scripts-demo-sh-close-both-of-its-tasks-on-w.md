@@ -4,7 +4,7 @@ title: "Make scripts/demo.sh close both of its tasks on what the work wrote — 
 category: meta/demo
 docs: [README.md#quick-start]
 verify: "all(exists scripts/demo-engine/src/lib.rs, lacks scripts/demo.sh /touch /, run cargo test demo_script)"
-status: open
+status: done
 created: 2026-11-17T20:12Z
 ---
 First half of the answer to jbrubin-net#jb-9q8rnt7, which quotes the owner on the landing's work loop: "commenting on a task with the results then just touching the repro.log to make the verification pass is a cheat. we should be showing an actual log being written."
@@ -22,3 +22,8 @@ The demo now needs `cargo` on PATH; it says so and stops when there is none. Not
 
 ## log
 - 2026-11-17T20:12Z created
+- 2026-11-17T20:12Z open→doing — claimed by claude (178690ab-c42a-4502-b648-291b76a32a04)
+- 2026-11-17T20:22Z doing→done — verify exit 0 @ 27d597e+2
+
+## comments
+- 2026-11-17T20:24Z [claude (178690ab-c42a-4502-b648-291b76a32a04)] Closed on a green gate at 27d597e + the README as the owner left it: verify_meshwork ALL SECTIONS PASS, 418 tests, the two demo tests under coverage too. Both tests were watched failing first: with the repro's verify set back to `exists repro.log`, and with the commit before the fix's close removed. The demo plays in about a second. One thing the work turned up, filed as mw-9t50azb: a regex with a comma cannot sit inside all(…).
