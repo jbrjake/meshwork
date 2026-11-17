@@ -23,6 +23,7 @@ $ meshwork init
 $ meshwork add "Do the thing with the stuff" --cat stuff/doodads --verify "run cargo test stuff::thing"
 ac-acnxdkg
   docs/meshwork/ac-acnxdkg-do-the-thing-with-the-stuff.md
+this session: 1 filed, 0 closed
 
 $ meshwork prime
 acme — 1 open
@@ -46,6 +47,7 @@ ac-acnxdkg: comment added as [claude]
 $ meshwork close ac-acnxdkg
 note: ac-acnxdkg closes against an uncommitted tree — this close checked nothing but its verify on: src/lib.rs, Cargo.lock, docs/
 ac-acnxdkg doing→done (verify exit 0)
+this session: 1 filed, 1 closed
 
 $ meshwork q "SELECT category, count(*) AS n FROM tasks WHERE status='done' GROUP BY category ORDER BY n DESC"
 category | n
@@ -168,9 +170,10 @@ Or migrate an existing TODO.md with `meshwork import todo TODO.md`, and each che
 File work as tasks with dependencies and a runnable definition of done:
 
 ```
-$ meshwork add "Reproduce the 600M-row spill cliff" --cat engine/spill --verify "exists repro.log"
+$ meshwork add "Reproduce the 600M-row spill cliff" --cat engine/spill --verify "contains repro.log /cliff at [0-9]+ rows/"
 sa-nmvpyqr
   docs/meshwork/sa-nmvpyqr-reproduce-the-600m-row-spill-cliff.md
+this session: 1 filed, 0 closed
 
 $ cat docs/meshwork/sa-nmvpyqr-reproduce-the-600m-row-spill-cliff.md
 ---
@@ -178,7 +181,7 @@ id: sa-nmvpyqr
 title: Reproduce the 600M-row spill cliff
 status: open
 category: engine/spill
-verify: exists repro.log
+verify: contains repro.log /cliff at [0-9]+ rows/
 created: 2026-08-06T21:47Z
 ---
 
@@ -192,9 +195,11 @@ We can also add tasks with dependencies and an explicit `seq` (the priority weig
 $ meshwork add "Fix spill batch sizing" --cat engine/spill --needs sa-nmvpyqr --seq 10 --verify "run cargo test spill::batch"
 sa-38wd6se
   docs/meshwork/sa-38wd6se-fix-spill-batch-sizing.md
-$ meshwork add "Write the spill postmortem" --cat docs --verify "exists docs/postmortem.md"
+this session: 2 filed, 0 closed
+$ meshwork add "Write the spill postmortem" --cat docs --verify "contains docs/postmortem.md /^## Root cause/"
 sa-jt7zg9w
   docs/meshwork/sa-jt7zg9w-write-the-spill-postmortem.md
+this session: 3 filed, 0 closed
 ```
 
 You can draft a task without `--verify`, but one's got to exist in a failing state to start it, and it then has to pass to complete it. If it started already green you couldn't tell when the work is done, making it vacuous.
@@ -224,6 +229,7 @@ sa-bbds8pt
   docs/meshwork/sa-bbds8pt-benchmark-spill-at-64k-1m-batch-sizes.md
 sa-8w8m842
   docs/meshwork/sa-8w8m842-tune-the-governor-wakeup-default.md
+this session: 5 filed, 0 closed
 ```
 
 The first document names itself `bench` as a local handle; the second depends on it through `@bench` before either has an id. On disk the handle is gone, rewritten to the minted id:
@@ -248,7 +254,7 @@ The blocked tasks don't appear, and you can ask why:
 ```
 $ meshwork why sa-38wd6se
 sa-38wd6se blocked by 1:
-- sa-nmvpyqr (open) — verify: exists repro.log
+- sa-nmvpyqr (open) — verify: contains repro.log /cliff at [0-9]+ rows/
 ```
 
 `lint` is aware of the task graph. That fix is ranked `seq: 10`, but depends on another task that isn't ranked, so it lets you know you're deadlocked:
@@ -256,8 +262,12 @@ sa-38wd6se blocked by 1:
 ```
 $ meshwork lint
 warning[needs-behind] sa-nmvpyqr: unranked, behind sa-38wd6se at seq 10 which needs it — report only; the fix is a rank for this one or a park for that one, and only the owner knows which
-0 error(s), 1 warning(s)
+warning[verify-path-missing] sa-nmvpyqr: verify reads `repro.log`, which does not exist — the task can never close until it appears; if the file moved, re-point the verify
+warning[verify-path-missing] sa-jt7zg9w: verify reads `docs/postmortem.md`, which does not exist — the task can never close until it appears; if the file moved, re-point the verify
+0 error(s), 3 warning(s)
 ```
+
+The other two warnings are about files that don't exist yet. They clear once the work writes them.
 
 ### closing tasks
 
@@ -265,10 +275,10 @@ meshwork tries to prevent closing tasks without doing the work:
 
 ```
 $ meshwork close sa-jt7zg9w
-meshwork: sa-jt7zg9w stays open: verify failed — exists docs/postmortem.md: no such path
+meshwork: sa-jt7zg9w stays open: verify failed — contains docs/postmortem.md: missing file — a file that is not there cannot be read
 ```
 
-As you can see, there are limits to enforcement. An agent absolutely will just touch the file to hit that requirement. meshwork isn't guaranteeing anything more than that the provided validation passes.
+As you can see, there are limits to enforcement. An agent absolutely will just write that heading into a file to hit that requirement. meshwork isn't guaranteeing anything more than that the provided validation passes.
 
 *`close --waive "reason"` exists for the genuinely unverifiable. It's recorded and queryable as `WHERE waived IS NOT NULL` so you can track it.*
 
@@ -324,11 +334,19 @@ So let's get to work:
 ```
 $ meshwork start sa-nmvpyqr --as claude
 sa-nmvpyqr open→doing
+$ cargo test spill::cliff > repro.log 2>&1
+$ grep "cliff at" repro.log
+spill: batch=16384 wakeup=1500ms hit the cliff at 600000000 rows
+spill: batch=65536 wakeup=1500ms hit the cliff at 600000000 rows
+spill: batch=262144 wakeup=1500ms hit the cliff at 600000000 rows
+spill: batch=1048576 wakeup=1500ms hit the cliff at 600000000 rows
 $ meshwork comment sa-nmvpyqr --as claude "cliff reproduces at batch=64k; tracks the governor wakeup interval, not batch size"
 sa-nmvpyqr: comment added as [claude]
-$ touch repro.log        # stand-in for the actual work
 $ meshwork close sa-nmvpyqr
 sa-nmvpyqr doing→done (verify exit 0)
+needed it (1):
+  sa-38wd6se  Fix spill batch sizing  [ready as of now — opened today]
+this session: 5 filed, 1 closed
 ```
 
 Before wrapping up a session, leave a note on whichever task is up next:
@@ -492,6 +510,7 @@ Let's say the spill fix needs the governor library to expose its wakeup interval
 $ meshwork add "Expose the wakeup interval as a config knob" --to governor --verify "contains config/engine.toml wakeup_ms"
 sa-z1ecwc8
   docs/meshwork/sa-z1ecwc8-expose-the-wakeup-interval-as-a-config-knob.md
+this session: 6 filed, 1 closed
 $ meshwork dep add sa-38wd6se --needs sa-z1ecwc8
 sa-38wd6se --needs sa-z1ecwc8 added (now: [sa-nmvpyqr, sa-z1ecwc8])
 $ meshwork ready
@@ -511,6 +530,7 @@ demo#sa-z1ecwc8  Expose the wakeup interval as a config knob  (0d)
 $ meshwork add "Expose the wakeup interval as a config knob" --cat api --answers demo#sa-z1ecwc8 --verify "contains src/config.rs wakeup_ms"
 go-k9eeq4e
   docs/meshwork/go-k9eeq4e-expose-the-wakeup-interval-as-a-config-knob.md
+this session: 1 filed, 0 closed
 $ meshwork ready
 go-k9eeq4e  Expose the wakeup interval as a config knob
 addressed to this repo (1):
@@ -523,15 +543,21 @@ An open answer is an intent, not an answer. The request stays addressed until th
 $ mkdir -p src && echo 'pub wakeup_ms: u64,' > src/config.rs   # stand-in for the work
 $ meshwork close go-k9eeq4e
 go-k9eeq4e open→done (verify exit 0)
+this session: 1 filed, 1 closed
 $ cd ../demo
 $ meshwork asks
 asks in (0):
   (none)
 asks out (1):
+  0 unanswered · 0 being answered · 1 answered and not yet closed here
   sa-z1ecwc8  → governor  Expose the wakeup interval as a config knob  (0d)  answered-by governor#go-k9eeq4e (done)
+  next: sa-z1ecwc8 — the oldest answered: read what it was told, adopt that, close it and commit before taking another
 $ mkdir -p config && echo 'wakeup_ms = 250' > config/engine.toml   # pick up the knob
 $ meshwork close sa-z1ecwc8
 sa-z1ecwc8 open→done (verify exit 0)
+needed it (1):
+  sa-38wd6se  Fix spill batch sizing  [ready as of now — opened today]
+this session: 6 filed, 2 closed
 $ meshwork ready
 sa-38wd6se  Fix spill batch sizing
 sa-jt7zg9w  Write the spill postmortem
