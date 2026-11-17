@@ -18,7 +18,11 @@ Three stores, mirroring the README's narratives:
   pasted block doesn't show.
 - fences 2+: repo `demo`, id alias set to `sa` before the first add
   (init derives `de` from the dir name); the tree is committed before
-  each `prime`, whose pasted digest shows a clean store line.
+  each `prime`, whose pasted digest shows a clean store line. It holds
+  the crate in `scripts/demo-engine`, the project `scripts/demo.sh` also
+  runs on: `spill::cliff` is the repro whose run writes `repro.log`, and
+  `spill::batch` is the fix's test, red until `config/engine.toml` sets
+  the wakeup.
 - `governor`, alias `go`, the sibling the README's ask is addressed to.
   A command that is exactly `cd ../<name>` switches the store every later
   command runs in, until the next such line. Both siblings are registered
@@ -35,10 +39,13 @@ command pins exactly that.
 
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+ENGINE = Path(__file__).resolve().parent / "demo-engine"
 
 MINTED_ID = re.compile(r"\b[a-z]{2}-[a-z0-9]{7}\b")
 HEREDOC = re.compile(r"<<-?\s*'?(\w+)'?")
@@ -169,9 +176,15 @@ def stage_acme(tmp):
     return AcmeStore(repo)
 
 
-def stage_store(tmp, env, name, alias):
-    """A workflow scratch: `meshwork init`, the id alias pinned, committed."""
+def stage_store(tmp, env, name, alias, project=None):
+    """A workflow scratch: `project`'s files if it has one, `meshwork init`,
+    the id alias pinned, committed."""
     repo = init_scratch_repo(tmp, name)
+    if project:
+        shutil.copytree(
+            project, repo, dirs_exist_ok=True,
+            ignore=shutil.ignore_patterns("target", "Cargo.lock"),
+        )
     subprocess.run(
         [os.environ["MESHWORK_BIN"], "init"], cwd=repo, env=env, check=True,
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
@@ -187,6 +200,7 @@ def stage_store(tmp, env, name, alias):
 
 
 SIBLINGS = {"demo": "sa", "governor": "go"}
+PROJECTS = {"demo": ENGINE}
 CD_SIBLING = re.compile(r"cd \.\./(\w+)")
 
 
@@ -217,6 +231,7 @@ def minute_clock(start="2026-08-06T21:00Z"):
 
 def build_env(tmp):
     env = {k: v for k, v in os.environ.items() if not k.startswith("MESHWORK_")}
+    env.pop("CARGO_TARGET_DIR", None)  # the scratch crates build inside the tempdir
     bindir = tmp / "bin"
     bindir.mkdir()
     (bindir / "meshwork").symlink_to(os.environ["MESHWORK_BIN"])
@@ -272,7 +287,10 @@ def main():
         tmp = Path(tmpdir)
         env = build_env(tmp)
         acme = stage_acme(tmp)
-        siblings = {name: stage_store(tmp, env, name, alias) for name, alias in SIBLINGS.items()}
+        siblings = {
+            name: stage_store(tmp, env, name, alias, PROJECTS.get(name))
+            for name, alias in SIBLINGS.items()
+        }
         sibling = siblings["demo"]
         id_map, ncmds, clock = {}, 0, minute_clock()
 
