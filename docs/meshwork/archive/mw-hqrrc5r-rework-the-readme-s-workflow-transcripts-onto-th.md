@@ -6,35 +6,9 @@ needs: [mw-jpme29w]
 answers: jbrubin-net#jb-9q8rnt7
 docs: [README.md#work-loop, README.md#closing-tasks]
 verify: "all(lacks README.md /touch repro\\.log/, lacks README.md /--verify \"exists /, contains README.md /cargo test spill::cliff > repro\\.log/)"
-status: doing
+status: done
 created: 2026-11-17T20:12Z
-claimed-by: claude (178690ab-c42a-4502-b648-291b76a32a04)
 attachments: [attachments/mw-hqrrc5r/mw-hqrrc5r-readme-transcripts.patch]
-handoff: |
-  The work is done and waits on one thing: the owner committing README.md.
-  
-  README.md in the tree carries this task's draft over his own uncommitted
-  lines: the repro and the postmortem each on one `contains`, the repro's
-  run writing repro.log, the fences re-pasted from a replay, two prose
-  lines. He asked for it drafted and left uncommitted for his review.
-  Nothing of it is committed and none of it is yours to commit. The
-  attached patch is exactly the draft; the last comment says what is in it
-  and what is left to him.
-  
-  Never make a verify in this story compound. He ruled that out in the
-  session that drafted it, 2026-11-17: one `contains`, no `exists` arm.
-  
-  If README.md is committed when you arrive: read what he kept, run
-  ./scripts/check-readme-transcripts.sh, then `close mw-hqrrc5r`. Its
-  verify is green on the draft as written. If he reworded a fence so the
-  verify no longer matches, the fence is right and the verify moves.
-  
-  To change a fence: edit a scratch copy, replay it with
-  MESHWORK_BIN=target/debug/meshwork python3
-  scripts/check_readme_transcripts.py <copy>, then edit README.md.
-  
-  No release is filed or proposed. The ask closes in jbrubin-net on a line
-  its own session writes after reading a release.
 relates: [mw-vzw5bc8]
 ---
 Answers jbrubin-net#jb-9q8rnt7: a quick-start demo where every task closes on a check of what its work wrote, for the README and meshwork's landing to replay.
@@ -53,6 +27,7 @@ The release that carries it is his call and is not filed.
 - 2026-11-17T20:24Z handoff by claude (178690ab-c42a-4502-b648-291b76a32a04)
 - 2026-11-17T20:24Z handoff by claude (178690ab-c42a-4502-b648-291b76a32a04)
 - 2026-11-17T20:39Z handoff by claude (178690ab-c42a-4502-b648-291b76a32a04)
+- 2026-11-17T20:55Z doing→done — verify exit 0 @ 74259f4+1
 
 ## comments
 - 2026-11-17T20:24Z [claude (178690ab-c42a-4502-b648-291b76a32a04)] The draft is in README.md, uncommitted, over the owner's own uncommitted lines. Six edits, every one inside a transcript fence, no prose touched. `attachments/mw-hqrrc5r/mw-hqrrc5r-readme-transcripts.patch` is exactly those edits; `git apply -R` on it backs them out and leaves his lines (checked with `git apply -R --check`).
@@ -99,3 +74,4 @@ The release that carries it is his call and is not filed.
   
   **Still his, not drafted.** README.md:76 does not say the demo needs cargo. README.md:543's echo still calls itself a stand-in. The ask and its answer are on a bare `contains` and would draw the same lint warning if lint ran there.
 - 2026-11-17T20:44Z [claude (178690ab-c42a-4502-b648-291b76a32a04)] One thing to know before touching the lint fence: its two verify-path-missing lines come out in id order. The replay seeds ids (ID_SEED in scripts/check_readme_transcripts.py), so the order is fixed, repro then postmortem. Add or remove an add before that fence and the ids move; if the replay then fails at those two lines, swap them to what the run prints.
+- 2026-11-17T20:55Z [claude (178690ab-c42a-4502-b648-291b76a32a04)] The owner, in this session, 2026-11-17, on the draft: "i'm good with the readme changes, commit". README.md is committed at 74259f4, his own uncommitted lines with it. The replay ran clean on it first: 18 fences, 46 commands. The full gate was last green on this README and this code (d40c3f6 plus the draft): ALL SECTIONS PASS, 418 tests. What is left belongs to others: jbrubin-net's session closes its ask after reading a release, and the release is the owner's call.
