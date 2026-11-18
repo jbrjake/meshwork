@@ -308,6 +308,7 @@
       "Archive placement carries no semantics; readers load it identically.\nSuffix length and alphabet are minting rules — `42` parses fine. The\ndone transition's trailing `@ <short-sha>[+N]` is a note convention,\nnot a parse rule.",
       "",
       "",
+      "",
       ""
     ],
     [
@@ -330,7 +331,8 @@
       "The kitchen-sink row: exercises every frontmatter key that projects into\nthe `tasks`, `edges`, and `labels` tables. This description projects as\n`tasks.body` — trimmed, tail sections excluded, a quoted heading staying\nbody content:\n\n```md\n## log\n- fenced, so still description\n```",
       "",
       "cf-42",
-      "conformance#cf-42"
+      "conformance#cf-42",
+      ""
     ],
     [
       "conformance#cf-a5k0001",
@@ -350,6 +352,7 @@
       "docs/meshwork/cf-a5k0001-ask-addressed-to-another-repo.md",
       "false",
       "An ask lives in its author's store; `to:` projects as `addressed_to`.\nDelivery is the reader's join, never a write into the addressee.",
+      "",
       "",
       "",
       ""
@@ -374,6 +377,7 @@
       "`answers` projects as an `answers` edge and never gates readiness.",
       "",
       "",
+      "",
       ""
     ],
     [
@@ -393,10 +397,11 @@
       "",
       "docs/meshwork/cf-bl0cked-blocked-with-reason.md",
       "false",
-      "`blocked-reason` is required non-empty iff status is blocked.",
+      "`blocked-reason` is required non-empty iff status is blocked. `owner-question`\nis carried and projected, never interpreted.",
       "",
       "",
-      ""
+      "",
+      "Publish the fixture, or vendor it?"
     ],
     [
       "conformance#cf-bund1ed",
@@ -416,6 +421,7 @@
       "docs/meshwork/archive/bundle-0001.md",
       "false",
       "A bundle (FORMAT.md §Bundles, format 2) is task documents concatenated:\nthis one opens the file. The bundle's name carries no id; each document's\n`id:` line does. Readers load it exactly as a file of its own, with the\nbundle as its path.",
+      "",
       "",
       "",
       ""
@@ -440,6 +446,7 @@
       "The boundary rule is `---` followed by an `id:` line, outside fences. Both\nof these stay in this body:\n\n```\n---\nid: cf-notadoc\ntitle: fenced text, not a document\n---\n```\n\n---\n\nThat bare rule above is a horizontal rule — no `id:` follows it.",
       "",
       "",
+      "",
       ""
     ],
     [
@@ -460,6 +467,7 @@
       "docs/meshwork/archive/cf-dr0pped-terminal-dropped.md",
       "false",
       "The fifth status value, archived like done.",
+      "",
       "",
       "",
       ""
@@ -484,6 +492,7 @@
       "A doing task carrying the advisory claim and an authored handoff.",
       "Multi-line handoff prose. It projects as `tasks.handoff`, newlines\nintact; a task without the key projects NULL there.\n",
       "",
+      "",
       ""
     ],
     [
@@ -504,6 +513,7 @@
       "docs/meshwork/cf-l0gedge-log-and-comment-grammar-edges.md",
       "false",
       "Log: date-only free text, an empty entry (NULL date), a token that looks\ntransition-shaped but names no status (free text), a dateless entry whose\nfirst token projects as the date anyway (mw-e60thg2). Comments: a\nnonconforming line is skipped with a warning, never fatal.",
+      "",
       "",
       "",
       ""
@@ -528,6 +538,7 @@
       "Everything except id, title, and status is optional; every other\nprojected column on this row is NULL or empty.",
       "",
       "",
+      "",
       ""
     ],
     [
@@ -547,6 +558,7 @@
       "",
       "docs/meshwork/cf-p01s0n-union-damage-invalid-row.md",
       "true",
+      "",
       "",
       "",
       "",
@@ -570,6 +582,7 @@
       "docs/meshwork/cf-unkn0wn-unknown-key-still-valid.md",
       "false",
       "`flavor` is not in the schema: readers warn and keep the row valid.\nThis file MUST project as a normal open task, not an invalid row.",
+      "",
       "",
       "",
       ""

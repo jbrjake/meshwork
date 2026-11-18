@@ -155,6 +155,7 @@ pub(crate) fn run(args: &PrimeArgs, json: bool) -> Result<(), String> {
     // over who is asking.
     let me = super::session::author().ok().flatten();
     let doing_elsewhere = super::prime_doing::started_elsewhere(&tasks, me.as_deref(), &today);
+    let owner_questions = super::prime_owner::held(&tasks, &today);
     let also_ready = also_ready_lines(&tasks, queue);
     let shim = crate::lint_shim::drift(&root);
 
@@ -170,6 +171,7 @@ pub(crate) fn run(args: &PrimeArgs, json: bool) -> Result<(), String> {
             next: next_task,
             lead_ask,
             doing_elsewhere: &doing_elsewhere,
+            owner_questions: &owner_questions,
             cites: &cited,
             dones: &dones,
             inbox: &inbox,
@@ -198,6 +200,7 @@ pub(crate) fn run(args: &PrimeArgs, json: bool) -> Result<(), String> {
         asks_out: &asks_out,
         today: &today,
         doing_elsewhere: &doing_elsewhere,
+        owner_questions: super::prime_owner::lines(&owner_questions),
         next_block: &next_block,
         also_ready: &also_ready,
         ready_total: queue.len(),
@@ -298,6 +301,7 @@ struct PrimeJson<'a> {
     next: Option<&'a Task>,
     lead_ask: Option<&'a crate::addressed::Ask>,
     doing_elsewhere: &'a [super::prime_doing::Started<'a>],
+    owner_questions: &'a [super::prime_owner::Held<'a>],
     cites: &'a [String],
     dones: &'a [(String, &'a str, &'a str)],
     inbox: &'a [crate::addressed::Ask],
@@ -371,6 +375,7 @@ fn emit_prime_json(v: &PrimeJson) {
             "weather": v.weather, "pulse": super::pulse::json(v.pulse),
             "next": next_row, "next_ask": next_ask, "recently_done": done_rows,
             "doing_in_other_sessions": super::prime_doing::json(v.doing_elsewhere),
+            "owner_questions": super::prime_owner::json(v.owner_questions),
             "addressed": addressed, "asks_out": asks_out, "asks": asks,
         }),
     );

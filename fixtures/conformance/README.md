@@ -21,7 +21,7 @@ order per table:
 
 | key | columns (in order) | sort |
 |---|---|---|
-| `tasks` | gid, repo, id, title, status, category, verify, waived, seq, created, blocked_reason, claimed_by, github, addressed_to, path, has_error, body, handoff, parent, parent_gid | gid |
+| `tasks` | gid, repo, id, title, status, category, verify, waived, seq, created, blocked_reason, claimed_by, github, addressed_to, path, has_error, body, handoff, parent, parent_gid, owner_question | gid |
 | `edges` | src_gid, dst_gid, kind, resolved | src_gid, kind, dst_gid |
 | `labels` | gid, label, id | gid, label |
 | `comments` | gid, ord, date, author, text, hash, id | gid, ord |

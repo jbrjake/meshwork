@@ -42,6 +42,15 @@ const EXPLAINED: &[(&str, &str)] = &[
          of anything satisfies it.",
     ),
     (
+        "owner-gate-in-prose",
+        "a live task whose block reason or handoff says the work waits on the owner \
+         (`owner's call`, `waits on the owner`, `ask the owner`), or whose verify waits for a \
+         line they sign (`owner ruled`, `owner:`), and which holds no question for the owner \
+         and has no answered one in its log. `block <id> --owner \"<question>\"` is the \
+         record: prime then leads with the question. Lexical — it cannot tell a hold the \
+         owner placed themselves from one they were never asked about.",
+    ),
+    (
         "implicit-edge",
         "a live task names live work in its body, handoff, a comment or a log entry with no \
          edge of any kind between them. A log entry `lint --fix` wrote is machine provenance \

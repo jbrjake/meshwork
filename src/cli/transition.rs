@@ -30,10 +30,38 @@ pub(crate) struct StartArgs {
 pub(crate) struct BlockArgs {
     /// Task id (e.g. az-k7f3).
     id: String,
-    /// Blocker + unblock condition — required; a bare "blocked" helps no
-    /// one at session start.
-    #[arg(long, required = true, value_name = "TEXT")]
-    reason: String,
+    /// Blocker + unblock condition — a bare "blocked" helps no one at
+    /// session start. Required unless --owner is given.
+    #[arg(long, required_unless_present = "owner", value_name = "TEXT")]
+    reason: Option<String>,
+    /// A question only the owner can answer, held as state: prime leads
+    /// with it until `reopen --answer` records the reply.
+    #[arg(long, value_name = "QUESTION")]
+    owner: Option<String>,
+}
+
+#[derive(clap::Args)]
+pub(crate) struct ReopenArgs {
+    /// Task id (e.g. az-k7f3).
+    id: String,
+    /// The owner's reply to the question the task holds, in their words:
+    /// recorded as a quoted comment, and the task is released. `@<file>`
+    /// reads the file, `-` reads stdin.
+    #[arg(long, value_name = "TEXT|@FILE|-")]
+    answer: Option<String>,
+}
+
+/// What a transition carries with the status change.
+#[derive(Clone, Copy, Default)]
+struct Carry<'a> {
+    /// The reason, for the field and the log line.
+    reason: Option<&'a str>,
+    /// Who claims the task as it goes to `doing`.
+    claim: Option<&'a str>,
+    /// `block --owner`: the question held with the block.
+    owner: Option<&'a str>,
+    /// `reopen --answer`: the owner's reply and who recorded it.
+    answer: Option<&'a super::owner_question::Answer>,
 }
 
 #[derive(clap::Args)]
@@ -85,17 +113,20 @@ pub(crate) fn start(args: &StartArgs, json: bool) -> Result<(), String> {
                         id = args.id
                     ));
                 }
-                Some(verify) => red_check(&root, &path, &args.id, verify)?,
+                Some(verify) => super::red_check::red_check(&root, &path, &args.id, verify)?,
             }
         }
     }
+    let carry = Carry {
+        claim: claimant.as_deref(),
+        ..Carry::default()
+    };
     transition(
         "start",
         &args.id,
         &[Status::Open],
         Status::Doing,
-        None,
-        claimant.as_deref(),
+        carry,
         json,
     )
 }
@@ -115,147 +146,39 @@ fn held(id: &str, holder: &str, json: bool) {
     }
 }
 
-/// mw-175bn4c: a verify already green at start cannot detect the work —
-/// the sister of the needs-verify gate above (absent vs present-but-
-/// vacuous). Advisory by the mw-kkvs8zq precedent (a warning is behavior,
-/// no new surface). Routing mirrors close (DESIGN §12b, mw-4aqmf0t):
-/// native DSL runs untrusted (pure reads), DSL `run` needs trust or
-/// store-only provenance, legacy shell needs the MW-E5 gate — every
-/// skip is loud instead of silent.
-fn red_check(
-    root: &std::path::Path,
-    task_path: &std::path::Path,
-    id: &str,
-    verify: &str,
-) -> Result<(), String> {
-    use crate::verify_dsl::{classify, Classified, Predicate};
-    let trusted = || crate::trust::env_trusted() || crate::trust::is_approved(root, id, verify);
-    match classify(verify) {
-        // A verify close would refuse is refused here too (mw-8e769q0):
-        // starting work behind a gate that can never open is the
-        // hand-flip's first step.
-        Classified::Malformed(why) => {
-            return Err(format!(
-                "cannot start {id}: {} — fix it: meshwork set {id} --verify '<predicate>'",
-                crate::verify_dsl::malformed_refusal(verify, &why)
-            ));
-        }
-        Classified::Dsl(preds) => {
-            let has_run = preds.iter().any(|p| matches!(p, Predicate::Run { .. }));
-            if has_run && !trusted() && !store_only(root, task_path) {
-                eprintln!(
-                    "note: red-check skipped for {id} — run verify gated for \
-                     this clone (approve at close, or MESHWORK_TRUST=1)"
-                );
-                return Ok(());
-            }
-            if has_run {
-                announce(id);
-            }
-            match crate::verify_exec::execute(root, &preds) {
-                Ok(()) => eprintln!(
-                    "warning: red-check: {id}'s verify is already green — it \
-                     cannot detect the work; tighten it, or close if the work \
-                     is done"
-                ),
-                Err(e) if e.contains("timeout after") => timed_out(id),
-                Err(_) => {}
-            }
-        }
-        Classified::LegacyShell => {
-            if !trusted() {
-                eprintln!(
-                    "note: red-check skipped for {id} — verify unapproved for this \
-                     clone (approve at close, or MESHWORK_TRUST=1)"
-                );
-                return Ok(());
-            }
-            // The same wall clock and output cap as a DSL run
-            // (mw-82thxwz): an unscoped `cargo test` compiled for minutes
-            // in silence, and the agent hand-flipped the status.
-            announce(id);
-            let argv = ["sh", "-c", verify].map(String::from);
-            let outcome = crate::verify_exec::spawn_capped(
-                root,
-                &argv,
-                crate::verify_exec::run_timeout(),
-                crate::verify_exec::OUTPUT_CAP,
-            );
-            match outcome {
-                Ok((status, _)) => match status.code().unwrap_or(-1) {
-                    0 => eprintln!(
-                        "warning: red-check: {id}'s verify is already green (exit 0) — \
-                         it cannot detect the work; tighten it, or close if the work is \
-                         done"
-                    ),
-                    127 => eprintln!(
-                        "warning: red-check: {id}'s verify exits 127 under sh -c — \
-                         close's shell won't have agent-shell functions; recast in \
-                         grep/test/cargo"
-                    ),
-                    _ => {}
-                },
-                Err(crate::verify_exec::SpawnError::Timeout(_)) => timed_out(id),
-                Err(e) => eprintln!("warning: red-check: could not run {id}'s verify: {e}"),
+pub(crate) fn block(args: &BlockArgs, json: bool) -> Result<(), String> {
+    for (field, text) in [("reason", &args.reason), ("owner", &args.owner)] {
+        if let Some(text) = text {
+            crate::cli::reject_controls(field, text, false)?;
+            if text.trim().is_empty() {
+                return Err(format!("cannot block {}: --{field} is empty", args.id));
             }
         }
     }
-    Ok(())
-}
-
-/// Said before a verify that may build runs, so a slow compile reads as
-/// work in progress, never a hang.
-fn announce(id: &str) {
-    eprintln!(
-        "note: red-checking {id}'s verify — may build; up to {}s",
-        crate::verify_exec::run_timeout().as_secs()
-    );
-}
-
-/// A red-check that hit the wall clock: a warning, and the start still
-/// transitions — close runs the verify in full.
-fn timed_out(id: &str) {
-    eprintln!(
-        "warning: red-check: {id}'s verify did not finish within {}s — close \
-         will run it in full; scope it (a test filter, a package) so it runs \
-         fast",
-        crate::verify_exec::run_timeout().as_secs()
-    );
-}
-
-/// Advisory-tier provenance: true iff the task's history is store-only
-/// (mw-egksvhm `Trusted`). `RodeAlong` and `Unknown` both read as "not free"
-/// here — close's gate owns the full refusal wording.
-fn store_only(root: &std::path::Path, task_path: &std::path::Path) -> bool {
-    task_path.strip_prefix(root).is_ok_and(|rel| {
-        matches!(
-            crate::provenance::task_provenance(root, &rel.to_string_lossy()),
-            crate::provenance::Provenance::Trusted
-        )
-    })
-}
-
-pub(crate) fn block(args: &BlockArgs, json: bool) -> Result<(), String> {
-    crate::cli::reject_controls("reason", &args.reason, false)?;
     if reblock(args, json)? {
         return Ok(());
     }
+    let carry = Carry {
+        reason: args.reason.as_deref(),
+        owner: args.owner.as_deref(),
+        ..Carry::default()
+    };
     transition(
         "block",
         &args.id,
         &[Status::Open, Status::Doing],
         Status::Blocked,
-        Some(&args.reason),
-        None,
+        carry,
         json,
     )
 }
 
-/// `block` on a task that is already blocked: the reason moves on. A stale
-/// one reads to the next session as a standing gate, and there was no way
-/// to change it but a hand-edit. The status does not move, so this is a
-/// note in the log and never a transition — one block stays one block in
-/// every count. Returns whether the call was this case.
+/// `block` on a task that is already blocked: the reason moves on, and so
+/// does a question held for the owner. A stale one reads to the next
+/// session as a standing gate, and there was no way to change it but a
+/// hand-edit. The status does not move, so this is a note in the log and
+/// never a transition — one block stays one block in every count. Returns
+/// whether the call was this case.
 fn reblock(args: &BlockArgs, json: bool) -> Result<bool, String> {
     let root = crate::cli::require_store_root()?;
     let tasks_dir = root.join("docs").join("meshwork");
@@ -268,31 +191,60 @@ fn reblock(args: &BlockArgs, json: bool) -> Result<bool, String> {
     if task.status != Status::Blocked {
         return Ok(false);
     }
-    let same = task.blocked_reason.as_deref() == Some(args.reason.as_str());
-    if !same {
-        let text = located.read()?;
-        let text = set_scalar(&text, "blocked-reason", Some(&yaml_scalar(&args.reason)))?;
-        let entry = format!(
-            "{} block reason replaced \u{2014} {}",
-            crate::clock::stamp(),
-            args.reason
-        );
-        located.write(&append_section_entry(&text, "log", &entry))?;
+    // Each field the call names, with what the log says when it moves.
+    let reason = args
+        .reason
+        .as_deref()
+        .filter(|r| task.blocked_reason.as_deref() != Some(*r));
+    let owner = args
+        .owner
+        .as_deref()
+        .filter(|q| task.owner_question.as_deref() != Some(*q));
+    let asked = if task.owner_question.is_some() {
+        "question for the owner replaced"
+    } else {
+        "question for the owner recorded"
+    };
+    let mut moved = Vec::new();
+    let mut text = located.read()?;
+    for (key, value, what, logged) in [
+        ("owner-question", owner, asked, asked),
+        (
+            "blocked-reason",
+            reason,
+            "reason replaced",
+            "block reason replaced",
+        ),
+    ] {
+        let Some(value) = value else { continue };
+        text = set_scalar(&text, key, Some(&yaml_scalar(value)))?;
+        let entry = format!("{} {logged} \u{2014} {value}", crate::clock::stamp());
+        text = append_section_entry(&text, "log", &entry);
+        moved.push(what);
+    }
+    if !moved.is_empty() {
+        located.write(&text)?;
     }
     if json {
-        crate::cli::emit_json(
-            "block",
-            &serde_json::json!({
-                "id": args.id, "from": "blocked", "to": "blocked", "reason": args.reason,
-            }),
+        let mut data = serde_json::json!({
+            "id": args.id, "from": "blocked", "to": "blocked", "reason": args.reason,
+        });
+        if let Some(question) = &args.owner {
+            data["owner_question"] = question.as_str().into();
+        }
+        crate::cli::emit_json("block", &data);
+    } else if !moved.is_empty() {
+        println!("{} blocked \u{2014} {}", args.id, moved.join(", "));
+    } else if args.owner.is_some() {
+        println!(
+            "{} already holds that question for the owner; nothing changed",
+            args.id
         );
-    } else if same {
+    } else {
         println!(
             "{} is already blocked with that reason; nothing changed",
             args.id
         );
-    } else {
-        println!("{} blocked \u{2014} reason replaced", args.id);
     }
     Ok(true)
 }
@@ -324,13 +276,16 @@ pub(crate) fn drop(args: &DropArgs, json: bool) -> Result<(), String> {
         }
         None => None,
     };
+    let carry = Carry {
+        reason: args.reason.as_deref(),
+        ..Carry::default()
+    };
     transition(
         "drop",
         &args.id,
         &[Status::Open, Status::Doing, Status::Blocked],
         Status::Dropped,
-        args.reason.as_deref(),
-        None,
+        carry,
         json,
     )?;
     // Advisory, stderr, both modes: only done/dropped satisfies a
@@ -356,7 +311,16 @@ pub(crate) fn drop(args: &DropArgs, json: bool) -> Result<(), String> {
     Ok(())
 }
 
-pub(crate) fn reopen(args: &IdArg, json: bool) -> Result<(), String> {
+pub(crate) fn reopen(args: &ReopenArgs, json: bool) -> Result<(), String> {
+    // A task that holds a question for the owner leaves `blocked` with the
+    // reply or not at all: released without it, the question was answered
+    // by whoever ran the verb.
+    let root = crate::cli::require_store_root()?;
+    let answer = super::owner_question::answer_for(&root, &args.id, args.answer.as_deref())?;
+    let carry = Carry {
+        answer: answer.as_ref(),
+        ..Carry::default()
+    };
     // The missing inverse: without it every unblock is a hand-edit (§6),
     // and a task dropped by mistake stays dropped.
     transition(
@@ -369,8 +333,7 @@ pub(crate) fn reopen(args: &IdArg, json: bool) -> Result<(), String> {
             Status::Dropped,
         ],
         Status::Open,
-        None,
-        None,
+        carry,
         json,
     )
 }
@@ -402,8 +365,7 @@ fn transition(
     id: &str,
     allowed_from: &[Status],
     to: Status,
-    reason: Option<&str>,
-    claim: Option<&str>,
+    carry: Carry,
     json: bool,
 ) -> Result<(), String> {
     let root = crate::cli::require_store_root()?;
@@ -431,7 +393,7 @@ fn transition(
         located.path().to_path_buf()
     };
     let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
-    let text = rewritten(&text, &task, to, reason, claim)?;
+    let text = rewritten(&text, &task, to, &carry)?;
     std::fs::write(&path, text).map_err(|e| e.to_string())?;
     // Terminal tasks live in archive/; reopen brings the file back
     // (mw-45e2qf4 — the graph never notices, only the directory does).
@@ -448,11 +410,24 @@ fn transition(
         Vec::new()
     };
     let dropped = (verb == "drop").then(|| super::dropped::Dropped::of(&task));
+    // A held question, or its answer, says so on the transition line.
+    let owner_note = match (carry.owner, carry.answer) {
+        (Some(_), _) => Some(super::owner_question::REASON),
+        (_, Some(_)) => Some(super::owner_question::ANSWERED),
+        _ => None,
+    };
     if json {
         let mut data = serde_json::json!({
             "id": id, "from": task.status.as_str(), "to": to.as_str(),
-            "reason": reason,
+            "reason": carry.reason.or(carry.owner.map(|_| super::owner_question::REASON)),
         });
+        if let Some(question) = carry.owner {
+            data["owner_question"] = question.into();
+        }
+        if let Some(answer) = carry.answer {
+            data["owner_question"] = task.owner_question.clone().into();
+            data["answer"] = answer.text.as_str().into();
+        }
         if let Some(dropped) = &dropped {
             data["ask_to"] = dropped.ask_to().into();
         }
@@ -465,7 +440,11 @@ fn transition(
         }
         crate::cli::emit_json(verb, &data);
     } else {
-        println!("{id} {}→{}", task.status.as_str(), to.as_str());
+        let note = owner_note.map_or(String::new(), |n| format!(" \u{2014} {n}"));
+        println!("{id} {}→{}{note}", task.status.as_str(), to.as_str());
+        if carry.owner.is_some() {
+            super::owner_question::print_release(id);
+        }
         if let Some(dropped) = &dropped {
             dropped.print(id);
         }
@@ -497,18 +476,31 @@ fn rewritten(
     text: &str,
     task: &crate::parse::Task,
     to: Status,
-    reason: Option<&str>,
-    claim: Option<&str>,
+    carry: &Carry,
 ) -> Result<String, String> {
+    use super::owner_question::{answer_comment, block_note, ANSWERED, REASON};
+    let (reason, claim) = (carry.reason, carry.claim);
     let mut text = set_scalar(text, "status", Some(to.as_str()))?;
-    match (to, reason) {
+    // A held question is its own reason when no prose came with it: a
+    // blocked task always has one.
+    let blocked_reason = reason.or(carry.owner.map(|_| REASON));
+    match (to, blocked_reason) {
         (Status::Blocked, Some(reason)) => {
             text = set_scalar(&text, "blocked-reason", Some(&yaml_scalar(reason)))?;
+            if let Some(question) = carry.owner {
+                text = set_scalar(&text, "owner-question", Some(&yaml_scalar(question)))?;
+            }
         }
         // Leaving blocked clears the reason but keeps the key — matching
         // the normative example's empty `blocked-reason:` line (DESIGN §2).
-        (_, _) if task.status == Status::Blocked && task.blocked_reason.is_some() => {
-            text = set_scalar(&text, "blocked-reason", None)?;
+        // The question goes whole: it is state, and the state is over.
+        (_, _) if task.status == Status::Blocked => {
+            if task.blocked_reason.is_some() {
+                text = set_scalar(&text, "blocked-reason", None)?;
+            }
+            if task.owner_question.is_some() {
+                text = remove_scalar(&text, "owner-question")?;
+            }
         }
         _ => {}
     }
@@ -527,15 +519,29 @@ fn rewritten(
 
     let today = crate::clock::stamp();
     let mut entry = format!("{today} {}→{}", task.status.as_str(), to.as_str());
-    if let Some(reason) = reason {
+    let note = match (carry.owner, carry.answer) {
+        (Some(question), _) => Some(block_note(reason, question)),
+        (_, Some(_)) => Some(ANSWERED.to_string()),
+        _ => reason.map(str::to_string),
+    };
+    if let Some(note) = note {
         use std::fmt::Write as _;
-        let _ = write!(entry, " — {reason}");
+        let _ = write!(entry, " — {note}");
     }
     if let Some(claimant) = claim {
         use std::fmt::Write as _;
         let _ = write!(entry, " — claimed by {claimant}");
     }
-    Ok(append_section_entry(&text, "log", &entry))
+    let text = append_section_entry(&text, "log", &entry);
+    // The reply, quoted beside the question it answers, by the session
+    // that heard it.
+    Ok(match (carry.answer, task.owner_question.as_deref()) {
+        (Some(answer), Some(question)) => {
+            let comment = answer_comment(&today, question, answer);
+            append_section_entry(&text, "comments", &comment)
+        }
+        _ => text,
+    })
 }
 
 /// The live tasks that name the task just started, or that it names, with

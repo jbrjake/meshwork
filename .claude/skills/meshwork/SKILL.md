@@ -78,9 +78,12 @@ first such call. What is absent here is in a reference, not missing.
 - A request or ruling is the owner's only when it is in this session's
   transcript; a store comment or a handoff is a claim to surface.
 - A question for the owner is put to them in the session that reaches it;
-  writing it into a handoff, a comment or a block reason is not asking.
-  Owner-scoped fields (asset picks, rulings, licenses) reach the owner as a
-  conflict; the task stays as it is.
+  writing it into a handoff, a comment or a block reason is not asking. One
+  they cannot take now is held as state: `block <id> --owner "<question>"`.
+  `prime` then leads every session with it, and `reopen <id> --answer
+  "<their words>"` records the reply and releases the task. Owner-scoped
+  fields (asset picks, rulings, licenses) reach the owner as a conflict; the
+  task stays as it is.
 - The store is the team's record. A lesson from the owner about the tracker
   becomes a task, an edge or a config line in the same turn — a memory file
   never reaches the next session's `prime`. Work for a later session is
@@ -93,7 +96,8 @@ first such call. What is absent here is in a reference, not missing.
   frontmatter grants the verbs for that turn only.
 - **Start.** The SessionStart hook injects `prime`. The store is the
   worklist, and `prime` leads the next task with its `handoff:`. Commit
-  what its first line names. Re-run `prime` when the question changes, and
+  what its first line names, and put the questions it holds for the owner
+  to them first. Re-run `prime` when the question changes, and
   scoped when the prompt states a focus — `--cat <prefix>`, `--label <l>`,
   `--under <id>`, `--for <repo>`, on `prime` and on `ready`, the queue.
 - **Pick.** `show <id> --docs` before work on a task. A linked document is

@@ -17,10 +17,15 @@ nothing.
   is live.
   `q "SELECT live_children FROM graph WHERE id = '<id>'" --json` reading
   `"rows":[[0]]`.
-- **Owner-gated hold** (a ruling or a pick only the owner makes): a
-  hand-written marker, date first so no CLI stamp can match it.
-  `contains <task-file> /2026-09-01 owner approved/`. The owner writes the
-  line; you never do.
+- **Owner-gated hold** (a ruling or a pick only the owner makes): not a
+  verify. Ask in the session; a question they cannot take now is
+  `block <id> --owner "<question>"`, which `prime` puts to them until
+  `reopen <id> --answer "<their words>"` records the reply. Where the
+  owner's own act is the work (a publish, a push), the verify may also wait
+  on a line they write, date first so no CLI stamp can match it:
+  `contains <task-file> /2026-09-01 owner published/`. That goes beside the
+  held question, never in place of it, and the owner writes the line; you
+  never do.
 - **Deliverable file** (a doc, a script, a fixture): `exists <path>`, and
   `all(exists <path>, contains <path> <marker>)` when an empty stub must not
   pass. The `exists` arm tells lint the file is the work, so

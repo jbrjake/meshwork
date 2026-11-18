@@ -94,6 +94,12 @@ fn scrub_on_close(task: &crate::parse::Task, text: &str) -> Result<String, Strin
     } else {
         text.to_string()
     };
+    // A question held for the owner is state, and a closed task holds none.
+    let text = if task.owner_question.is_some() {
+        remove_scalar(&text, "owner-question")?
+    } else {
+        text
+    };
     if task.handoff.is_some() {
         remove_scalar(&text, "handoff")
     } else {

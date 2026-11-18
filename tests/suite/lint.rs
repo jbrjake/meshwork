@@ -731,4 +731,5 @@ fn verify_path_missing() {
 
 include!("lint_channel.rs");
 include!("lint_covers.rs");
+include!("lint_owner_gate.rs");
 include!("lint_verify_paths.rs");

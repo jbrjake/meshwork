@@ -1,0 +1,180 @@
+// A question only the owner can answer is state, not prose: `block --owner`
+// records it in a field of its own, `prime` leads with it ahead of the inbox
+// and `next →` as something to put to the owner, the queue passes over it,
+// and `reopen --answer` records the reply in the owner's words and releases
+// the task.
+
+const PUT_TO_OWNER: &str = "questions to put to the owner before any other work";
+const RECORDS_THE_REPLY: &str = "reopen <id> --answer \"<their words>\" records the reply:";
+
+#[test]
+fn block_owner_question_leads_prime() {
+    let (_g, repo) = git_repo("work");
+    init_store(&repo);
+    let add = |title: &str, seq: &str| {
+        let args = ["add", title, "--seq", seq, "--verify", "true"];
+        first_line(&on_day(&repo, "2026-08-01", None, &args))
+    };
+    let held = add("Pick the batch surface", "10");
+    let next = add("Up next", "20");
+
+    // Nothing is held: prime has no such block.
+    let out = on_day(&repo, "2026-08-01", Some(S1), &["prime"]);
+    assert!(!out.contains(PUT_TO_OWNER), "no question, no block:\n{out}");
+
+    // The block. The question is a field of its own; the reason says what
+    // kind of block this is, so a blocked task still always has one; the log
+    // line carries the question.
+    let block = ["block", &held, "--owner", "Flag or reserved label?"];
+    let out = on_day(&repo, "2026-08-02", Some(S1), &block);
+    assert_eq!(
+        out,
+        format!(
+            "{held} open\u{2192}blocked \u{2014} a question for the owner\n\
+             prime leads with it until it is answered: reopen {held} --answer \"<their words>\"\n"
+        )
+    );
+    let text = file_text(&repo, &held);
+    assert!(text.contains("status: blocked\n"), "{text}");
+    assert!(text.contains("owner-question: Flag or reserved label?\n"), "{text}");
+    assert!(text.contains("blocked-reason: a question for the owner\n"), "{text}");
+    assert!(
+        text.contains(
+            "open\u{2192}blocked \u{2014} a question for the owner: Flag or reserved label?\n"
+        ),
+        "{text}"
+    );
+
+    // Another session, three days on: the question leads, above `next →`,
+    // worded as what to do with it; `next →` and `ready` pass over the task.
+    let out = on_day(&repo, "2026-08-05", Some(S2), &["prime"]);
+    let top = line_at(&out, &format!("{PUT_TO_OWNER} (1) \u{2014} {RECORDS_THE_REPLY}"));
+    let lines: Vec<&str> = out.lines().collect();
+    assert_eq!(lines[top + 1], format!("- {held} [3d] Flag or reserved label?"), "{out}");
+    assert_eq!(lines[top + 2], format!("next \u{2192} {next} Up next"), "{out}");
+    assert!(
+        out.contains(&format!("- blocked {held} Pick the batch surface \u{2014} a question for the owner")),
+        "the weather names the task:\n{out}"
+    );
+    let ready = on_day(&repo, "2026-08-05", None, &["ready"]);
+    assert_eq!(ready, format!("{next}  Up next\n"), "the queue passes over a held task");
+
+    // The same rows for a program, uncapped.
+    let json: serde_json::Value =
+        serde_json::from_str(&on_day(&repo, "2026-08-05", None, &["prime", "--json"])).unwrap();
+    assert_eq!(
+        json["data"]["owner_questions"],
+        serde_json::json!([{
+            "id": held, "title": "Pick the batch surface",
+            "question": "Flag or reserved label?", "since": "2026-08-02", "age_days": 3,
+        }])
+    );
+
+    // `show` and `blocked` carry the question; `q` can ask for it.
+    let show = on_day(&repo, "2026-08-05", None, &["show", &held]);
+    assert!(show.contains("owner-question: Flag or reserved label?\n"), "{show}");
+    let blocked = on_day(&repo, "2026-08-05", None, &["blocked"]);
+    assert!(blocked.contains("  owner: Flag or reserved label?\n"), "{blocked}");
+    let q = ["q", "SELECT id FROM tasks WHERE owner_question IS NOT NULL"];
+    assert_eq!(on_day(&repo, "2026-08-05", None, &q), format!("id\n{held}\n(1 rows)\n"));
+
+    // A plain reopen would release the task with the question unanswered:
+    // refused, naming the flag, and nothing is written.
+    let refused = meshwork(&repo).args(["reopen", &held]).assert().failure();
+    let err = stderr_of(&refused);
+    assert!(
+        err.contains(&format!(
+            "cannot reopen {held}: it holds a question for the owner \u{2014} put it to them, \
+             then: reopen {held} --answer \"<their words>\""
+        )),
+        "{err}"
+    );
+    assert_eq!(file_text(&repo, &held), text, "a refused reopen writes nothing");
+
+    // The template is not an answer, and neither is nothing.
+    for empty in ["<their words>", "  "] {
+        let refused = meshwork(&repo)
+            .env("MESHWORK_AUTHOR", S2)
+            .args(["reopen", &held, "--answer", empty])
+            .assert()
+            .failure();
+        assert!(stderr_of(&refused).contains("--answer"), "{empty:?}");
+    }
+    assert_eq!(file_text(&repo, &held), text);
+
+    // The answer, in the owner's words: a quoted comment by the session
+    // that heard it, the question gone from the fields, the task open and
+    // back at the head of the queue.
+    let answer = ["reopen", &held, "--answer", "the flag, block --owner"];
+    let out = on_day(&repo, "2026-08-06", Some(S2), &answer);
+    assert_eq!(out, format!("{held} blocked\u{2192}open \u{2014} owner answered\n"));
+    let text = file_text(&repo, &held);
+    assert!(text.contains("status: open\n"), "{text}");
+    assert!(!text.contains("owner-question:"), "{text}");
+    assert!(text.contains("blocked\u{2192}open \u{2014} owner answered\n"), "{text}");
+    assert!(
+        text.ends_with(&format!(
+            "[{S2}] owner, asked \"Flag or reserved label?\": \"the flag, block --owner\"\n"
+        )),
+        "{text}"
+    );
+    let out = on_day(&repo, "2026-08-06", Some(S2), &["prime"]);
+    assert!(!out.contains(PUT_TO_OWNER), "answered, so no block:\n{out}");
+    assert!(out.contains(&format!("next \u{2192} {held} Pick the batch surface")), "{out}");
+
+    // An answer needs a question to answer.
+    let refused = meshwork(&repo)
+        .env("MESHWORK_AUTHOR", S2)
+        .args(["reopen", &next, "--answer", "yes"])
+        .assert()
+        .failure();
+    assert!(stderr_of(&refused).contains("holds no question for the owner"));
+}
+
+/// The question moves on like a reason does: a second `block --owner`
+/// replaces it, a `--reason` beside it is kept as prose, and a task that
+/// leaves `blocked` any other way takes no question with it.
+#[test]
+fn block_owner_question_replaced_and_released() {
+    let (_g, repo) = git_repo("work");
+    init_store(&repo);
+    let id = add_task(&repo, "Pick the batch surface");
+    let run = |args: &[&str]| stdout_of(&meshwork(&repo).args(args).assert().success());
+
+    // Both at once: the reason is the prose, the question the state.
+    let out = run(&["block", &id, "--reason", "two designs stand", "--owner", "Flag or label?"]);
+    assert!(out.starts_with(&format!("{id} open\u{2192}blocked \u{2014} a question for the owner\n")));
+    let text = file_text(&repo, &id);
+    assert!(text.contains("blocked-reason: two designs stand\n"), "{text}");
+    assert!(text.contains("owner-question: Flag or label?\n"), "{text}");
+    assert!(
+        text.contains("\u{2014} two designs stand \u{2014} a question for the owner: Flag or label?\n"),
+        "{text}"
+    );
+
+    // A second `--owner` is the question moving on; the reason stands.
+    let out = run(&["block", &id, "--owner", "Flag, label, or both?"]);
+    assert_eq!(out, format!("{id} blocked \u{2014} question for the owner replaced\n"));
+    let text = file_text(&repo, &id);
+    assert!(text.contains("owner-question: \"Flag, label, or both?\"\n"), "{text}");
+    assert!(text.contains("blocked-reason: two designs stand\n"), "{text}");
+    assert!(
+        text.ends_with(" question for the owner replaced \u{2014} Flag, label, or both?\n"),
+        "{text}"
+    );
+    let out = run(&["block", &id, "--owner", "Flag, label, or both?"]);
+    assert_eq!(out, format!("{id} already holds that question for the owner; nothing changed\n"));
+
+    // `--json` carries the question on both paths.
+    let out = run(&["block", &id, "--owner", "Which?", "--json"]);
+    let json: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(json["data"]["owner_question"], "Which?");
+
+    // Dropped, the task takes no question to the archive.
+    run(&["drop", &id, "--reason", "superseded"]);
+    assert!(!file_text(&repo, &id).contains("owner-question:"));
+
+    // `block` still wants one of the two.
+    let other = add_task(&repo, "Another");
+    meshwork(&repo).args(["block", &other]).assert().failure();
+}

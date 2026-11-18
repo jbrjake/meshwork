@@ -64,6 +64,10 @@ pub struct Task {
     pub created: Option<String>,
     /// Required non-empty iff status is `blocked` (MW-E1; lint enforces).
     pub blocked_reason: Option<String>,
+    /// A question only the owner can answer, held while `blocked` — set by
+    /// `block --owner`, removed by `reopen --answer` and by any other way
+    /// out of `blocked`. State, where a reason is prose.
+    pub owner_question: Option<String>,
     /// Advisory claimant while doing/blocked — self-professed via the MW-K1
     /// chain, set by `start`, released by close/drop/reopen (mw-tb6gdr9).
     /// Never a lock; post-merge double-claims are lint's business.
@@ -209,6 +213,8 @@ struct Frontmatter {
     created: Option<String>,
     #[serde(default, rename = "blocked-reason")]
     blocked_reason: Option<String>,
+    #[serde(default, rename = "owner-question")]
+    owner_question: Option<String>,
     #[serde(default, rename = "claimed-by")]
     claimed_by: Option<String>,
     #[serde(default)]
@@ -239,6 +245,7 @@ pub(crate) const KNOWN_KEYS: &[&str] = &[
     "github",
     "created",
     "blocked-reason",
+    "owner-question",
     "claimed-by",
     "waived",
     "handoff",
@@ -328,6 +335,7 @@ fn parse_document(file_name: &str, id_hint: &str, check_name: bool, text: &str) 
         github: fm.github,
         created: fm.created,
         blocked_reason: fm.blocked_reason,
+        owner_question: fm.owner_question.filter(|q| !q.trim().is_empty()),
         claimed_by: fm.claimed_by,
         waived: fm.waived,
         handoff: fm.handoff,

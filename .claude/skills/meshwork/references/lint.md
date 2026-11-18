@@ -23,6 +23,10 @@ is wrong; these are the ones no `--fix` settles:
   the task if the work changed, then `cover <task> <ref> --repin`.
 - `handoff-cites-closed` — a handoff names a closed task. Refresh the
   handoff, or drop it.
+- `owner-gate-in-prose` — a block reason, a handoff or a verify waits on
+  the owner, and the task holds no question for them. Put it to the owner
+  if they are in the session; otherwise `block <id> --owner "<question>"`,
+  so `prime` does.
 - `verify-path-missing` — a verify reads a file that does not exist, so the
   task cannot close until it does. If the file moved, re-point the verify.
 - `verify-shell` — a verify is legacy shell, behind the per-clone approval
