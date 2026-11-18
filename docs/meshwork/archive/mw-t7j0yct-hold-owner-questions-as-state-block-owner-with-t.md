@@ -8,56 +8,9 @@ verify: "all(run cargo test block_owner_question_leads_prime, run cargo test lin
 docs:
   - docs/CASE-STUDY-sessions-on-0.5.md#63-give-the-owners-words-a-place-in-the-store-flag
   - docs/CASE-STUDY-sessions-on-0.5.md#33-ask-me--owner-questions-have-no-channel
-status: doing
+status: done
 created: 2026-11-13T20:19Z
 parent: mw-1z01ga4
-handoff: |
-  Nothing is written for this one yet: no test, no code.
-  
-  Ask first. The body leaves one thing to the owner and says DESIGN §6
-  states it with the flag: how his answer is recorded in his words, and
-  how it releases the task. Put it to him before the test is written. What
-  exists today: `reopen` is what takes a task out of `blocked`, and
-  `references/verifies.md` has the owner-gated hold — a dated line he
-  writes that a `contains` verify waits for.
-  
-  Where it goes. `block` is `src/cli/transition.rs`; `blocked-reason` is
-  written with `set_scalar` in two places there — `rewritten`, for the
-  transition, and `block` itself, for a `block` on a task already blocked.
-  A new field parses in `src/parse.rs` beside `blocked_reason`, and
-  FORMAT.md names it in the same commit. `prime`'s sections are laid out
-  in `src/cli/prime_render.rs` `assemble`; a block that leads above the
-  inbox is a file of its own, as `src/cli/prime_doing.rs` is
-  (prime_render.rs is 590 lines of 750). `next →` and `ready` read
-  `query::READY_SQL`, which takes `status = 'open'` only, so a task
-  blocked with `--owner` is out of both already — pin that in the test,
-  add no filter. The lint code goes beside `ruling-without-quote` in
-  `src/lint_prose.rs`.
-  
-  What it costs. `prime` has 6,144 bytes; this store measured 5,195 at the
-  last gate. A capped block gives rows back through `cli/pulse.rs` `fit`,
-  which takes the starting `Cuts`: a field and a step, as
-  `doing_elsewhere` has, and
-  `cli::pulse::tests::fit_gives_up_the_least_first` holds the order.
-  
-  Rules this session paid for:
-  - Run `cargo clippy --all-targets -- -D warnings` before the gate. It
-  failed a gate here on `too_many_lines` (100, `prime::run`) and on a
-  struct named like its own field.
-  - The gate's exit is the `gate exit=` line in its log. The background
-  task reported 0 on a red gate.
-  - A file the change takes past 500 lines is a new §5 warning and part
-  of the task: `ready` moved out of `query.rs` to `ready.rs` for that.
-  - SKILL.md's body is at 8,190 of 8,192 and this task owes it the `block
-  --owner` clause. The padding and the duplicated clauses are spent; the
-  owner has been told the next room is prose moved to `references/` and
-  that which prose is his to say.
-  - `fixtures/golden/ready-alpha.json` holds `ready --json` byte for byte.
-  A new key is `MESHWORK_BLESS=1 cargo test ready_golden` and a reviewed
-  diff.
-  - The README replays `prime` and `ready` unscoped: a new line of output
-  is tolerated and reported to the owner, a changed line is not.
-claimed-by: claude (844bd93a-75f0-4945-841e-31a50a677ea3)
 needs: [mw-hdz77pd]
 ---
 
@@ -88,6 +41,17 @@ Done:
 - 2026-11-13T20:19Z created
 - 2026-11-14T01:10Z handoff by claude (397bc047-f9e0-4d83-8722-3f996c553dee)
 - 2026-11-18T14:12Z open→doing — claimed by claude (844bd93a-75f0-4945-841e-31a50a677ea3)
+- 2026-11-18T14:44Z doing→done — verify exit 0 @ 6caee1a+34
 
 ## comments
 - 2026-11-18T14:12Z [claude (844bd93a-75f0-4945-841e-31a50a677ea3)] Owner ruling, in session on 2026-11-18. Asked "how is your answer recorded in your words, and what releases the task back into ready?", with three options put to him (a `reopen --answer` flag; `comment` then plain `reopen`; a dated line he hand-writes), he chose "reopen --answer (Recommended)". As described to him: `reopen <id> --answer "<your words>"` is one more flag; the agent types his reply verbatim from the transcript; it lands as a quoted comment on the task, the question field is cleared, and the task is open again; a plain `reopen` on an owner-held task is refused and names the flag.
+- 2026-11-18T14:44Z [claude (844bd93a-75f0-4945-841e-31a50a677ea3)] Built as ruled. What the body left open and how it was settled, for whoever reads this later:
+  
+  - `--owner` alone still writes a `blocked-reason` ("a question for the owner"). FORMAT.md requires a non-empty reason on a blocked task, and keeping that true meant `blocked`, `why`, the weather and any third-party reader needed no change.
+  - `owner_question` is a `tasks` column, appended last. The body asked only for the field in FORMAT.md; the column is there because a question held as state that `q` cannot reach gets rebuilt from prose.
+  - The prime block has no budget cut. It is capped at five rows and everything below it gives way first.
+  - `reopen --answer` needs an author for the comment and refuses with none; it refuses an empty answer and the `<placeholder>`.
+  - `owner-gate-in-prose` is a phrase list over the block reason and handoff, and a pattern (`owner <verb>ed`, `owner:`) over the verify. It was calibrated on the sibling stores' live tasks on 2026-11-18: at least eighteen verifies there wait on a line the owner writes, and will draw it. It cannot tell a hold the owner placed from one nobody asked about.
+  - New surface took a requirement, MW-M6, as the scoped queue took MW-M5.
+  
+  Not done, and the owner told so: the README shows none of this.
