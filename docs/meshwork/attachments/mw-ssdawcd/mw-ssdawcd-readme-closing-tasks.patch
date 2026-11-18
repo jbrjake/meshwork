@@ -1,0 +1,19 @@
+diff --git a/README.md b/README.md
+index e461205..23123ae 100644
+--- a/README.md
++++ b/README.md
+@@ -274,11 +274,11 @@ The other two warnings are about files that don't exist yet. They clear once the
+ meshwork tries to prevent closing tasks without doing the work:
+ 
+ ```
+-$ meshwork close sa-jt7zg9w
+-meshwork: sa-jt7zg9w stays open: verify failed — contains docs/postmortem.md: missing file — a file that is not there cannot be read
++$ meshwork close sa-nmvpyqr
++meshwork: sa-nmvpyqr stays open: verify failed — contains repro.log: missing file — a file that is not there cannot be read
+ ```
+ 
+-As you can see, there are limits to enforcement. An agent absolutely will just write that heading into a file to hit that requirement. meshwork isn't guaranteeing anything more than that the provided validation passes.
++As you can see, there are limits to enforcement. An agent absolutely will just write that line into a file to hit that requirement. meshwork isn't guaranteeing anything more than that the provided validation passes.
+ 
+ *`close --waive "reason"` exists for the genuinely unverifiable. It's recorded and queryable as `WHERE waived IS NOT NULL` so you can track it.*
+ 

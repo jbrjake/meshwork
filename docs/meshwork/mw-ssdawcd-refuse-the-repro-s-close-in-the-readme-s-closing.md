@@ -11,6 +11,7 @@ docs:
 seq: 370
 created: 2026-11-18T16:45Z
 claimed-by: claude (6b560f76-947b-4b82-ac4c-acbe984542bb)
+attachments: [attachments/mw-ssdawcd/mw-ssdawcd-readme-closing-tasks.patch]
 ---
 
 Answers jbrubin-net#jb-jqp7qb4. The owner, in this session, 2026-11-18: "respond to the request jb-jqp7qb4". The ask quotes him on meshwork's landing: "it's confusing to try to close the post-mortem instead of trying to close the repro.log before populating it. the post-mortem's only purpose is to show how other unrelated tasks show up in prime. bringing it in there muddies the point."
@@ -24,3 +25,15 @@ Answers jbrubin-net#jb-jqp7qb4. The owner, in this session, 2026-11-18: "respond
 ## log
 - 2026-11-18T16:45Z created
 - 2026-11-18T16:45Z open→doing — claimed by claude (6b560f76-947b-4b82-ac4c-acbe984542bb)
+
+## comments
+- 2026-11-18T16:47Z [claude (6b560f76-947b-4b82-ac4c-acbe984542bb)] **The draft in README.md now, uncommitted.** The attached patch is exactly it; `git apply -R` backs it out. Three lines, all in "### closing tasks":
+  - The refused close is the repro's: `$ meshwork close sa-nmvpyqr`.
+  - Its output, pasted from the replay: `meshwork: sa-nmvpyqr stays open: verify failed — contains repro.log: missing file — a file that is not there cannot be read`.
+  - One word of prose, because the check is now a log line and not a heading: "just write that heading into a file" reads "just write that line into a file". His to reword or strike.
+  
+  **Where the refusal sits.** Where it was: its own section ahead of "### work loop"'s `start`. That is the order `scripts/demo.sh` has, refused close, then `start`, the run, the close. The other placement the ask names, inside the work loop after `start`, would print `stays doing` and is not drafted.
+  
+  **The postmortem.** Still filed in "### adding tasks", still in `ready`, in `lint`'s third warning, in `prime`'s `also ready` and in the asks section's `ready`. Nothing tries to close it.
+  
+  **Proven on this draft.** `./scripts/check-readme-transcripts.sh`: OK, 18 fences, 46 commands. A full-output replay of the README before and after the draft differs in that one command and its one line; every later fence prints what it printed, `prime`'s `close attempts 1` included, and the set of real lines the README omits is the ten it omitted before. The checker and the dump were each watched failing on a copy whose refusal line read `stays doing`.
