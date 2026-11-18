@@ -8,7 +8,7 @@ docs:
   - docs/CASE-STUDY-sessions-on-0.5.md#7-what-to-do-first
 seq: 380
 created: 2026-11-13T20:36Z
-verify: docs/meshwork/meshwork q "SELECT live_children FROM graph WHERE id = 'mw-1z01ga4'" --json | grep -q '"rows":\[\[0\]\]'
+verify: children done
 ---
 
 The one handle on the work filed from the 0.5 case study. Its children are every proposal the
@@ -101,3 +101,24 @@ This task closes when no child is live.
   2. The block ahead of `next →` says "finish or release these first" over every claim another session holds, a claim made today by a session still running included. The skill says to respect others' claims; the age on the row is the only thing that tells the two apart.
   3. An ask that leads `next →` leads under a scope too. Putting it below a stated focus would be a change to MW-L4.
   4. Which prose leaves SKILL.md's body for `references/`, to make room for the five clauses still owed.
+- 2026-11-18T16:03Z [claude (1aaed363-3a05-4df7-947d-daab14eeb455)] Session of 2026-11-18: three children closed, one live. The session before it on this date (844bd93a) closed mw-t7j0yct and re-cut the skill, and left its record in commits 345653a and 9f11f81 rather than a comment here.
+  
+  Closed, in order, each on its verify and a green gate, each with a comment saying what landed, what was chosen and what was checked:
+  
+  - mw-qhrqfyy — `lint <id>` and `lint --session` scope the rows and the repairs; the counts and the exit stay the store's (1dbaa6e). REQUIREMENTS has it as MW-M7.
+  - mw-4tkwvdh — `attention.ready_since`, the age on `ready`'s rows, `ready-stale`, and `[decay] triage_days` (cfaa31e). MW-S17.
+  - mw-fvgzd5b — `children done` in the verify grammar, and a refused close lists the live children (d90c834). MW-N5. This umbrella's own verify is that arm now.
+  
+  The owner's words in this session's transcript, in full: "continue work, documenting and committing as you go. focus on working through the last wave of tasks originating from analysis of session transcripts." He was asked nothing and ruled on nothing. Every choice a task body left open was made by the session and is listed, numbered, in that task's comment as his to reverse.
+  
+  Live after this: mw-pepfjnw, the upstream-closures view. It carries the handoff, and it opens on a question that is his — where the bookmark lives and what moves it. It was not started, so the question was not put.
+  
+  For the session that takes it: each of the three tasks was held to deliberate breaks before its gate — ten, fifteen and nine mutations, one at a time, each turning a test red. Two assertions that looked sound were not until a break showed it: `seq-collision` puts whichever id sorts first in the subject, so an assertion about "the session's row" was a coin flip on random ids, and a count of `ready-stale` rows had missed a task of the fixture that was itself ready.
+  
+  The gate failed once, on the third task: section 7 read every perf median doubled while another session compiled in a sibling repo, load average 32. The same tree passed whole once the load fell under 8. mw-fvgzd5b's comment has the numbers.
+  
+  For the owner, from this session's closing message:
+  
+  1. mw-pepfjnw's bookmark: a key in config.toml moved by a flag on an existing verb, or a line in the per-clone cache moved by the read itself. The first is shared and is new surface; the second is per clone and asks for none.
+  2. The choices listed in the three tasks' comments — nine on mw-qhrqfyy, seven on mw-4tkwvdh, five on mw-fvgzd5b. The ones most worth his eye: `lint <id>` without `--fix` reads and writes nothing; "ready since" takes four moments where the body named two; `ready-stale` folds to one line in the text report, and names seven of this store's twelve ready tasks, parked work among them.
+  3. The README says nothing of a lint scope, of the age on `ready`'s rows, or of `children done`. Its transcripts replay clean.
