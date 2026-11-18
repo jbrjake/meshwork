@@ -57,7 +57,11 @@ fn block_owner_question_leads_prime() {
         "the weather names the task:\n{out}"
     );
     let ready = on_day(&repo, "2026-08-05", None, &["ready"]);
-    assert_eq!(ready, format!("{next}  Up next\n"), "the queue passes over a held task");
+    assert_eq!(
+        ready,
+        format!("{next}  Up next  (ready 4d)\n"),
+        "the queue passes over a held task"
+    );
 
     // The same rows for a program, uncapped.
     let json: serde_json::Value =

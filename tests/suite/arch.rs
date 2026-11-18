@@ -30,6 +30,7 @@ const MODEL_MODULES: &[&str] = &[
     "provenance.rs",
     "pulse.rs",
     "reached_for.rs",
+    "ready_since.rs",
     "registry.rs",
     "registry_hygiene.rs",
     "spec.rs",

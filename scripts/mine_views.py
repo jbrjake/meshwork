@@ -441,15 +441,38 @@ JOIN hz_life l ON l.age_d >= b.age_d AND l.observed_d >= b.age_d + 1
 GROUP BY l.repo, b.age_d
 """
 
-# ---- layer 3: attention — who touched a live task since it last moved ----
+# ---- layer 3: attention — who touched a live task since it last moved, and since when it
+# has been ready: the latest of its filing, its own last return to `open`, its last `needs`
+# target going terminal and its last child going terminal ----
+V["at_open"] = """
+SELECT gid, max(at) AS at FROM events WHERE kind = 'transition' AND to_status = 'open' GROUP BY gid
+"""
+
+V["at_rel"] = """
+SELECT gid, max(at) AS at
+FROM (SELECT e.src_gid AS gid, x.at FROM edges e JOIN events x ON x.gid = e.dst_gid
+      WHERE e.kind = 'needs' AND x.to_status IN ('done','dropped')
+      UNION ALL
+      SELECT e.dst_gid AS gid, x.at FROM edges e JOIN events x ON x.gid = e.src_gid
+      WHERE e.kind = 'parent' AND x.to_status IN ('done','dropped')) r
+GROUP BY gid
+"""
+
 V["attention"] = """
 SELECT f.gid, f.repo, f.id, f.status, f.idle_h, f.actors,
        count(DISTINCT e.actor) AS touched_since_move,
-       min(e.at) AS first_touch_since_move
+       min(e.at) AS first_touch_since_move,
+       CASE WHEN f.status = 'open' AND coalesce(no.needs_open, 0) = 0 AND coalesce(ch.live_children, 0) = 0
+            THEN greatest(f.created_at, o.at, r.at) END AS ready_since
 FROM facts f LEFT JOIN events e ON e.gid = f.gid AND e.actor IS NOT NULL
      AND (f.last_transition IS NULL OR e.at > f.last_transition)
+LEFT JOIN g_needs_open no ON no.gid = f.gid
+LEFT JOIN g_children ch ON ch.gid = f.gid
+LEFT JOIN at_open o ON o.gid = f.gid
+LEFT JOIN at_rel r ON r.gid = f.gid
 WHERE f.live
-GROUP BY f.gid, f.repo, f.id, f.status, f.idle_h, f.actors
+GROUP BY f.gid, f.repo, f.id, f.status, f.idle_h, f.actors, f.created_at,
+         no.needs_open, ch.live_children, o.at, r.at
 """
 
 # ---- layer 3: sessions — per self-professed identity ----

@@ -1,7 +1,7 @@
 //! Lint findings the derived projection makes cheap (MW-S9, mw-axhze9m;
 //! MW-R6b, mw-073zekp): each one query over the views the session
-//! registers — `mentions`, `lineage`, `facts`, and `graph` for its
-//! placement helpers — warnings all, report only. Lint has no perf gate,
+//! registers — `mentions`, `lineage`, `facts`, `attention`, and `graph`
+//! for its placement helpers — warnings all, report only. Lint has no perf gate,
 //! so it reads the views themselves rather than keeping Rust twins; the
 //! views are the specification and this file only asks them questions.
 
@@ -24,7 +24,7 @@ const UNRANKED: &str = "999999";
 /// A gid as the store writes ids: its own `repo#` stripped.
 type Bare<'a> = &'a dyn Fn(&str) -> String;
 
-/// The six view-backed findings over the store. A projection that cannot
+/// The seven view-backed findings over the store. A projection that cannot
 /// be read is itself one warning, never silence.
 pub(crate) fn check(store: &RepoStore, out: &mut Vec<Finding>) {
     match query(store) {
@@ -44,7 +44,7 @@ fn query(store: &RepoStore) -> Result<Vec<Finding>, String> {
     let ctx =
         crate::tables::session_for(std::slice::from_ref(store), &[]).map_err(|e| e.to_string())?;
     let clock = crate::views::Clock::resolve(store.config.window_days())?;
-    crate::views::register_blocking(&ctx, &clock, "mentions lineage facts graph")?;
+    crate::views::register_blocking(&ctx, &clock, "mentions lineage facts graph attention")?;
     let prefix = format!("{}#", store.repo);
     let bare = |gid: &str| gid.strip_prefix(&prefix).unwrap_or(gid).to_string();
     let mut out = Vec::new();
@@ -54,6 +54,7 @@ fn query(store: &RepoStore) -> Result<Vec<Finding>, String> {
     out.extend(seq_collisions(&ctx, &bare)?);
     out.extend(close_attempts(&ctx, &bare)?);
     out.extend(needs_behind(&ctx, &bare)?);
+    out.extend(ready_stale(&ctx, &bare, store.config.triage_days())?);
     Ok(out)
 }
 
@@ -216,6 +217,44 @@ fn seq_collisions(ctx: &SessionContext, bare: Bare) -> Result<Vec<Finding>, Stri
             )
         })
         .collect())
+}
+
+/// A task that has sat ready past the triage age while work filed after
+/// it became ready was started or closed. Age alone is no finding — a
+/// task nobody has passed over is only old — and an ask is never one: it
+/// waits on another repo, not on this queue. The count is a floor: work
+/// filed earlier and released later was also taken first, and is not in
+/// it.
+fn ready_stale(ctx: &SessionContext, bare: Bare, triage_days: i64) -> Result<Vec<Finding>, String> {
+    Ok(query_blocking(
+        ctx,
+        &format!(
+            "SELECT a.gid, a.ready_since, \
+             (to_unixtime(c.now) - to_unixtime(a.ready_since)) / 86400, count(*) \
+             FROM attention a JOIN facts f ON f.gid = a.gid CROSS JOIN clock c \
+             JOIN facts s ON s.repo = a.repo AND s.created_at > a.ready_since \
+             AND (s.first_doing IS NOT NULL OR s.done_at IS NOT NULL) \
+             WHERE NOT f.is_ask \
+             AND to_unixtime(c.now) - to_unixtime(a.ready_since) > {triage_days} * 86400 \
+             GROUP BY a.gid, a.ready_since, c.now ORDER BY a.gid"
+        ),
+    )?
+    .iter()
+    .map(|r| {
+        finding(
+            Severity::Warning,
+            "ready-stale",
+            &bare(&r[0]),
+            format!(
+                "ready since {} ({}d, past the {triage_days}d triage age) while {} task(s) filed \
+                 since were started or closed \u{2014} take it, re-rank it or drop it",
+                r[1].get(..10).unwrap_or(&r[1]),
+                r[2],
+                r[3]
+            ),
+        )
+    })
+    .collect())
 }
 
 /// Repeated failed closes on live work.

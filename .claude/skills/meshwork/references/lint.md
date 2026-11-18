@@ -52,6 +52,10 @@ is wrong; these are the ones no `--fix` settles:
 - `needs-behind` — a task is placed after work that needs it. Report it. The
   fix is a rank for one or a park for the other, and only the owner knows
   which.
+- `ready-stale` — a task has been ready past the triage age while work
+  filed after it was taken. Report it. Taking it, a new rank, a block with
+  its reason or a drop settles it, and only the owner knows which. The text
+  report folds these into one line; `lint --explain ready-stale` lists them.
 - `spec-drift` — a pinned clause reads differently now. Re-read it, adjust
   the task if the work changed, then `cover <task> <ref> --repin`.
 - `handoff-cites-closed` — a handoff names a closed task. Refresh the

@@ -36,6 +36,7 @@ TOML; unknown keys are ignored (config is not the strict surface task files are)
 | `[hierarchy] levels` | string list — display names for category depths; zero semantics |
 | `mirror` | bool — GitHub mirror opt-in; absent = off |
 | `[stats] window_days` | integer — the width of the derived projection's `_w` window (see *Views*); absent = 7 |
+| `[decay] triage_days` | integer ≥ 1 — the triage age in days: how long a task may sit ready before a reader's hygiene checks ask about it; absent = 14 |
 
 ## Task file
 
@@ -233,7 +234,7 @@ One row per valid task. Spawn (transitive `discovered-from`, child to origin): `
 
 ### `attention` and `sessions` — who touched what
 
-**`attention`**: one row per live task — `gid`, `repo`, `id`, `status`, `idle_h`, `actors`, `touched_since_move` (distinct actors on events stamped after the task's last transition, or any actor when it has none), `first_touch_since_move`.
+**`attention`**: one row per live task — `gid`, `repo`, `id`, `status`, `idle_h`, `actors`, `touched_since_move` (distinct actors on events stamped after the task's last transition, or any actor when it has none), `first_touch_since_move`, `ready_since` (for a ready task — `graph.ready`: `open`, every `needs` target terminal, no live child — the moment that became true: the latest of its `created`, its own last transition into `open`, the last transition of a `needs` target into `done` or `dropped`, and the last such transition of a child; NULL for a task that is not ready, and where none of those stamps conforms).
 
 **`sessions`**: one row per (actor, repo) — `first_seen`, `last_seen`, `tasks_touched`, `comments`, `claims` (transitions carrying the actor).
 

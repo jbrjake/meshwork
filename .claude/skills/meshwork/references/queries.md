@@ -6,7 +6,8 @@ one table. A field lookup with `q` and a `search` are in SKILL.md.
 
 | Question | Verb |
 |---|---|
-| What can be worked now? | `ready`. `--all` lifts the cap; `--cat <prefix>`, `--label <l>`, `--under <id>` and `--for <repo>` scope it. |
+| What can be worked now? | `ready`. `--all` lifts the cap; `--cat <prefix>`, `--label <l>`, `--under <id>` and `--for <repo>` scope it. A row ends `(ready 12d)` once the task has been ready a day: since its last blocker closed, not since it was filed. |
+| What became ready, and when? | `q "SELECT id, ready_since FROM attention WHERE ready_since IS NOT NULL ORDER BY ready_since"`. |
 | Why is this task not ready? | `why <id>`: its open blockers, its placement, an umbrella's hidden live children. |
 | What is blocked, and on what? | `blocked`. |
 | What sits under this task? | `tree <id>`. |

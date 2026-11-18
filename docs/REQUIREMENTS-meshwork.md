@@ -127,6 +127,7 @@ Keywords MUST / SHOULD / MAY per RFC 2119. IDs are stable; cite as `MW-A1`.
 - **MW-S14 (MUST)** Reads never prune. `q`, `stats`, and `portfolio q`/`portfolio stats` do not touch `sequence.md`; `next` and `ready` keep pruning. Narrows mw-chcqk6g.
 - **MW-S15 (MUST)** Zero network; local checkouts only; `prime`'s scope widens by nothing beyond the union read the inbox already performs.
 - **MW-S16 (MUST)** The closure convention is pinned in FORMAT.md §Views and every view obeys it: `done` means *current* status — a reopened task is not a closure — and a date-only stamp is midnight UTC.
+- **MW-S17 (MUST)** The `attention` view carries `ready_since`: for a ready task, the moment its ready predicate last became true — the latest of its filing, its own last return to `open`, its last `needs:` target going terminal and its last child going terminal — and NULL for any other task. `ready` prints it as an age on a row from one whole day up, read without registering the views (MW-C4). Lint warns `ready-stale` on a ready task, never an ask, that became ready longer ago than `[decay] triage_days` (default 14) while a task filed after that moment was started or closed. Age alone is no finding, and nothing here moves the order (MW-S12) (mw-4tkwvdh; argued in `CASE-STUDY-sessions-on-0.5.md` §6.5, item 22).
 
 ### L. The session ritual — the inbox, the ask lifecycle, the write surface (owner ruling 2026-09-20, mw-vffwacx; argued in `FIELD-STUDY-session-transcripts.md` §2.1–§2.3)
 

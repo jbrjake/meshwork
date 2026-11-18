@@ -8,11 +8,13 @@
 fn ready_golden() {
     // Registry context included since 2.3 (mw-k7r5): the kitchen-sink run
     // exercises cross-repo resolution — beta present, gamma absent.
+    // The clock is pinned: each row carries the days it has been ready.
     let (dir, portfolio) = portfolio_fixture();
     let repo = dir.path().join("alpha");
     let js = stdout_of(
         &meshwork(&repo)
             .env("MESHWORK_PORTFOLIO", &portfolio)
+            .env("MESHWORK_TODAY", "2026-08-10T12:00Z")
             .args(["ready", "--json"])
             .assert()
             .success(),

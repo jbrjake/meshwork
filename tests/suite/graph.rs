@@ -147,3 +147,46 @@ async fn graph_rust_matches_view() {
         "thin rows are not graph rows"
     );
 }
+
+/// `attention.ready_since` and its Rust twin on every fixture store: for
+/// each task the view dates, the same instant; for each ready task it
+/// cannot date, no instant. `ready` prints the twin, so the two may never
+/// part.
+#[tokio::test]
+async fn ready_since_column_rust_matches_view() {
+    let root = fixtures_root();
+    let clock = Clock {
+        now_secs: 1_786_000_000,
+        source: "override",
+        window_days: 7,
+    };
+    let mut dated = 0;
+    for rel in [
+        "alpha",
+        "beta",
+        "conformance",
+        "conformance/linked/left",
+        "conformance/linked/right",
+    ] {
+        let store = load_repo(&root.join(rel)).unwrap();
+        let ctx = session_for(std::slice::from_ref(&store), &[]).unwrap();
+        register(&ctx, &clock, Some("SELECT * FROM attention JOIN graph"))
+            .await
+            .unwrap();
+        let rows = sql_rows(
+            &ctx,
+            "SELECT a.id, to_unixtime(a.ready_since) FROM attention a \
+             JOIN graph g ON g.gid = a.gid WHERE g.ready ORDER BY a.id",
+        )
+        .await;
+        let twin = meshwork::ready_since::of_store(&store);
+        for row in &rows {
+            let rust = twin
+                .get(&row[0])
+                .map_or(String::new(), |m| m.secs.to_string());
+            assert_eq!(rust, row[1], "{rel}: {}", row[0]);
+            dated += usize::from(!row[1].is_empty());
+        }
+    }
+    assert!(dated >= 5, "the fixtures date ready tasks: {dated}");
+}

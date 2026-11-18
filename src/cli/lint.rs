@@ -62,6 +62,16 @@ const EXPLAINED: &[(&str, &str)] = &[
          and never counts. Lexical — it sees the id, never whether an edge was meant.",
     ),
     (
+        "ready-stale",
+        "a ready task — open, every `needs:` target terminal, no live child — that became \
+         ready longer ago than the triage age (`[decay] triage_days` in config.toml, 14 when \
+         unset), while a task filed after that moment was started or closed. Ready since is \
+         the latest of the task's filing, its own last return to `open`, its last needed task \
+         going terminal and its last child going terminal. An ask is never counted, and the \
+         count is a floor: work filed earlier and released later is not in it. It cannot tell \
+         a task parked on purpose from one nobody saw become ready.",
+    ),
+    (
         "shim-stale",
         "the committed shim `docs/meshwork/meshwork` is not the canonical text the plugin \
          ships, or is not executable, and every verb in a pinned project runs through it. \
@@ -83,6 +93,11 @@ const FOLDED: &[(&str, &str, &str)] = &[
         "implicit-edge",
         "edgeless live mention",
         "edgeless live mentions",
+    ),
+    (
+        "ready-stale",
+        "task ready past the triage age while later work was taken",
+        "tasks ready past the triage age while later work was taken",
     ),
 ];
 

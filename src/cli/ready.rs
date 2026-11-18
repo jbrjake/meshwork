@@ -49,14 +49,23 @@ pub(crate) fn run(args: &ReadyArgs, json: bool) -> Result<(), String> {
         LISTING_CAP.min(total)
     };
 
+    let ages = Ages::read(&store);
     if json {
         let scope = super::scope::json(scope.as_ref(), total, ready_n);
-        ready_json(&rows[..cap], total, &scope, &inbox, &asks_out, &today);
+        ready_json(
+            &rows[..cap],
+            total,
+            &scope,
+            &inbox,
+            &asks_out,
+            &today,
+            &ages,
+        );
     } else {
         if let Some(scope) = &scope {
             println!("{}", crate::cli::sanitize(&scope.line(total, ready_n)));
         }
-        print_ready_rows(&rows[..cap]);
+        print_ready_rows(&rows[..cap], &ages);
         if total > cap {
             println!("… and {} more (use --all)", total - cap);
         }
@@ -103,8 +112,33 @@ pub(crate) fn run(args: &ReadyArgs, json: bool) -> Result<(), String> {
     Ok(())
 }
 
-/// One line per ready task: id, title, and what is odd about it.
-fn print_ready_rows(rows: &[Vec<String>]) {
+/// When each task last became ready, and the clock to age it by — read
+/// from the store's own files (`ready_since`): this session never
+/// registers the views that carry the column.
+struct Ages {
+    since: std::collections::BTreeMap<String, crate::ready_since::Moment>,
+    now: Option<i64>,
+}
+
+impl Ages {
+    fn read(store: &crate::store::RepoStore) -> Self {
+        Self {
+            since: crate::ready_since::of_store(store),
+            now: crate::views::stamp_secs(&crate::clock::stamp()),
+        }
+    }
+
+    /// The stamp `id` has been ready since, and the whole days since then.
+    fn of(&self, id: &str) -> Option<(&str, i64)> {
+        let since = self.since.get(id)?;
+        let days = (self.now? - since.secs).max(0) / 86_400;
+        Some((&since.stamp, days))
+    }
+}
+
+/// One line per ready task: id, title, what is odd about it, and from one
+/// day up how long it has been ready.
+fn print_ready_rows(rows: &[Vec<String>], ages: &Ages) {
     for row in rows {
         // An open task carrying a claim is a merge artifact — annotate,
         // never hide: claims are advisory (mw-tb6gdr9).
@@ -120,8 +154,12 @@ fn print_ready_rows(rows: &[Vec<String>]) {
         } else {
             ""
         };
+        let age = match ages.of(&row[0]) {
+            Some((_, days)) if days >= 1 => format!("  (ready {days}d)"),
+            _ => String::new(),
+        };
         println!(
-            "{}  {}{}{gap}",
+            "{}  {}{}{gap}{age}",
             row[0],
             crate::cli::sanitize(&row[1]),
             crate::cli::sanitize(&claim)
@@ -139,13 +177,17 @@ fn ready_json(
     inbox: &[crate::addressed::Ask],
     asks_out: &[crate::addressed::Outbound],
     today: &str,
+    ages: &Ages,
 ) {
     let shown: Vec<_> = rows
         .iter()
         .map(|r| {
+            let age = ages.of(&r[0]);
             serde_json::json!({ "id": r[0], "title": r[1],
                 "claimed_by": (!r[2].is_empty()).then(|| r[2].clone()),
-                "needs_verify": r[3].is_empty() })
+                "needs_verify": r[3].is_empty(),
+                "ready_since": age.map(|(stamp, _)| stamp),
+                "ready_days": age.map(|(_, days)| days) })
         })
         .collect();
     let addressed: Vec<_> = inbox

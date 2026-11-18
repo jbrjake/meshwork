@@ -61,6 +61,9 @@ pub struct Config {
     /// `[stats]` — the derived projection's one parameter (MW-S5).
     #[serde(default)]
     pub stats: Option<StatsConfig>,
+    /// `[decay]` — how long ready work may sit before lint asks about it.
+    #[serde(default)]
+    pub decay: Option<DecayConfig>,
 }
 
 /// `[stats]` table (FORMAT.md §config.toml).
@@ -71,6 +74,14 @@ pub struct StatsConfig {
     pub window_days: Option<i64>,
 }
 
+/// `[decay]` table (FORMAT.md §config.toml).
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct DecayConfig {
+    /// The triage age in days; absent = 14.
+    #[serde(default)]
+    pub triage_days: Option<i64>,
+}
+
 impl Config {
     /// `[stats] window_days`, or the default.
     #[must_use]
@@ -79,6 +90,17 @@ impl Config {
             .as_ref()
             .and_then(|s| s.window_days)
             .unwrap_or(crate::views::DEFAULT_WINDOW_DAYS)
+    }
+
+    /// `[decay] triage_days`, or the default. A value under one day is no
+    /// age at all and reads as the default.
+    #[must_use]
+    pub fn triage_days(&self) -> i64 {
+        self.decay
+            .as_ref()
+            .and_then(|d| d.triage_days)
+            .filter(|days| *days >= 1)
+            .unwrap_or(crate::facts::TRIAGE_DAYS)
     }
 }
 
