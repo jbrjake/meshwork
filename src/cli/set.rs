@@ -24,7 +24,7 @@ const HANDOFF_WRAP: usize = 72;
 #[derive(clap::Args)]
 pub(crate) struct SetArgs {
     /// Task id.
-    id: String,
+    pub(super) id: String,
     /// Per-repo order weight, lower sooner; gaps of 10.
     #[arg(long, value_name = "N")]
     seq: Option<i64>,

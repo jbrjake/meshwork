@@ -91,6 +91,15 @@ struct EdgeArgs {
     needs: Option<String>,
 }
 
+impl DepArgs {
+    /// The task whose `needs:` line the call edits.
+    pub(super) fn dependent(&self) -> &str {
+        match &self.action {
+            DepAction::Add(edge) | DepAction::Rm(edge) => &edge.a,
+        }
+    }
+}
+
 pub(crate) fn run(args: &DepArgs, json: bool) -> Result<(), String> {
     let (edge, adding) = match &args.action {
         DepAction::Add(e) => (e, true),

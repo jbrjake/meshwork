@@ -18,7 +18,7 @@ pub(crate) struct IdArg {
 #[derive(clap::Args)]
 pub(crate) struct StartArgs {
     /// Task id (e.g. az-k7f3).
-    id: String,
+    pub(super) id: String,
     /// Claim identity — self-professed, advisory (falls back to
     /// `$MESHWORK_AUTHOR`, then config `default_author`). No identity
     /// resolving = no claim; the start still happens.
@@ -29,7 +29,7 @@ pub(crate) struct StartArgs {
 #[derive(clap::Args)]
 pub(crate) struct BlockArgs {
     /// Task id (e.g. az-k7f3).
-    id: String,
+    pub(super) id: String,
     /// Blocker + unblock condition — a bare "blocked" helps no one at
     /// session start. Required unless --owner is given.
     #[arg(long, required_unless_present = "owner", value_name = "TEXT")]
@@ -43,7 +43,7 @@ pub(crate) struct BlockArgs {
 #[derive(clap::Args)]
 pub(crate) struct ReopenArgs {
     /// Task id (e.g. az-k7f3).
-    id: String,
+    pub(super) id: String,
     /// The owner's reply to the question the task holds, in their words:
     /// recorded as a quoted comment, and the task is released. `@<file>`
     /// reads the file, `-` reads stdin.
@@ -67,7 +67,7 @@ struct Carry<'a> {
 #[derive(clap::Args)]
 pub(crate) struct DropArgs {
     /// Task id (e.g. az-k7f3).
-    id: String,
+    pub(super) id: String,
     /// Why the work is not happening — recorded on the log entry.
     /// Required when the task is doing or is an ask to another repo;
     /// otherwise optional: some drops are self-evident.

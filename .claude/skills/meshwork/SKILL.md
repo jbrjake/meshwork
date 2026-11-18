@@ -128,8 +128,10 @@ missing.
   sent. `asks` lists every ask, in and out, by its answer's state, and
   names the next answered one. Adopt one at a time: read what the answerer
   wrote, close, adopt, commit.
-- **End.** `lint` before you commit the store; `lint --fix` mends
-  mechanical damage. Then `set <id> --handoff @file` on whatever is up
+- **End.** `lint` before you commit the store; `lint --session` reports
+  only the tasks you wrote to. `lint --fix <id>` mends one task's
+  mechanical damage, bare `lint --fix` the whole store's. Then
+  `set <id> --handoff @file` on whatever is up
   next: an implementation brief in your voice — files, symbols, what is
   proven, what remains. A closed task carries no `handoff:`; its history is
   a comment.
@@ -155,7 +157,7 @@ red-checks it, and "already green" means it is blind to the work.
 | A verify that is not one test: an umbrella, a file, a regex, an owner's sign-off; a close that is refused or wants approval | `references/verifies.md` | `verify <id>`, the shapes, the traps |
 | Before you file an ask, take one on, or wire work to one; an id from another repo; a read across repos | `references/asks.md` | `add --to`, `--answers`, a sibling's shim, `portfolio ready`, `portfolio next`, `portfolio q`, `portfolio stats`, `portfolio search`, `portfolio seq` |
 | Why a task is not ready, what sits under one, what is blocked, how the store flows; a query past one table | `references/queries.md` | `why`, `tree`, `blocked`, `stats`, the views |
-| `lint` leaves a finding `--fix` did not mend; before you edit a task file by hand | `references/lint.md` | the codes that want your hand, `lint --explain <code>` |
+| `lint` leaves a finding `--fix` did not mend; before you edit a task file by hand | `references/lint.md` | the codes that want your hand, `lint --explain <code>`, what a scoped `lint` shows and leaves |
 | A task implements a paragraph of a spec | `references/spec.md` | `cover`, `spec list`, `spec audit`, `portfolio spec audit` |
 | Unsure what belongs on the checklist, or which tool it is | `references/checklist.md` | what goes on it, what never lives only there |
 | The repo has no `docs/meshwork/` | `references/install.md`, then `references/adopt.md` | `init`, `import todo` |

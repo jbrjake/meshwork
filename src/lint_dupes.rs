@@ -118,6 +118,16 @@ pub fn fix_duplicate_ids(store: &RepoStore) -> Result<Repaired, String> {
     Ok(repaired)
 }
 
+/// The ids more than one file carries — what the repair would act on.
+#[must_use]
+pub fn duplicated_ids(store: &RepoStore) -> Vec<String> {
+    groups(store)
+        .into_iter()
+        .filter(|(_, sides)| sides.len() > 1)
+        .map(|(id, _)| id)
+        .collect()
+}
+
 /// Valid tasks grouped by id, each as a side with no attribution yet.
 fn groups(store: &RepoStore) -> BTreeMap<String, Vec<Side>> {
     let mut groups: BTreeMap<String, Vec<Side>> = BTreeMap::new();

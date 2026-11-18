@@ -15,6 +15,8 @@ mod graph;
 mod import;
 mod init;
 mod lint;
+mod lint_fix;
+mod lint_scope;
 mod notes;
 mod owner_question;
 mod portfolio;
@@ -329,6 +331,43 @@ pub(crate) fn reject_controls(field: &str, text: &str, multiline: bool) -> Resul
     }
 }
 
+/// The task whose file a verb just changed, for the session's ledger —
+/// what `lint --session` scopes to. `add`, `close` and `import` note their
+/// own acts where they happen; a verb that only reads names none. No
+/// wildcard arm: a new verb is placed here before it compiles.
+fn written_task(cmd: &Cmd) -> Option<&str> {
+    match cmd {
+        Cmd::Set(args) => Some(&args.id),
+        Cmd::Comment(args) => Some(&args.id),
+        Cmd::Attach(args) => Some(&args.id),
+        Cmd::Start(args) => Some(&args.id),
+        Cmd::Block(args) => Some(&args.id),
+        Cmd::Drop(args) => Some(&args.id),
+        Cmd::Reopen(args) => Some(&args.id),
+        Cmd::Dep(args) => Some(args.dependent()),
+        Cmd::Cover(args) => Some(&args.task),
+        Cmd::Init
+        | Cmd::Add(_)
+        | Cmd::Show(_)
+        | Cmd::Close(_)
+        | Cmd::Verify(_)
+        | Cmd::Spec(_)
+        | Cmd::Ready(_)
+        | Cmd::Blocked(_)
+        | Cmd::Tree(_)
+        | Cmd::Why(_)
+        | Cmd::Q(_)
+        | Cmd::Search(_)
+        | Cmd::Stats(_)
+        | Cmd::Asks
+        | Cmd::Prime(_)
+        | Cmd::Lint(_)
+        | Cmd::Mirror(_)
+        | Cmd::Portfolio(_)
+        | Cmd::Import(_) => None,
+    }
+}
+
 /// Parse argv and run; returns the process exit code.
 #[must_use]
 pub fn run() -> i32 {
@@ -382,6 +421,11 @@ pub fn run() -> i32 {
         Cmd::Portfolio(args) => portfolio::run(args, cli.json),
         Cmd::Import(args) => stubs::import(args, cli.json),
     };
+    if result.is_ok() {
+        if let Some(id) = written_task(&cli.cmd) {
+            session::note_write(id);
+        }
+    }
     match result {
         Ok(()) => 0,
         Err(msg) => {

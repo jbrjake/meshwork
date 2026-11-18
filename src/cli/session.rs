@@ -1,6 +1,6 @@
-//! A session's view of its own work: who it is, what it has filed and
-//! closed, and whether a task it files `from` one it holds is a step of
-//! that one. The acts are kept in a per-clone ledger under the gitignored
+//! A session's view of its own work: who it is, what it has filed, closed
+//! and written to, and whether a task it files `from` one it holds is a
+//! step of that one. The acts are kept in a per-clone ledger under the gitignored
 //! `.cache/`, beside the verify approvals — never in a task file. Who
 //! filed or closed a task is a question only the session asks, and only
 //! while it runs; a task's own lines stay as every reader knows them, and
@@ -32,6 +32,9 @@ pub(super) fn author() -> Result<Option<String>, String> {
 pub(super) enum Act {
     Filed,
     Closed,
+    /// Any other change to the task's file: a field, a transition, a
+    /// comment, an edge, a refused close's attempt line.
+    Wrote,
 }
 
 impl Act {
@@ -39,6 +42,7 @@ impl Act {
         match self {
             Self::Filed => "filed",
             Self::Closed => "closed",
+            Self::Wrote => "wrote",
         }
     }
 }
@@ -76,8 +80,26 @@ pub(super) fn record(root: &Path, author: Option<&str>, act: Act, ids: &[&str]) 
     }
 }
 
-/// The distinct ids `author` has an `act` on, in the order first noted.
-fn noted(root: &Path, author: &str, act: Act) -> Vec<String> {
+/// Note that the session changed `id`'s file. The verbs that write one
+/// call this once the write has landed; with no session author, or
+/// outside a store, nothing is noted.
+pub(super) fn note_write(id: &str) {
+    let (Ok(root), Ok(Some(author))) = (crate::cli::require_store_root(), author()) else {
+        return;
+    };
+    record(&root, Some(&author), Act::Wrote, &[id]);
+}
+
+/// [`note_write`] for a verb that wrote many files in one call.
+pub(super) fn note_writes(root: &Path, ids: &[String]) {
+    let Ok(Some(author)) = author() else { return };
+    let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+    record(root, Some(&author), Act::Wrote, &ids);
+}
+
+/// The distinct ids `author` has an `act` on — any act when `None` — in
+/// the order first noted.
+fn noted(root: &Path, author: &str, act: Option<Act>) -> Vec<String> {
     let mut ids: Vec<String> = Vec::new();
     let text = std::fs::read_to_string(ledger_path(root)).unwrap_or_default();
     for line in text.lines() {
@@ -86,11 +108,18 @@ fn noted(root: &Path, author: &str, act: Act) -> Vec<String> {
         else {
             continue;
         };
-        if who == author && what == act.word() && !ids.iter().any(|seen| seen == id) {
+        let wanted = act.is_none_or(|act| what == act.word());
+        if who == author && wanted && !ids.iter().any(|seen| seen == id) {
             ids.push(id.to_string());
         }
     }
     ids
+}
+
+/// Every task `author` wrote to — filed, closed or changed — in the order
+/// first written: what `lint --session` reports on.
+pub(super) fn written(root: &Path, author: &str) -> Vec<String> {
+    noted(root, author, None)
 }
 
 /// The task's status as its file says now; `None` when it cannot be read.
@@ -105,7 +134,7 @@ fn status_of(tasks_dir: &Path, id: &str) -> Option<Status> {
 /// not a closed task, whoever closed it before.
 fn closed_here(root: &Path, author: &str) -> Vec<String> {
     let tasks_dir = root.join("docs").join("meshwork");
-    noted(root, author, Act::Closed)
+    noted(root, author, Some(Act::Closed))
         .into_iter()
         .filter(|id| status_of(&tasks_dir, id) == Some(Status::Done))
         .collect()
@@ -122,7 +151,7 @@ impl Tally {
     pub(super) fn read(root: &Path, author: Option<&str>) -> Option<Self> {
         let author = author?;
         Some(Self {
-            filed: noted(root, author, Act::Filed).len(),
+            filed: noted(root, author, Some(Act::Filed)).len(),
             closed: closed_here(root, author).len(),
         })
     }
@@ -220,7 +249,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         assert!(
-            noted(root, "a", Act::Filed).is_empty(),
+            noted(root, "a", Some(Act::Filed)).is_empty(),
             "no ledger, no count"
         );
         record(root, Some("a"), Act::Filed, &["x-1", "x-2"]);
@@ -228,9 +257,27 @@ mod tests {
         record(root, Some("a"), Act::Closed, &["x-2"]);
         record(root, Some("b"), Act::Filed, &["x-3"]);
         record(root, None, Act::Filed, &["x-4"]);
-        assert_eq!(noted(root, "a", Act::Filed), ["x-1", "x-2"]);
-        assert_eq!(noted(root, "a", Act::Closed), ["x-2"]);
-        assert_eq!(noted(root, "b", Act::Filed), ["x-3"]);
-        assert!(noted(root, "b", Act::Closed).is_empty());
+        assert_eq!(noted(root, "a", Some(Act::Filed)), ["x-1", "x-2"]);
+        assert_eq!(noted(root, "a", Some(Act::Closed)), ["x-2"]);
+        assert_eq!(noted(root, "b", Some(Act::Filed)), ["x-3"]);
+        assert!(noted(root, "b", Some(Act::Closed)).is_empty());
+    }
+
+    #[test]
+    fn written_is_every_act_and_a_write_is_no_filing() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        record(root, Some("a"), Act::Wrote, &["x-9"]);
+        record(root, Some("a"), Act::Filed, &["x-1"]);
+        record(root, Some("a"), Act::Closed, &["x-1"]);
+        record(root, Some("a"), Act::Wrote, &["x-1", "x-9"]);
+        record(root, Some("b"), Act::Wrote, &["x-3"]);
+        assert_eq!(written(root, "a"), ["x-9", "x-1"]);
+        assert_eq!(written(root, "b"), ["x-3"]);
+        assert_eq!(
+            noted(root, "a", Some(Act::Filed)),
+            ["x-1"],
+            "the tally is unmoved"
+        );
     }
 }

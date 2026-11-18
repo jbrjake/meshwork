@@ -107,6 +107,7 @@ pub(crate) fn todo(path: &Path, json: bool) -> Result<(), String> {
         }));
         ids.push(id);
     }
+    super::session::note_writes(&root, &ids);
     let nested = items.iter().filter(|i| i.parent.is_some()).count();
 
     let carried_into = triage_idx.map(|i| ids[i].clone());

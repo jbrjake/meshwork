@@ -109,6 +109,7 @@ include!("e2e_import.rs");
 include!("e2e_json_envelope.rs");
 include!("e2e_lifecycle.rs");
 include!("e2e_lint.rs");
+include!("e2e_lint_scope.rs");
 include!("e2e_log_table.rs");
 include!("e2e_merge.rs");
 include!("e2e_mint_controls.rs");

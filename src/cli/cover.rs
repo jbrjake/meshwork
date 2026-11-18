@@ -11,7 +11,7 @@ use crate::parse::ParsedTask;
 #[derive(clap::Args)]
 pub(crate) struct CoverArgs {
     /// The task to pin.
-    task: String,
+    pub(super) task: String,
     /// A clause ref: <path>#sp-<slug>, or <repo>#<path>#sp-<slug> for a
     /// doc in a registered sibling repo.
     reference: Option<String>,

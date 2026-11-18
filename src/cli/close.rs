@@ -263,6 +263,7 @@ pub(crate) fn run(args: &CloseArgs, json: bool) -> Result<(), String> {
             let out =
                 append_section_entry(&text, "log", &format!("{today} close attempt — {note}"));
             std::fs::write(&path, out).map_err(|e| e.to_string())?;
+            super::session::note_write(&args.id);
             Err(format!("{} stays {from}: {stays}", args.id))
         }
     }

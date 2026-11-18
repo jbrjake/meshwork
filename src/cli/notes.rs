@@ -10,7 +10,7 @@ use std::path::PathBuf;
 #[derive(clap::Args)]
 pub(crate) struct CommentArgs {
     /// Task id.
-    id: String,
+    pub(super) id: String,
     /// Comment text; newlines become continuation lines. `@<file>` reads
     /// the file, `-` reads stdin.
     #[arg(value_name = "TEXT|@FILE|-")]
@@ -24,7 +24,7 @@ pub(crate) struct CommentArgs {
 #[derive(clap::Args)]
 pub(crate) struct AttachArgs {
     /// Task id.
-    id: String,
+    pub(super) id: String,
     /// File to copy into docs/meshwork/attachments/<id>/.
     path: PathBuf,
     /// Overwrite an existing attachment of the same name.

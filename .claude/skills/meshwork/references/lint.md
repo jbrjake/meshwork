@@ -3,13 +3,46 @@
 Read this when `lint` reports something `lint --fix` did not mend, or before
 you edit a task file by hand.
 
+## One task, or this session's
+
+`lint` reports the whole store, and in an old store that is hundreds of
+standing warnings. A scope cuts the rows to what you asked about:
+
+- `lint <id>` — one task.
+- `lint --session` — the tasks this session wrote to: filed, closed, or
+  changed with any verb that writes the task's file.
+
+The rows are the findings on those tasks, and the findings elsewhere that
+name one of them: a `seq-collision` or a `handoff-cites-closed` your write
+caused sits on the other task. Nothing folds. The last line counts the
+whole store, and so does the exit status:
+
+```
+warning[seq-collision] az-k7f3: seq 10 is shared with az-m2q8 — two live tasks cannot both come first; renumber one
+1 finding(s) for the 2 task(s) this session touched — 0 error(s), 212 warning(s) in all
+```
+
+A scope with no rows is not a clean store. When the call fails on an error
+the scope left out, it says so; bare `lint` lists it.
+
 ## What `--fix` mends
 
 Mechanical damage: duplicate frontmatter keys left by a union merge, an id
 minted twice in parallel clones, text stranded in the tail sections, a
 missing `.gitattributes` line, a stale or missing shim (`shim-stale`,
-`shim-missing`), a loose archive past the bundling threshold. Run
-`lint --fix`, read what it logged, commit.
+`shim-missing`), a loose archive past the bundling threshold.
+
+`--fix` follows the scope. `lint --fix <id>` writes that task's file and no
+other, and names what it passed over:
+
+```
+fixed 1 file(s)
+left unrepaired elsewhere — `lint --fix` mends them: az-p4d1, the archive (112 loose files)
+```
+
+Bare `lint --fix` mends all of it: every damaged task, the attributes file,
+the shim, duplicate ids, the archive. Run it when the whole store's repair
+is the change you mean to commit. Either way, read what it logged, commit.
 
 ## Codes that want your hand
 
