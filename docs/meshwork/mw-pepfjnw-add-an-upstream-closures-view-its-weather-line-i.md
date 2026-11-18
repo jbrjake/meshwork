@@ -7,7 +7,7 @@ verify: run cargo test upstream_closures_view_and_bookmark
 docs:
   - docs/CASE-STUDY-sessions-on-0.5.md#65-things-sql-showed-are-missing-verb--view
   - docs/CASE-STUDY-sessions-on-0.5.md#5-sql-in-the-wild
-status: blocked
+status: open
 created: 2026-11-13T20:19Z
 parent: mw-1z01ga4
 handoff: |
@@ -75,8 +75,7 @@ handoff: |
   repo. The same tree passed when the 1-minute load was under 8. Check
   `uptime` and `pgrep -fl rustc` before reading a perf failure as the
   code's.
-blocked-reason: a question for the owner
-owner-question: "Where does the upstream-closures bookmark live, and what moves it? (a) a key in config.toml, shared through git, moved by a new flag on an existing verb: new surface on the frozen CLI. (b) a line in the per-clone .cache/, moved by the read itself: no new surface, per clone, lost with the cache."
+blocked-reason:
 ---
 One repo that consumes its siblings' output wrote the same query in 35 of the 46 SQL-rich sessions
 read: which tasks did the repos I depend on close since I last looked, that nothing of mine links
@@ -105,3 +104,8 @@ Done:
 - 2026-11-18T16:03Z handoff by claude (1aaed363-3a05-4df7-947d-daab14eeb455)
 - 2026-11-18T16:04Z open→blocked — a question for the owner: Where does the upstream-closures bookmark live, and what moves it? (a) a key in config.toml, shared through git, moved by a new flag on an existing verb: new surface on the frozen CLI. (b) a line in the per-clone .cache/, moved by the read itself: no new surface, per clone, lost with the cache.
 - 2026-11-18T16:04Z handoff by claude (1aaed363-3a05-4df7-947d-daab14eeb455)
+- 2026-11-18T16:44Z blocked→open — owner answered
+
+## comments
+- 2026-11-18T16:44Z [claude (6b560f76-947b-4b82-ac4c-acbe984542bb)] owner, asked "Where does the upstream-closures bookmark live, and what moves it? (a) a key in config.toml, shared through git, moved by a new flag on an existing verb: new surface on the frozen CLI. (b) a line in the per-clone .cache/, moved by the read itself: no new surface, per clone, lost with the cache.": "(b) .cache/ line, moved by the read"
+- 2026-11-18T16:45Z [claude (6b560f76-947b-4b82-ac4c-acbe984542bb)] The owner, in this session, 2026-11-18, picked from the two shapes put to him in a dialog: "(b) .cache/ line, moved by the read". As shown to him: a line in the per-clone, gitignored docs/meshwork/.cache/, beside session-ledger, moved by the read itself; no new CLI surface; per clone, lost with the cache; looking at the list is what advances the window. Nothing is built yet.
