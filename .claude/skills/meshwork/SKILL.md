@@ -66,10 +66,11 @@ Tasks are markdown files under `docs/meshwork/`, one per task, in git.
 `meshwork` is the repo's committed shim, `docs/meshwork/meshwork`, over a
 pinned binary: no config, no network.
 
-**This page is not the whole skill.** It is the rules, the loop every
-session runs, and a map. Each row of the map names verbs this page does not
-teach and the file under `references/` that does: read the file before the
-first such call. What is absent here is in a reference, not missing.
+**This page is not the whole skill.** It is the rules, the loop, and a map.
+The loop is what most sessions run and needs no other file. Each row of
+the map is something fewer sessions do: when its first column is what you
+are about to do, read its file first. What is absent here is there, not
+missing.
 
 ## Rules
 
@@ -113,13 +114,25 @@ first such call. What is absent here is in a reference, not missing.
 - **Close.** `close <id>` is the one way: it runs `verify:` and closes on
   exit 0. `--waive "reason"` is the loud escape hatch. Closed tasks archive
   and stay queryable.
-- **File.** `search <term>` for prior art, then `add "Fix the door check"
-  --verify '<predicate>' --docs <path>#<anchor> --body @file` prints the
-  id. A title is an imperative work order; every task carries `verify:`
-  and `docs:`.
-- **End.** `set <id> --handoff @file` on whatever is up next: an
-  implementation brief in your voice — files, symbols, what is proven, what
-  remains. A closed task carries no `handoff:`; its history is a comment.
+- **File.** `search <term>` for prior art: literal, case-insensitive, every
+  field, archives included. Then `add "Fix the door check" --verify
+  '<predicate>' --docs <path>#<anchor> --body @file --cat a/b --seq N`
+  prints the id. A title is an imperative work order; every task carries
+  `verify:` and `docs:`; `--seq` ranks it — integers, gaps of 10, lower
+  sooner, no priority field. `set <id> --verify`, `--seq` change one later.
+- **Ask the store.** `q "SELECT …"` reads a field or a filter `show` and
+  `search` do not give. `q --help` lists tables, columns and views; `--json`
+  puts rows under `data.rows`. A script that gates on blockers asks `why`
+  or `q`; it never lists ids.
+- **Asks.** An ask is a task in YOUR store carrying `to: <repo>`; nothing is
+  sent. `asks` lists every ask, in and out, by its answer's state, and
+  names the next answered one. Adopt one at a time: read what the answerer
+  wrote, close, adopt, commit.
+- **End.** `lint` before you commit the store; `lint --fix` mends
+  mechanical damage. Then `set <id> --handoff @file` on whatever is up
+  next: an implementation brief in your voice — files, symbols, what is
+  proven, what remains. A closed task carries no `handoff:`; its history is
+  a comment.
 
 ## Verifies
 
@@ -138,13 +151,13 @@ red-checks it, and "already green" means it is blind to the work.
 
 | When | Read first | It teaches |
 |---|---|---|
-| Filing several tasks, wiring or ranking them, changing a field | `references/authoring.md` | `add --batch`, `--dry-run`, `--cat`, `--label`, `--seq`, `--needs`, `--parent`, `--from`, `--relates`; `set`, `--title`; `dep add`, `dep rm`; `attach` |
+| Before you file several tasks at once, put an edge between two, or set a field other than verify and seq | `references/authoring.md` | `add --batch`, `--dry-run`, `--label`, `--needs`, `--parent`, `--from`, `--relates`; `set --title` and the rest; `dep add`, `dep rm`; `attach` |
 | A verify that is not one test: an umbrella, a file, a regex, an owner's sign-off; a close that is refused or wants approval | `references/verifies.md` | `verify <id>`, the shapes, the traps |
-| `prime` shows an ask; you need something from another repo; an id is a sibling's | `references/asks.md` | `asks`, `add --to`, `--answers`, `portfolio ready`, `portfolio next`, `portfolio q`, `portfolio stats`, `portfolio search`, `portfolio seq` |
-| A question `ready` and `show` do not answer | `references/queries.md` | `why`, `tree`, `blocked`, `q`, `stats`, what `search` reads |
-| `lint` reports a finding; you edited a task file by hand | `references/lint.md` | `lint --fix`, `lint --explain <code>` |
+| Before you file an ask, take one on, or wire work to one; an id from another repo; a read across repos | `references/asks.md` | `add --to`, `--answers`, a sibling's shim, `portfolio ready`, `portfolio next`, `portfolio q`, `portfolio stats`, `portfolio search`, `portfolio seq` |
+| Why a task is not ready, what sits under one, what is blocked, how the store flows; a query past one table | `references/queries.md` | `why`, `tree`, `blocked`, `stats`, the views |
+| `lint` leaves a finding `--fix` did not mend; before you edit a task file by hand | `references/lint.md` | the codes that want your hand, `lint --explain <code>` |
 | A task implements a paragraph of a spec | `references/spec.md` | `cover`, `spec list`, `spec audit`, `portfolio spec audit` |
-| You `start` a task and the session has a checklist tool | `references/checklist.md` | what goes on the checklist, and when |
+| Unsure what belongs on the checklist, or which tool it is | `references/checklist.md` | what goes on it, what never lives only there |
 | The repo has no `docs/meshwork/` | `references/install.md`, then `references/adopt.md` | `init`, `import todo` |
 | The repo vendors the skill, keeps a root `./meshwork`, or primes from its own hook | `references/migrate.md` | the move to the plugin |
 

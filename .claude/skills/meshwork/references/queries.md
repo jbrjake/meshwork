@@ -1,8 +1,8 @@
 # Asking the store a question
 
-Read this when `ready` and `show` do not answer it: why a task is held, what
-sits under an umbrella, whether something was filed before, anything across
-fields or tasks.
+Read this when the question is why a task is not ready, what sits under one,
+what is blocked or how the store is flowing, or when a query has to go past
+one table. A field lookup with `q` and a `search` are in SKILL.md.
 
 | Question | Verb |
 |---|---|

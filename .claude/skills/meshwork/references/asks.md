@@ -1,7 +1,8 @@
 # Asks, and other repos' stores
 
-Read this when `prime` or `ready` shows an ask, when you need something from
-another repo, or when an id belongs to a sibling's store.
+Read this before you file an ask, take one on, or wire work to one; when an
+id belongs to another repo's store; before a read across repos. Listing asks
+and adopting an answered one are in SKILL.md.
 
 ## What an ask is
 

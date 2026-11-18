@@ -1,7 +1,7 @@
 # The harness checklist
 
-Read this when you `start` a task in a session that has a task-tracking
-tool.
+Read this when you are unsure what belongs on the harness checklist, or
+which tool it is. Putting the task you `start` on it is in SKILL.md.
 
 The checklist is what the owner watches while you work: what is in hand, what
 comes next, what just landed. meshwork is the record. The checklist is the

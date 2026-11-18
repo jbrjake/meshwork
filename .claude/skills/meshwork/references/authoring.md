@@ -1,7 +1,8 @@
 # Filing tasks, wiring them, changing their fields
 
-Read this before you file more than one task, put an edge between two
-tasks, rank one, or change a field of one that exists.
+Read this before you file several tasks at once, put an edge between two,
+or set a field other than `verify:` and `seq:`. One task with its verify,
+docs, body, category and rank is in SKILL.md.
 
 ## One task
 

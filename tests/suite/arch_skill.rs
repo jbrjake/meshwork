@@ -9,6 +9,69 @@ fn skill_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(".claude/skills/meshwork")
 }
 
+/// What most sessions run, measured: the percentage of sessions that used
+/// each verb at least once (`scripts/survey/verbs.py` over 619 sessions on
+/// the 0.5 line, 2026-11-18). The next verb down, `tree`, is at 33.
+/// This is data. Re-measure and edit it; the root follows.
+const MOST_SESSIONS: &[(&str, u32)] = &[
+    ("show", 98),
+    ("start", 88),
+    ("close", 87),
+    ("comment", 86),
+    ("set", 84),
+    ("add", 83),
+    ("lint", 77),
+    ("q", 76),
+    ("search", 66),
+    ("asks", 60),
+];
+/// The flags more than half of those sessions used: `add`'s five between
+/// 51 and 55, and `set --handoff` at 74.
+const MOST_FLAGS: &[&str] = &[
+    "--docs",
+    "--verify",
+    "--cat",
+    "--body",
+    "--seq",
+    "--handoff",
+];
+
+/// A reference most sessions have to open is the root with a file read in
+/// front of it. Every verb and flag most sessions use is taught in the
+/// root's own prose: named outside the map, whose rows only point.
+#[test]
+fn skill_root_teaches_what_most_sessions_run() {
+    let skill = std::fs::read_to_string(skill_dir().join("SKILL.md")).unwrap();
+    let prose: String = skill
+        .lines()
+        .filter(|l| !l.starts_with('|'))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let taught = |needle: &str| {
+        prose.match_indices(needle).any(|(i, _)| {
+            let after = prose[i + needle.len()..].chars().next();
+            !after.is_some_and(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+        })
+    };
+    let mut missing: Vec<String> = MOST_SESSIONS
+        .iter()
+        .filter(|(verb, _)| !taught(&format!("`{verb}")))
+        .map(|(verb, share)| format!("`{verb}` — {share}% of sessions run it"))
+        .collect();
+    missing.extend(
+        MOST_FLAGS
+            .iter()
+            .filter(|flag| !taught(flag))
+            .map(|flag| format!("`{flag}` — more than half of sessions use it")),
+    );
+    assert!(
+        missing.is_empty(),
+        "SKILL.md names these only on a map row, or not at all — most sessions use them, so \
+         the root teaches them:\n{}",
+        missing.join("\n")
+    );
+}
+
 /// Every `references/<name>.md` a text names.
 fn reference_links(text: &str) -> Vec<String> {
     text.split("references/")

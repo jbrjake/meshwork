@@ -22,6 +22,7 @@ a path inside the repository. Nicknames a directory listing cannot know go in
     python3 -I scripts/survey/telemetry.py report             # before/on tables, the wrap-up prompt
     python3 -I scripts/survey/cohort.py                       # focus clauses, after the wrap-up, where lessons go
     python3 -I scripts/survey/names.py                        # refused batch keys, guessed SQL names
+    python3 -I scripts/survey/verbs.py                        # share of sessions using each verb and flag
     python3 -I scripts/survey/drill.py errs|shell|flags|timing
     python3 -I scripts/survey/sql.py summary|top
     python3 -I scripts/survey/read.py <session-id>            # one session, windowed and scrubbed
