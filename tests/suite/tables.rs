@@ -31,7 +31,7 @@ async fn memtable_no_disk() {
 }
 
 /// MW-S1/S5: the derived projection registers over any session — `clock`
-/// plus the thirteen views, every one queryable — with the window taken
+/// plus the fourteen views, every one queryable — with the window taken
 /// from the clock, not from the SQL text.
 #[tokio::test]
 async fn views_registered() {

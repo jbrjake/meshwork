@@ -90,7 +90,7 @@ pub(crate) fn local_session_store() -> Result<(SessionContext, crate::store::Rep
 }
 
 /// The `q` session: the six tables plus, when the query names one, `clock`
-/// and the thirteen views (MW-S1), the window from `[stats] window_days`
+/// and the fourteen views (MW-S1), the window from `[stats] window_days`
 /// (MW-S5). Registration plans every view body, so a query over the six
 /// tables alone never pays for it.
 pub(crate) fn query_session(sql: &str) -> Result<(SessionContext, String), String> {

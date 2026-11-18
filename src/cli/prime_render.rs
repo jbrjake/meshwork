@@ -151,8 +151,10 @@ pub(super) fn weather_lines(
     root: &std::path::Path,
     tasks: &[&Task],
     ready_ids: &BTreeSet<&str>,
+    upstream: Option<String>,
 ) -> Vec<String> {
     let mut out = Vec::new();
+    out.extend(upstream);
     out.extend(spec_moved_line(&crate::spec::moved_under(root, tasks)));
     let today = crate::clock::today();
     for t in tasks.iter().filter(|t| t.status == Status::Doing) {

@@ -1,5 +1,5 @@
 //! The derived projection (FORMAT.md §Views, MW-S1): the one-row `clock`
-//! table and the thirteen public views, registered from `FORMAT-views.sql`
+//! table and the fourteen public views, registered from `FORMAT-views.sql`
 //! verbatim into a session that serves a query — `q`, `portfolio q` — and
 //! never into the gated `ready`/`prime` sessions, which must not pay the
 //! planning cost of fifty view bodies they never read.
@@ -15,9 +15,9 @@ use std::sync::Arc;
 /// The reference SQL, published beside FORMAT.md and registered as is.
 pub const SQL: &str = include_str!("../FORMAT-views.sql");
 
-/// The thirteen contract names (FORMAT.md §Views), `clock` included —
+/// The fourteen contract names (FORMAT.md §Views), `clock` included —
 /// what `q`'s error path and help list after the six tables.
-pub const VIEWS: [&str; 13] = [
+pub const VIEWS: [&str; 14] = [
     "clock",
     "events",
     "spans",
@@ -31,6 +31,7 @@ pub const VIEWS: [&str; 13] = [
     "flow",
     "hazard",
     "pulse",
+    "upstream",
 ];
 
 /// `[stats] window_days` when the store does not say (MW-S5).
@@ -182,16 +183,16 @@ fn names_in(text: &str, names: &[&str]) -> Vec<String> {
         .collect()
 }
 
-/// Does this SQL name one of the thirteen views? Only then is the
+/// Does this SQL name one of the fourteen views? Only then is the
 /// projection registered at all: a query over the six tables alone never
 /// pays for it. Helper views are not contract and are reachable only
-/// through the thirteen.
+/// through the fourteen.
 #[must_use]
 pub fn mentioned(sql: &str) -> bool {
     !names_in(sql, &VIEWS).is_empty()
 }
 
-/// The statements a query needs: the thirteen it names, and transitively
+/// The statements a query needs: the fourteen it names, and transitively
 /// every helper they read — in file order, so each is created after the
 /// ones it references. `None` for the whole projection.
 fn needed(all: &[Statement], sql: Option<&str>) -> Vec<usize> {
@@ -332,7 +333,7 @@ mod tests {
     }
 
     #[test]
-    fn published_sql_is_thirteen_views_plus_helpers() {
+    fn published_sql_is_fourteen_views_plus_helpers() {
         let all = statements();
         let names: Vec<&str> = all.iter().map(|s| s.name.as_str()).collect();
         for v in VIEWS.iter().filter(|v| **v != "clock") {

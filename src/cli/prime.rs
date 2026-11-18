@@ -118,13 +118,16 @@ pub(crate) fn run(args: &PrimeArgs, json: bool) -> Result<(), String> {
     }
 
     let (ranked, rollup_line) = rollup(&tasks);
-    let weather = weather_lines(&root, &tasks, &ready_ids);
     let dones = recent_dones(&tasks);
     let today = crate::clock::today();
 
-    // One union read serves the inbox and the asks line (MW-S6); with no
-    // registry the store answers for itself, as its own query would.
+    // One union read serves the inbox, the asks line (MW-S6) and the
+    // upstream look (MW-S18); with no registry the store answers for
+    // itself, as its own query would, and nothing was looked at.
     let union = crate::addressed::union();
+    let upstream = upstream_look(&root, union.as_deref(), &clock, &store.repo);
+    let upstream_line = super::pulse::upstream_line(upstream.as_ref(), clock.window_days);
+    let weather = weather_lines(&root, &tasks, &ready_ids, upstream_line);
     let inbox = union
         .as_deref()
         .map_or_else(Vec::new, |s| crate::addressed::inbox_of(s, &store.repo));
@@ -167,6 +170,7 @@ pub(crate) fn run(args: &PrimeArgs, json: bool) -> Result<(), String> {
             scope: super::scope::json(scope.as_ref(), queue.len(), ready.len()),
             rollup: &ranked,
             weather: &weather,
+            upstream: upstream.as_ref(),
             pulse: &pulse,
             next: next_task,
             lead_ask,
@@ -238,6 +242,24 @@ fn print_digest(digest: &Digest) {
     print!("{}", crate::cli::sanitize(&out));
 }
 
+/// The upstream look (MW-S18): what the repos this store's live work
+/// waits on closed since the last look, and the bookmark moved to this
+/// one. The read is what moves it. A bookmark that cannot be written
+/// costs the next look its boundary and this digest nothing. With no
+/// union there was nothing to look at: no look, and the bookmark stays.
+fn upstream_look(
+    root: &std::path::Path,
+    union: Option<&[crate::store::RepoStore]>,
+    clock: &crate::views::Clock,
+    repo: &str,
+) -> Option<crate::upstream::Look> {
+    let stores = union?;
+    let bookmark = crate::upstream::read_seen(root);
+    let look = crate::upstream::look(stores, clock, repo, bookmark.as_deref());
+    let _ = crate::upstream::write_seen(root, &crate::clock::stamp());
+    Some(look)
+}
+
 /// The repo's pulse row. With a registry the asks half is the union's
 /// (MW-S6): only the union sees what other stores address here.
 fn pulse_for(
@@ -297,6 +319,8 @@ struct PrimeJson<'a> {
     scope: serde_json::Value,
     rollup: &'a [(&'a str, i64, usize)],
     weather: &'a [String],
+    /// The upstream look; `None` when there was no union to look at.
+    upstream: Option<&'a crate::upstream::Look>,
     pulse: &'a crate::pulse::Pulse,
     next: Option<&'a Task>,
     lead_ask: Option<&'a crate::addressed::Ask>,
@@ -373,6 +397,7 @@ fn emit_prime_json(v: &PrimeJson) {
             "ready_total": v.ready.len(), "ready": ready_rows, "scope": v.scope,
             "rollup": rollup_rows, "rollup_total": v.rollup.len(),
             "weather": v.weather, "pulse": super::pulse::json(v.pulse),
+            "upstream": super::pulse::upstream_json(v.upstream),
             "next": next_row, "next_ask": next_ask, "recently_done": done_rows,
             "doing_in_other_sessions": super::prime_doing::json(v.doing_elsewhere),
             "owner_questions": super::prime_owner::json(v.owner_questions),

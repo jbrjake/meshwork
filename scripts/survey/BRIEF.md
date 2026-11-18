@@ -20,7 +20,7 @@ Read the whole brief before you start. Do exactly your track (A, B or C — your
   `dep add <id> --needs <id>` · `ready` (the queue) · `blocked` · `tree` · `why` (a task's open
   blockers) · `q "<SQL>"` (SQL over tables `tasks, edges, labels, comments, log, repos, covers` and
   derived views `events, spans, facts, graph, asks, mentions, lineage, attention, sessions, flow,
-  hazard, pulse, clock`) · `search` · `stats` · `asks` · `prime` · `lint` · `cover` / `spec` ·
+  hazard, pulse, upstream, clock`) · `search` · `stats` · `asks` · `prime` · `lint` · `cover` / `spec` ·
   `portfolio <q|search|ready|next|stats>` (the same over every registered repo).
 - `prime` is a digest injected at session start: counts, "weather", inbound asks, `next →` (the top
   ready task and its handoff), the ready list, recent closes.

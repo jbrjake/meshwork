@@ -52,7 +52,12 @@ pub fn stamp() -> String {
     if let Some(fixed) = override_stamp() {
         return fixed;
     }
-    let secs = epoch_secs();
+    stamp_of(epoch_secs())
+}
+
+/// Epoch seconds as a minute stamp, `YYYY-MM-DDTHH:MMZ`, seconds dropped.
+#[must_use]
+pub fn stamp_of(secs: i64) -> String {
     let day = secs.div_euclid(86_400);
     let rem = secs.rem_euclid(86_400);
     format!(

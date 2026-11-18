@@ -36,6 +36,7 @@ pub mod store;
 pub mod tables;
 pub mod trust;
 pub mod unwired;
+pub mod upstream;
 pub mod verify_dsl;
 pub mod verify_exec;
 pub mod views;

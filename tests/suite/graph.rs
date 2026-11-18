@@ -190,3 +190,53 @@ async fn ready_since_column_rust_matches_view() {
     }
     assert!(dated >= 5, "the fixtures date ready tasks: {dated}");
 }
+
+/// The `upstream` view and its Rust twin over the linked union, looked at
+/// from each store: the same closures, the same instants, the same
+/// `waited_on`. `prime` prints the twin's count, so the two may never part.
+#[tokio::test]
+async fn upstream_rust_matches_view() {
+    let root = fixtures_root().join("conformance/linked");
+    let stores: Vec<RepoStore> = ["left", "right"]
+        .iter()
+        .map(|name| load_repo(&root.join(name)).unwrap())
+        .collect();
+    let clock = Clock {
+        now_secs: meshwork::views::stamp_secs("2026-08-10T12:00Z").unwrap(),
+        source: "override",
+        window_days: 7,
+    };
+    let ctx = session_for(&stores, &[]).unwrap();
+    register(&ctx, &clock, Some("SELECT * FROM upstream"))
+        .await
+        .unwrap();
+    let view = sql_rows(
+        &ctx,
+        "SELECT repo, gid, up_repo, id, to_unixtime(closed_at), closed, waited_on FROM upstream \
+         ORDER BY repo, gid",
+    )
+    .await;
+    let mut twin: Vec<Vec<String>> = Vec::new();
+    for me in ["left", "right"] {
+        for c in meshwork::upstream::closures(&stores, &clock, me) {
+            twin.push(vec![
+                me.to_string(),
+                c.gid,
+                c.up_repo,
+                c.id,
+                c.closed_at.to_string(),
+                meshwork::clock::stamp_of(c.closed_at),
+                c.waited_on.to_string(),
+            ]);
+        }
+    }
+    twin.sort();
+    assert_eq!(twin, view);
+    let waited = |want: &str| view.iter().filter(|r| r[6] == want).count();
+    assert!(waited("true") >= 1, "the fixture holds a waited-on closure");
+    assert!(waited("false") >= 1, "and one nobody waits on");
+    assert!(
+        meshwork::upstream::closures(&stores[..1], &clock, "left").is_empty(),
+        "one store alone has nothing upstream of it"
+    );
+}

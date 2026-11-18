@@ -144,5 +144,6 @@ include!("e2e_typed_forms.rs");
 include!("e2e_stats.rs");
 include!("e2e_verify_migration.rs");
 include!("e2e_verify_trust.rs");
+include!("e2e_upstream.rs");
 include!("e2e_verify_verb.rs");
 include!("e2e_verify_grammar.rs");

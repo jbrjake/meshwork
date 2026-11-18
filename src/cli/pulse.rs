@@ -149,6 +149,50 @@ fn friction(p: &Pulse, window_days: i64) -> Option<String> {
     })
 }
 
+/// Repos the upstream line names before it counts the rest.
+const UPSTREAM_REPOS: usize = 3;
+
+/// `- upstream since <stamp>: closed N with no edge here · <repo> n · …`
+/// (MW-S18): one look's count, by closing repo, the window named by where
+/// it starts — the bookmark's stamp, or the stats window when no bookmark
+/// could be used. No look, or nothing closed, is no line. It reports a
+/// count and names no list.
+pub(crate) fn upstream_line(
+    look: Option<&crate::upstream::Look>,
+    window_days: i64,
+) -> Option<String> {
+    let look = look.filter(|l| l.closed > 0)?;
+    let window = if look.bookmarked {
+        format!("since {}", crate::clock::stamp_of(look.since))
+    } else {
+        format!("{window_days}d")
+    };
+    let mut s = format!(
+        "- upstream {window}: closed {} with no edge here",
+        look.closed
+    );
+    for (repo, n) in look.repos.iter().take(UPSTREAM_REPOS) {
+        let _ = write!(s, " \u{b7} {repo} {n}");
+    }
+    if look.repos.len() > UPSTREAM_REPOS {
+        let _ = write!(s, " \u{b7} +{}", look.repos.len() - UPSTREAM_REPOS);
+    }
+    Some(clamp_bytes(&s, LINE_CLAMP))
+}
+
+/// The look as JSON; null when there was no union to look at.
+pub(crate) fn upstream_json(look: Option<&crate::upstream::Look>) -> serde_json::Value {
+    look.map_or(serde_json::Value::Null, |l| {
+        serde_json::json!({
+            "since": crate::clock::stamp_of(l.since), "bookmarked": l.bookmarked,
+            "closed": l.closed,
+            "repos": l.repos.iter()
+                .map(|(repo, n)| serde_json::json!({ "repo": repo, "closed": n }))
+                .collect::<Vec<_>>(),
+        })
+    })
+}
+
 /// The block, in order, clamped; a cut line keeps its label and says so.
 pub(crate) fn lines(p: &Pulse, window_days: i64, cuts: &Cuts) -> Vec<String> {
     let cut = |line: Option<String>, label: &str, cut: bool| {

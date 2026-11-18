@@ -12,6 +12,7 @@ one table. A field lookup with `q` and a `search` are in SKILL.md.
 | What is blocked, and on what? | `blocked`. |
 | What sits under this task? | `tree <id>`. |
 | Was this filed before? Where is that phrase? | `search <term>`. |
+| What did the repos this one waits on close, that nothing here links to? | `portfolio q "SELECT up_repo, id, title, closed FROM upstream WHERE repo = '<this repo>' AND waited_on ORDER BY closed"`. Only the union holds rows; a plain `q` has none. |
 | Anything else | `q "SELECT …"`. |
 | How is the store flowing? | `stats`. |
 
@@ -37,6 +38,18 @@ Raw SQL over the tables `tasks`, `edges`, `labels`, `comments`, `log`,
 meshwork q "SELECT id, title FROM tasks WHERE status = 'open' AND category LIKE 'engine/%'"
 meshwork q "SELECT live_children FROM graph WHERE id = 'mw-k7f3'"
 ```
+
+## The `upstream` line in `prime`
+
+`- upstream since <stamp>: closed 3 with no edge here · engine 2 · parser 1`
+is a count: tasks closed since the last `prime` in this clone, in the repos
+this one's live work waits on (a live `needs` into them, a live ask to
+them), that no edge joins to a task here. It is news, not a list to clear.
+Each `prime` moves the window's start, so the line shows a closure once.
+The query above lists them; `AND closed >= '<stamp>'`, the line's stamp
+as printed, narrows it to the line's. One that matters here gets a `needs`
+or `relates` edge, and the edge takes it out of the view. The rest need
+nothing.
 
 ## `stats`
 

@@ -1,0 +1,37 @@
+{
+  "clock": "2026-08-10T12:00Z",
+  "columns": [
+    "repo",
+    "gid",
+    "up_repo",
+    "id",
+    "title",
+    "closed_at",
+    "closed",
+    "waited_on"
+  ],
+  "rows": [
+    [
+      "left",
+      "right#rt-up00001",
+      "right",
+      "rt-up00001",
+      "Closed in the window — no edge to or from left",
+      "2026-08-06T10:00:00",
+      "2026-08-06T10:00Z",
+      "true"
+    ],
+    [
+      "right",
+      "left#lf-spawn02",
+      "left",
+      "lf-spawn02",
+      "Discovered from the origin, then done",
+      "2026-08-05T10:00:00",
+      "2026-08-05T10:00Z",
+      "false"
+    ]
+  ],
+  "view": "upstream",
+  "window_days": 7
+}

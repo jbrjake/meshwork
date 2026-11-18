@@ -1,0 +1,16 @@
+{
+  "clock": "2026-09-01",
+  "columns": [
+    "repo",
+    "gid",
+    "up_repo",
+    "id",
+    "title",
+    "closed_at",
+    "closed",
+    "waited_on"
+  ],
+  "rows": [],
+  "view": "upstream",
+  "window_days": 7
+}

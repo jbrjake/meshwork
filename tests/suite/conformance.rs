@@ -11,8 +11,8 @@ use crate::common::{copy_dir, fixtures_root, git};
 use assert_cmd::Command;
 use std::path::{Path, PathBuf};
 
-/// The thirteen views and the sort keys FORMAT.md §Views pins for the corpus.
-const VIEWS: [(&str, &str); 13] = [
+/// The fourteen views and the sort keys FORMAT.md §Views pins for the corpus.
+const VIEWS: [(&str, &str); 14] = [
     ("clock", "now"),
     ("events", "gid, ord, kind, stamp"),
     ("spans", "gid, entered, state"),
@@ -26,6 +26,7 @@ const VIEWS: [(&str, &str); 13] = [
     ("flow", "repo, day"),
     ("hazard", "repo, age_d"),
     ("pulse", "repo"),
+    ("upstream", "repo, gid"),
 ];
 /// A minute stamp, and a date-only stamp (midnight UTC) — both conforming
 /// forms of `MESHWORK_TODAY`, so the clock is exercised in each.

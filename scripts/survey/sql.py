@@ -16,7 +16,7 @@ import common  # noqa: E402
 
 rows = [r for r in common.sessions() if r["era"] in common.NEW]
 VIEWS = ["clock", "events", "spans", "facts", "graph", "asks", "mentions", "lineage", "attention", "sessions",
-         "flow", "hazard", "pulse"]
+         "flow", "hazard", "pulse", "upstream"]
 TABLES = ["tasks", "edges", "labels", "comments", "log", "repos", "covers"]
 FROM = re.compile(r"\b(?:from|join)\s+([a-z_]+)", re.I)
 mode = sys.argv[1]
