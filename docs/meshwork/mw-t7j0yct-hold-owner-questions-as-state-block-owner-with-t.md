@@ -8,7 +8,7 @@ verify: "all(run cargo test block_owner_question_leads_prime, run cargo test lin
 docs:
   - docs/CASE-STUDY-sessions-on-0.5.md#63-give-the-owners-words-a-place-in-the-store-flag
   - docs/CASE-STUDY-sessions-on-0.5.md#33-ask-me--owner-questions-have-no-channel
-status: open
+status: doing
 created: 2026-11-13T20:19Z
 parent: mw-1z01ga4
 handoff: |
@@ -57,6 +57,8 @@ handoff: |
   diff.
   - The README replays `prime` and `ready` unscoped: a new line of output
   is tolerated and reported to the owner, a changed line is not.
+claimed-by: claude (844bd93a-75f0-4945-841e-31a50a677ea3)
+needs: [mw-hdz77pd]
 ---
 
 Eighteen incidents, fourteen at heat 2 or 3, share one mechanism: the agent reaches a decision it
@@ -85,3 +87,7 @@ Done:
 ## log
 - 2026-11-13T20:19Z created
 - 2026-11-14T01:10Z handoff by claude (397bc047-f9e0-4d83-8722-3f996c553dee)
+- 2026-11-18T14:12Z open→doing — claimed by claude (844bd93a-75f0-4945-841e-31a50a677ea3)
+
+## comments
+- 2026-11-18T14:12Z [claude (844bd93a-75f0-4945-841e-31a50a677ea3)] Owner ruling, in session on 2026-11-18. Asked "how is your answer recorded in your words, and what releases the task back into ready?", with three options put to him (a `reopen --answer` flag; `comment` then plain `reopen`; a dated line he hand-writes), he chose "reopen --answer (Recommended)". As described to him: `reopen <id> --answer "<your words>"` is one more flag; the agent types his reply verbatim from the transcript; it lands as a quoted comment on the task, the question field is cleared, and the task is open again; a plain `reopen` on an owner-held task is refused and names the flag.
