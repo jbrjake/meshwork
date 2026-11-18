@@ -156,6 +156,7 @@ Keywords MUST / SHOULD / MAY per RFC 2119. IDs are stable; cite as `MW-A1`.
 - **MW-N2 (MUST)** A `run` argument leading with a dash still refuses, and the refusal names the dash-free spelling where one exists.
 - **MW-N3 (MUST)** `lacks <path> <literal|/regex/>` evaluates natively — no process — under the same confinement as `contains`. A path that does not exist **refuses**; absence of the file is never absence of the pattern.
 - **MW-N4 (MUST)** `exists` accepts one `*` inside a single path segment, resolved through `src/paths.rs` like every other DSL path. Recursive `contains <dir>/` is rejected (§3).
+- **MW-N5 (MUST)** `children done` is a predicate: it holds when no task naming this one as `parent:` is live, evaluates natively — no process, no approval — and refuses a task that no task names as parent, so it cannot hold before the work exists. A `close` or `verify` it refuses lists the live children: id, status, title. No SQL enters the grammar (mw-fvgzd5b; argued in `CASE-STUDY-sessions-on-0.5.md` §6.5, item 23).
 
 ### T. Spec traceability (owner ruling 2026-09-20, mw-xvv7ck1; argued in `PROPOSAL-spec-traceability.md`)
 

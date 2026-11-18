@@ -58,15 +58,78 @@ pub const OUTPUT_CAP: usize = 262_144;
 /// functional.
 const KEPT_ENV: &[&str] = &["PATH", "HOME", "CARGO_HOME", "TMPDIR"];
 
-/// Evaluate predicates as a conjunction, fail-fast.
+/// The tasks naming one as their parent — what `children done` reads.
+pub struct Children {
+    /// Every task of the store naming it, whatever its status.
+    pub total: usize,
+    /// The live ones: id, status, title.
+    pub live: Vec<(String, String, String)>,
+}
+
+/// The children of `id` in the store under `root`.
+///
+/// # Errors
+/// The store cannot be loaded.
+pub fn children(root: &Path, id: &str) -> Result<Children, String> {
+    use crate::parse::{ParsedTask, Status};
+    let store = crate::store::load_repo(root).map_err(|e| e.to_string())?;
+    let me = store.gid(id);
+    let mut found = Children {
+        total: 0,
+        live: Vec::new(),
+    };
+    for entry in &store.entries {
+        let ParsedTask::Valid(task) = &entry.parsed else {
+            continue;
+        };
+        let names_me = task
+            .parent
+            .as_deref()
+            .is_some_and(|parent| crate::tables::qualify_ref(&store, parent) == me);
+        if !names_me {
+            continue;
+        }
+        found.total += 1;
+        if matches!(task.status, Status::Open | Status::Doing | Status::Blocked) {
+            found.live.push((
+                task.id.clone(),
+                task.status.as_str().to_string(),
+                task.title.clone(),
+            ));
+        }
+    }
+    Ok(found)
+}
+
+/// Evaluate predicates as a conjunction, fail-fast. `id` is the task the
+/// verify belongs to — what `children done` asks the store about.
 ///
 /// # Errors
 /// The first failing predicate, with why — a missing/present path, a
-/// non-matching or unreadable `contains`, or a `run` that exited
-/// nonzero, timed out, or failed to spawn.
-pub fn execute(root: &Path, preds: &[Predicate]) -> Result<(), String> {
+/// non-matching or unreadable `contains`, a `run` that exited nonzero,
+/// timed out, or failed to spawn, or a `children done` with a live child
+/// or no child at all.
+pub fn execute(root: &Path, id: &str, preds: &[Predicate]) -> Result<(), String> {
     for p in preds {
         match p {
+            // The arm cannot be green before the work exists: a task
+            // nothing names is refused, as `lacks` refuses a missing file.
+            Predicate::ChildrenDone => {
+                let kids = children(root, id).map_err(|e| format!("children done: {e}"))?;
+                if kids.total == 0 {
+                    return Err(format!(
+                        "children done: {id} has no children \u{2014} no task names it as \
+                         parent, and the arm refuses a task that never had one"
+                    ));
+                }
+                if !kids.live.is_empty() {
+                    return Err(format!(
+                        "children done: {} of {} children live",
+                        kids.live.len(),
+                        kids.total
+                    ));
+                }
+            }
             Predicate::Exists { path } if path.contains('*') => {
                 if !glob_exists(root, path)? {
                     return Err(format!("exists {path}: nothing matches"));

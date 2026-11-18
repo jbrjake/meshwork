@@ -144,6 +144,7 @@ exists <path>  absent <path>  (exists: one * in the last segment)
 contains <path> <literal|/regex/>  lacks <path> <literal|/regex/>
 run cargo test|build|fmt <args…>  argv-spawned, no leading dashes;
   package=<crate> target=<name> = -p/--test
+children done  an umbrella: no child of this task is live
 all(<pred>, <pred>, …)
 ```
 Paths are repo-relative. A verify FAILS while the work is undone: `start`

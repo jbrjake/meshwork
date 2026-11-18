@@ -13,10 +13,12 @@ nothing.
 
 ## Shapes
 
-- **Umbrella** (a parent whose children are the work): closes when no child
-  is live.
-  `q "SELECT live_children FROM graph WHERE id = '<id>'" --json` reading
-  `"rows":[[0]]`.
+- **Umbrella** (a parent whose children are the work): `children done`. It
+  holds when no task naming this one as `parent:` is live, and asks for no
+  approval. A task with no children yet is refused, never passed, and a
+  refused close lists the children still live: id, status, title. It sits
+  inside `all(…)` beside a file check when the umbrella has a deliverable
+  of its own.
 - **Owner-gated hold** (a ruling or a pick only the owner makes): not a
   verify. Ask in the session; a question they cannot take now is
   `block <id> --owner "<question>"`, which `prime` puts to them until

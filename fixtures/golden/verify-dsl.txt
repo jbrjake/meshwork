@@ -98,3 +98,15 @@ absent docs/*.md
   = MALFORMED bad path token: docs/*.md
 contains docs/ marker
   = MALFORMED contains reads one file, never a directory: docs/
+children done
+  = DSL children done
+all(children done, exists docs/NOTES.md)
+  = DSL children done && exists docs/NOTES.md
+children
+  = MALFORMED children takes one word: `children done`
+children finished
+  = MALFORMED children takes one word: `children done`
+children done soon
+  = MALFORMED children takes one word: `children done`
+children-done
+  = SHELL

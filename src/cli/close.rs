@@ -351,7 +351,11 @@ pub(crate) fn routed_verdict(
             {
                 gate_run(root, task_path, id, verify, approve)?;
             }
-            Ok(crate::verify_exec::execute(root, &preds).map_err(|why| {
+            let verdict = crate::verify_exec::execute(root, id, &preds);
+            if verdict.is_err() {
+                list_live_children(root, id, &preds);
+            }
+            Ok(verdict.map_err(|why| {
                 (
                     "verify failed (dsl)".to_string(),
                     format!("verify failed — {why}"),
@@ -362,6 +366,37 @@ pub(crate) fn routed_verdict(
             require_trusted(root, id, verify, approve)?;
             run_shell(root, verify, json)
         }
+    }
+}
+
+/// Under a refused verify that carries `children done`: the children
+/// still live — id, status, title — so the refusal answers the question
+/// it raises and nobody re-runs a query to see which child held it.
+fn list_live_children(root: &std::path::Path, id: &str, preds: &[crate::verify_dsl::Predicate]) {
+    use crate::verify_dsl::Predicate;
+    if !preds.iter().any(|p| matches!(p, Predicate::ChildrenDone)) {
+        return;
+    }
+    let Ok(kids) = crate::verify_exec::children(root, id) else {
+        return;
+    };
+    if kids.live.is_empty() {
+        return;
+    }
+    let cap = super::query::LISTING_CAP;
+    eprintln!(
+        "live children of {id} ({} of {}):",
+        kids.live.len(),
+        kids.total
+    );
+    for (child, status, title) in kids.live.iter().take(cap) {
+        eprintln!("  {child}  {status}  {}", crate::cli::sanitize(title));
+    }
+    if kids.live.len() > cap {
+        eprintln!(
+            "  … and {} more (tree {id} lists them)",
+            kids.live.len() - cap
+        );
     }
 }
 

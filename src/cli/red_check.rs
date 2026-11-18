@@ -41,7 +41,7 @@ pub(super) fn red_check(
             if has_run {
                 announce(id);
             }
-            match crate::verify_exec::execute(root, &preds) {
+            match crate::verify_exec::execute(root, id, &preds) {
                 Ok(()) => eprintln!(
                     "warning: red-check: {id}'s verify is already green — it \
                      cannot detect the work; tighten it, or close if the work \

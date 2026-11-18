@@ -14,7 +14,10 @@
 //!           | "contains" path (literal | "/" regex "/")
 //!           | "lacks" path (literal | "/" regex "/")
 //!           | "run" runner-argv
+//!           | "children" "done"
 //! ```
+//! `children done` reads the store, never a path: it holds when no task
+//! naming this one as `parent:` is live, and refuses a task nothing names.
 //! Paths are repo-relative: no leading `/` or `-`, no `..` segment; an
 //! `exists` path may carry one `*` inside its last segment (MW-N4).
 //! Runner argvs are per-runner grammars, not an argv[0] allowlist
@@ -39,6 +42,8 @@ pub const GRAMMAR_HELP: &str = "Verify grammar (the close gate; one predicate, o
   run cargo test|build|fmt <args...>   spawned argv-style, never a shell; args carry
                                no leading dash (letters, digits, _ . : / = -);
                                package=<crate> and target=<name> spell -p and --test
+  children done                an umbrella: no task naming this one as parent is live —
+                               a task nothing names as parent refuses
   all(<pred>, <pred>, ...)     every predicate must hold
 Paths: no leading / or -, no .. segment. run cargo test must observe `ok. N passed`, N >= 1.
 Anything not keyword-led is legacy shell: it runs only behind the per-clone approval gate.";
@@ -46,7 +51,7 @@ Anything not keyword-led is legacy shell: it runs only behind the per-clone appr
 /// One line naming the grammar — for refusals at authoring time.
 pub const GRAMMAR_LINE: &str = "exists|absent <path> · contains|lacks <path> <token|/regex/> · \
                                 run cargo test|build|fmt <args> [package=<crate> target=<name>] \
-                                · all(p, p)";
+                                · children done · all(p, p)";
 
 /// The refusal for a keyword-led verify that does not parse — the same
 /// words at `add`, `set`, `add --batch` and `start`, so a verify close
@@ -103,6 +108,10 @@ pub enum Predicate {
         /// `package=`/`target=` as `-p`/`--test` when it spawns.
         argv: Vec<String>,
     },
+    /// No task naming this one as its parent is live — the umbrella's
+    /// check. The one predicate about the store and not a path; a task
+    /// nothing names refuses rather than passing.
+    ChildrenDone,
 }
 
 /// A `contains` pattern.
@@ -118,7 +127,7 @@ pub enum Pattern {
 /// Everything after the subcommand is a tight-class arg.
 const RUNNERS: &[(&str, &[&str])] = &[("cargo", &["test", "build", "fmt"])];
 
-const KEYWORDS: &[&str] = &["exists", "absent", "contains", "lacks", "run"];
+const KEYWORDS: &[&str] = &["exists", "absent", "contains", "lacks", "run", "children"];
 
 /// Dash-free spellings of the two flags a scoped `cargo test` needs
 /// (MW-N1): token prefix → the flag the executor writes. A typed flag
@@ -173,6 +182,8 @@ fn predicate(p: &str) -> Result<Predicate, String> {
             })
         }
         "run" => run_argv(rest).map(|argv| Predicate::Run { argv }),
+        "children" if rest == "done" => Ok(Predicate::ChildrenDone),
+        "children" => Err("children takes one word: `children done`".into()),
         "" => Err("empty predicate".into()),
         other => Err(format!("unknown predicate: {other}")),
     }
@@ -331,6 +342,7 @@ impl std::fmt::Display for Predicate {
             Predicate::Contains { path, pattern } => write!(f, "contains {path} {pattern}"),
             Predicate::Lacks { path, pattern } => write!(f, "lacks {path} {pattern}"),
             Predicate::Run { argv } => write!(f, "run {}", argv.join(" ")),
+            Predicate::ChildrenDone => write!(f, "children done"),
         }
     }
 }

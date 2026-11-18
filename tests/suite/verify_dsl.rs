@@ -124,8 +124,17 @@ fn grammar_legacy_shell_fallback() {
 // byte-capped output. DSL verifies bypass the MW-E5 trust gate because
 // this module makes them safe by construction.
 
-use meshwork::verify_exec::{execute, run_argv, spawn_capped};
+use meshwork::verify_exec::{run_argv, spawn_capped};
 use std::time::Duration;
+
+/// The executor for predicates that read a path or run a command: no
+/// task is in question, so the one it is told about is no task at all.
+fn execute(
+    root: &std::path::Path,
+    preds: &[meshwork::verify_dsl::Predicate],
+) -> Result<(), String> {
+    meshwork::verify_exec::execute(root, "zz-none", preds)
+}
 
 fn dsl(text: &str) -> Vec<meshwork::verify_dsl::Predicate> {
     match classify(text) {

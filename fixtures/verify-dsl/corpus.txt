@@ -59,3 +59,10 @@ exists docs/*/x.md
 exists docs/**.md
 absent docs/*.md
 contains docs/ marker
+# --- MW-N5: children done, the umbrella's arm ---
+children done
+all(children done, exists docs/NOTES.md)
+children
+children finished
+children done soon
+children-done
