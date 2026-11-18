@@ -1,8 +1,9 @@
 # Pinning tasks to spec clauses
 
-A task that implements a paragraph of a specification pins that paragraph, so
-meshwork can say when the words under it change. Nothing here needs version
-control to detect a move; git only adds who moved it.
+Read this when a task implements a paragraph of a specification. The task
+pins that paragraph, so meshwork can say when the words under it change.
+Nothing here needs version control to detect a move; git only adds who moved
+it.
 
 ## Anchor the clause
 

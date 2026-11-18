@@ -1,8 +1,8 @@
 # Verify shapes beyond `run cargo test`
 
 Read this when the task is an umbrella, an owner-gated hold, a deliverable
-file, or when a `contains` pattern has to span lines. The grammar itself is
-in SKILL.md.
+file, when a `contains` pattern has to span lines, or when a close is
+refused or asks for approval. The grammar itself is in SKILL.md.
 
 ## The one rule
 
@@ -36,6 +36,16 @@ nothing.
 stops at a newline, so a two-phrase `.*` pattern misses a marker that
 wrapped. Prefer a one-line marker; a pattern that must span a wrap leads
 with `(?s)`.
+
+## Approval
+
+- `exists`, `absent`, `contains` and `lacks` only read. They run with no
+  approval, at `start`, `verify` and `close`.
+- `run cargo test` runs approval-free while the task's git history is
+  store-only, so commit task files apart from code. Otherwise `close`
+  refuses and names what to review; `close <id> --approve` shows the text
+  and records this clone's approval.
+- Legacy shell always sits behind that approval.
 
 ## Traps
 

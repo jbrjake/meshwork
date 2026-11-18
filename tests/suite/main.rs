@@ -4,6 +4,7 @@
 //! tempdir. Unit tests live in src/ modules. Everything offline (MW-J6).
 
 mod arch;
+mod arch_skill;
 mod cache;
 mod common;
 mod conformance;

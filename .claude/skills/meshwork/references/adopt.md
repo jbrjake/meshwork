@@ -1,4 +1,7 @@
-# Adopting meshwork in a repo (TODO.md retirement — read only when adopting)
+# Adopting meshwork in a repo (TODO.md retirement)
+
+Read this only when adopting: a repo with a TODO.md or a HANDOFF.md to
+retire.
 
 Prerequisite: the plugin is installed and the pinned binary is fetched
 (`install.md`). Every `meshwork` below means the shim,

@@ -1,8 +1,8 @@
-# Migrating a legacy deploy to the plugin install (read only when migrating)
+# Migrating a legacy deploy to the plugin install
 
-Who this serves: repos wired up before the Claude Code plugin existed, or
-before it carried the upgrade hook. Any one of these tells marks a legacy
-deploy:
+Read this only when migrating a repo wired up before the Claude Code plugin
+existed, or before it carried the upgrade hook. Any one of these tells marks
+a legacy deploy:
 
 - a vendored skill copy committed at the repo's own `.claude/skills/meshwork/`
 - a shim at the repo root (`./meshwork`) instead of `docs/meshwork/meshwork`

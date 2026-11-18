@@ -62,7 +62,16 @@ allowed-tools:
 
 **Skill type: RIGID** for the rules and gates here; the work between them is yours.
 
-## Four rules
+Tasks are markdown files under `docs/meshwork/`, one per task, in git.
+`meshwork` is the repo's committed shim, `docs/meshwork/meshwork`, over a
+pinned binary: no config, no network.
+
+**This page is not the whole skill.** It is the rules, the loop every
+session runs, and a map. Each row of the map names verbs this page does not
+teach and the file under `references/` that does: read the file before the
+first such call. What is absent here is in a reference, not missing.
+
+## Rules
 
 - An instruction becomes a task before the work starts; the answer to "file
   it" is the id, not the prose.
@@ -78,101 +87,39 @@ allowed-tools:
   tasks with edges now; a checklist, or a numbered list in a handoff, is not
   the ledger.
 
-Tasks are markdown files under `docs/meshwork/`, one per task, in git.
-`meshwork` below is the repo's committed shim, `docs/meshwork/meshwork`, over
-a pinned binary — zero config, zero network. `init`, install, adopt,
-`import todo` of a TODO.md, or a legacy upgrade: follow
-`references/install.md`, `references/adopt.md`, or `references/migrate.md`
-step by step.
+## The loop
 
-## Session ritual
-
-- Session start: the plugin's SessionStart hook brings the project to its
-  release (binary, `.meshwork-version`, shim — its first line names what to
-  commit) and injects `meshwork prime`, the next task led by its
-  `handoff:`. The store is the worklist. Re-run `prime` when the question
-  changes, and scoped when the prompt states a focus. This skill's
-  frontmatter grants every verb for the turn that invokes it, so invoke
-  the skill in any turn that runs verbs, and before filing.
-- `ready` → the queue; `--cat`, `--label`, `--under <id>`, `--for <repo>`
-  scope it and `prime`. `show <id>`; `why <id>` (open blockers, placement,
-  an umbrella's hidden live children); `blocked`; `tree <id>`. Prior art
-  before filing: `search <term>` — literal, case-insensitive, every field,
-  archives and bundles included. Raw SQL: `q "SELECT …"`; `q --help` lists
-  tables, columns and views; `--json` puts rows under `data.rows`. A
-  script that gates on blockers asks `why` or `q`; it never lists ids.
-  `stats [--window 28d]`: flow, close hazard, lanes, placement.
-- Before work on a task: `show <id> --docs` — `start` counts the links. A
-  linked document is a lead; the code is the fact.
-- Status via verbs: `start` (claims it — `claimed-by:`, advisory; respect
-  others' `[claimed: …]`), `block --reason`, `reopen`, `drop`. The one way
-  to close is `close <id>` — it runs `verify:` and closes on exit 0;
-  `--waive "reason"` is the loud escape hatch. Closed tasks archive and
-  stay queryable; `reopen` undoes a drop.
-- The harness checklist is the owner's live view. With its tools
-  (`TaskCreate`/`TaskUpdate`, or `TodoWrite`), put the task you `start` on
-  it with the steps you plan, before the work, and tick each as it lands.
-  No tools: skip it, say nothing. It is the display, the store the record.
-  `references/checklist.md`.
-- `comment <id> "text"` (`@file`/`-` for prose); `attach <id> <file>`. The
-  shim supplies the session author; outside it pass `--as`.
-- Session end: `set <id> --handoff @file` on whatever is up next — an
-  implementation brief in your voice: files, symbols, what is proven, what
+- **Every turn that runs a verb, and before filing: invoke this skill.** Its
+  frontmatter grants the verbs for that turn only.
+- **Start.** The SessionStart hook injects `prime`. The store is the
+  worklist, and `prime` leads the next task with its `handoff:`. Commit
+  what its first line names. Re-run `prime` when the question changes, and
+  scoped when the prompt states a focus — `--cat <prefix>`, `--label <l>`,
+  `--under <id>`, `--for <repo>`, on `prime` and on `ready`, the queue.
+- **Pick.** `show <id> --docs` before work on a task. A linked document is
+  a lead; the code is the fact.
+- **Work.** `start <id>` claims the task (`claimed-by:`, advisory; respect
+  others' `[claimed: …]`) and red-checks its verify. With a checklist tool
+  (`TaskCreate`, `TodoWrite`), the task and its steps go on the checklist
+  now: `references/checklist.md`. No tool: say nothing. `comment <id>
+  "text"` (`@file` or `-` for prose) records what you learn; the shim
+  supplies the session author, and outside it you pass `--as`. `block <id>
+  --reason "…"` when stuck, `drop <id> --reason "…"` to abandon, `reopen
+  <id>` to undo a block, a start, a close or a drop.
+- **Close.** `close <id>` is the one way: it runs `verify:` and closes on
+  exit 0. `--waive "reason"` is the loud escape hatch. Closed tasks archive
+  and stay queryable.
+- **File.** `search <term>` for prior art, then `add "Fix the door check"
+  --verify '<predicate>' --docs <path>#<anchor> --body @file` prints the
+  id. A title is an imperative work order; every task carries `verify:`
+  and `docs:`.
+- **End.** `set <id> --handoff @file` on whatever is up next: an
+  implementation brief in your voice — files, symbols, what is proven, what
   remains. A closed task carries no `handoff:`; its history is a comment.
-
-## The inbox and sibling stores
-
-- An ask is a task in YOUR store carrying `to: <repo>`; nothing is sent. It
-  surfaces in that repo's `prime`/`ready` until a task carrying
-  `answers: <its gid>` is done; a live answer shows as `answered-by`, and a
-  dropped one puts the ask back. Your own asks leave your `ready` for its
-  `asks out` line. `asks` is every ask, both directions, uncapped, grouped
-  by its answer's state.
-- The addressee's half: `add --answers <gid>` takes an ask on. Once 14 days
-  old, the oldest inbound ask leads `prime`'s `next →`, above your own.
-- The asker's half: an ask exists only as a task with `to:`; a gap found is
-  filed that turn. It blocks only work that cannot run without its answer —
-  `dep add <dependent> --needs <ask-id>`, held out of `ready` until the ask
-  is done (`why` names it) — otherwise `relates`. The ask's `verify:` is
-  YOUR check, run in your tree; the answer's runs in theirs and only clears
-  their inbox. Answered asks are adopted one at a time, `asks`' `next:`
-  first: read what the answerer wrote, close, adopt, commit.
-- A sibling's id resolves in its own store, through ITS shim —
-  `(cd ../<repo> && docs/meshwork/meshwork show <id>)` — versions pin per
-  repo. Union verbs, over every repo in the portfolio's `repos.toml`:
-  `portfolio ready`, `portfolio next`, `portfolio q`, `portfolio stats`,
-  `portfolio search <term>`, `portfolio spec audit <repo>#<doc>`. Only
-  `portfolio q` is a pure read; `ready`, `next` and `portfolio seq` prune
-  `sequence.md`.
-
-## Authoring
-
-- Lead with the flags: `add "title" --body @file --docs path#anchor --seq N
-  --cat a/b --label l --needs <id> --to <repo> --answers <gid> --relates
-  <id> --verify '<predicate>'`; several tasks go in one `add --batch -`
-  document (`--dry-run` previews): per task, `---`-fenced frontmatter then
-  body, no `id:`, a `handle:` usable as `@handle` in needs/parent/from/
-  relates, values as plain as the flags take, atomic. Later: `set <id>
-  --seq/--handoff/--verify/--cat/--title/--body/--parent/--from/--relates/
-  --to/--answers`, `--docs <link>` to append or `--docs <old> <new>` to
-  replace; edges: `dep add <a> <b>`, `dep rm <a> <b>`. Titles are imperative
-  work orders ("Fix the door check"); every task carries `verify:` and
-  `docs:` (`path#anchor`, GitHub slug rules; `repo#path#anchor` crosses
-  repos), and lint warns.
-- A hand-edit is followed by `lint`: `--fix` mends mechanical damage,
-  `--explain <code>` prints one code's rows. `references/lint.md` has the
-  codes that want your hand, and what a hand-edit must not break.
-- How tasks mesh: `--parent` = umbrella, hidden from `ready` while a child
-  lives; `--needs` (`repo#id` crosses repos) gates `ready`; `relates:` is
-  soft; `--from` is provenance. Priority is graph then `seq` (integers,
-  gaps of 10, lower sooner) — no priority field, no due date.
-- Spec clauses — `cover <task> <doc>#sp-<slug>`, `spec audit <doc>`,
-  `spec list <doc>`: read `references/spec.md` when a task implements a
-  spec paragraph.
 
 ## Verifies
 
-The close gate is a DSL — one predicate, or `all(p, p, …)` — never shell:
+`verify:` is the close gate: one predicate, or `all(p, p, …)`, never shell.
 ```
 exists <path>  absent <path>  (exists: one * in the last segment)
 contains <path> <literal|/regex/>  lacks <path> <literal|/regex/>
@@ -180,12 +127,22 @@ run cargo test|build|fmt <args…>  argv-spawned, no leading dashes;
   package=<crate> target=<name> = -p/--test
 all(<pred>, <pred>, …)
 ```
-Paths are repo-relative. A verify FAILS while the work is undone — `start`
-red-checks it, and "already green" means it is blind to the work; `verify
-<id>` runs it and writes nothing. `run cargo test` runs approval-free
-while the task's git history is store-only: commit task files apart from
-code. `references/verifies.md`: umbrellas, owner-gated holds, deliverable
-files, regexes that span lines, legacy shell.
+Paths are repo-relative. A verify FAILS while the work is undone: `start`
+red-checks it, and "already green" means it is blind to the work.
+
+## The map
+
+| When | Read first | It teaches |
+|---|---|---|
+| Filing several tasks, wiring or ranking them, changing a field | `references/authoring.md` | `add --batch`, `--dry-run`, `--cat`, `--label`, `--seq`, `--needs`, `--parent`, `--from`, `--relates`; `set`, `--title`; `dep add`, `dep rm`; `attach` |
+| A verify that is not one test: an umbrella, a file, a regex, an owner's sign-off; a close that is refused or wants approval | `references/verifies.md` | `verify <id>`, the shapes, the traps |
+| `prime` shows an ask; you need something from another repo; an id is a sibling's | `references/asks.md` | `asks`, `add --to`, `--answers`, `portfolio ready`, `portfolio next`, `portfolio q`, `portfolio stats`, `portfolio search`, `portfolio seq` |
+| A question `ready` and `show` do not answer | `references/queries.md` | `why`, `tree`, `blocked`, `q`, `stats`, what `search` reads |
+| `lint` reports a finding; you edited a task file by hand | `references/lint.md` | `lint --fix`, `lint --explain <code>` |
+| A task implements a paragraph of a spec | `references/spec.md` | `cover`, `spec list`, `spec audit`, `portfolio spec audit` |
+| You `start` a task and the session has a checklist tool | `references/checklist.md` | what goes on the checklist, and when |
+| The repo has no `docs/meshwork/` | `references/install.md`, then `references/adopt.md` | `init`, `import todo` |
+| The repo vendors the skill, keeps a root `./meshwork`, or primes from its own hook | `references/migrate.md` | the move to the plugin |
 
 ## Rationalizations seen in transcripts
 

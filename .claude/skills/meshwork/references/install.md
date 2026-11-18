@@ -1,4 +1,7 @@
-# Installing meshwork (per project, pinned — read only when installing)
+# Installing meshwork (per project, pinned)
+
+Read this only when installing: a project that has no `.meshwork-version`,
+or a machine that has no plugin.
 
 The BINARY never installs globally — no `cargo install`, no bare `meshwork`
 on PATH. Each adopting project commits a `.meshwork-version` file (a release
