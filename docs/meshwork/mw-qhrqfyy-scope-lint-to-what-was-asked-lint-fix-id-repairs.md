@@ -34,9 +34,13 @@ handoff: |
   line still counts the whole store.
   
   The skill changed shape this session. SKILL.md is the rules, the loop
-  and a map, 6,352 of 8,192 bytes. A new flag is a clause in
-  `references/lint.md` and a name on the map's lint row, never a paragraph
-  in the root; `arch_skill::skill_map_routes_every_reference` holds that.
+  and a map, 7,328 of 8,192 bytes, and what the root teaches is measured:
+  `scripts/survey/verbs.py` gives the share of sessions using each verb,
+  and the verbs past half are a list in `tests/suite/arch_skill.rs`.
+  `lint` is on it at 77%, so it is in the root's End step. Its two new
+  flags have no usage yet: they go in `references/lint.md`, with at most a
+  few words in that step if `--session` turns out to be how the step is
+  run.
   
   Rules this session paid for:
   - `cargo clippy --all-targets -- -D warnings` before the gate. It fired
@@ -82,3 +86,4 @@ Done:
 - 2026-11-13T20:19Z created
 - 2026-11-18T14:45Z handoff by claude (844bd93a-75f0-4945-841e-31a50a677ea3)
 - 2026-11-18T14:45Z handoff by claude (844bd93a-75f0-4945-841e-31a50a677ea3)
+- 2026-11-18T14:59Z handoff by claude (844bd93a-75f0-4945-841e-31a50a677ea3)
