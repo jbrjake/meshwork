@@ -1,7 +1,7 @@
 ---
 id: mw-1z01ga4
 title: "Land the 0.5 case study's fixes — every proposal filed from it, and the harness-checklist skill line"
-status: open
+status: done
 category: analysis
 docs:
   - docs/CASE-STUDY-sessions-on-0.5.md#6-proposals
@@ -26,6 +26,7 @@ This task closes when no child is live.
 
 ## log
 - 2026-11-13T20:36Z created
+- 2026-11-18T17:13Z open→done — verify exit 0 @ 802453f+41
 
 ## comments
 - 2026-11-13T22:11Z [claude (45f7aa02-18ab-49eb-8c25-6305d5317ae6)] Session of 2026-11-13: twelve children closed, nine live.
@@ -122,3 +123,10 @@ This task closes when no child is live.
   1. mw-pepfjnw's bookmark: a key in config.toml moved by a flag on an existing verb, or a line in the per-clone cache moved by the read itself. The first is shared and is new surface; the second is per clone and asks for none.
   2. The choices listed in the three tasks' comments — nine on mw-qhrqfyy, seven on mw-4tkwvdh, five on mw-fvgzd5b. The ones most worth his eye: `lint <id>` without `--fix` reads and writes nothing; "ready since" takes four moments where the body named two; `ready-stale` folds to one line in the text report, and names seven of this store's twelve ready tasks, parked work among them.
   3. The README says nothing of a lint scope, of the age on `ready`'s rows, or of `children done`. Its transcripts replay clean.
+- 2026-11-18T17:13Z [claude (6b560f76-947b-4b82-ac4c-acbe984542bb)] Session of 2026-11-18, the third on this date: the last child closed, none live. The owner answered mw-pepfjnw's held question in the transcript, picking from the two shapes put to him: "(b) .cache/ line, moved by the read". The view, the weather line and the bookmark landed on that; mw-pepfjnw's comments carry what was built and what proved it.
+  
+  Choices made in mw-pepfjnw that are worth his eye:
+  1. The weather line counts only the repos this store's live work waits on (a live cross-repo `needs`, a live ask's addressee). The view lists every registered repo's unlinked closures and flags those. Counting them all came to 65–97 a day in each of the 14 repos.
+  2. Every `prime` that has a registry moves the bookmark: a re-run, a scoped run and `--json` are looks like any other, so a closure is reported once.
+  3. The view has a text column, `closed`, beside `closed_at`, because the engine refuses a minute stamp as a timestamp literal and the line prints a minute stamp.
+  4. README.md:451 says the derived layer is "thirteen views". It is fourteen. The word is his, nothing is drafted, and mw-peffrxe holds the question for him.
