@@ -9,9 +9,8 @@ relates: [mw-xcmp7b8]
 docs:
   - docs/DESIGN-meshwork.md#6-cli-surface-complete-for-v1--anything-not-here-is-a-non-goal
 verify: run cargo test set_docs_appends_onto_an_inline_list
-status: doing
+status: done
 created: 2026-12-02T20:05Z
-claimed-by: claude (502a8e67-ffdf-4aa0-98cf-5875cf77a1eb)
 ---
 Found 2026-12-02 moving mw-vzw5bc8 into the release tree: `set mw-vzw5bc8 --docs
 README.md#work-loop` printed `docs set` and left
@@ -38,6 +37,7 @@ Done: an append onto an inline `docs:` list leaves a file that parses and carrie
 ## log
 - 2026-12-02T20:05Z created
 - 2026-12-02T20:36Z open→doing — claimed by claude (502a8e67-ffdf-4aa0-98cf-5875cf77a1eb)
+- 2026-12-02T20:52Z doing→done — verify exit 0 @ a9a7b29+16
 
 ## comments
 - 2026-12-02T20:39Z [claude (502a8e67-ffdf-4aa0-98cf-5875cf77a1eb)] `edit::is_flow_list` tells a flow list (`docs: [a]`, `[]`, or one running over further lines) from a block list, and `set --docs` rewrites a flow list whole with `set_list` from the parsed links, the way `--relates` does, for appends and replaces both. So a quoted item holding a comma stays one item; the old replace path split on every comma. A block list still gains or changes one line with every other byte kept. `e2e::set_docs_appends_onto_an_inline_list` holds one item, none, two lines, a quoted comma, a replace, and the block list; red before the fix on the reported shape, and red again when a flow list was recognised only if closed on its key line (the parse error of the report, "did not find expected key"). Landed with mw-xcmp7b8.

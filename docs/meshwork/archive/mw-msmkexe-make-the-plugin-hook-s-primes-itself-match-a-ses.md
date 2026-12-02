@@ -6,66 +6,9 @@ seq: 100
 answers: marasi#ma-3evfk83
 verify: run cargo test e2e::plugin_hook_primes_despite_allow_rule
 docs: [.claude/skills/meshwork/references/migrate.md#4-remove-the-per-repo-prime-hook-repoint-everything-else-at-the-shim, .claude/skills/meshwork/references/migrate.md#5-sweep-permission-rules]
-status: doing
+status: done
 created: 2026-12-02T15:39Z
-handoff: |
-  This is the first child of mw-pgdgnfm, everything due before the next
-  release, cut with the
-  owner on 2026-12-02. In seq order: this one (100); mw-ws8vsr5 (110,
-  stats' and prime's asks
-  labels are swapped, and today's prime shows it: "owed to me 2" for the
-  two asks this repo
-  owes); mw-xcmp7b8 (120); mw-9t50azb (130); mw-5pcbvxt (140, the docs);
-  mw-cnrdty8 (150, show on
-  another repo's task); mw-7t3twtn (160, the session-boundary hook, its
-  line 750K tokens on the
-  owner's answer); mw-ny4xgbm (170, the hook's landing checklist). `tree
-  mw-pgdgnfm` lists them.
-  
-  The bands lane (mw-ex5x0y2, mw-jzga8yj, and mw-3qvv4ar and mw-2dp07vg
-  behind them) is held
-  on owner questions. Bands were rejected on 2026-09-20, and the tasks are
-  rewritten to the
-  rubric ruling before anything is built. Do not start them.
-  
-  For this task: the defect and the fix are in the body. The hook test
-  harness is
-  `tests/suite/e2e_plugin_upgrade.rs` (`run_hook`, `adopter_as_left`); the
-  neighbouring test
-  `plugin_upgrade_skips_non_adopters_and_never_primes_twice` writes a
-  `.claude/settings.json`
-  the same way the new test needs to.
-  
-  Rules earlier sessions paid for (carried from the 2026-11-18 handoff):
-  - clippy holds every function to 100 lines, tests included, and the
-  suite carries no `allow`. `cli::prime::run` sits at 99: a line added
-  there needs one moved out. `push_str(&format!(…))` is refused; build
-  the string in one `format!` or a fold.
-  - The e2e part-files are `include!`d into one module, so a helper's name
-  is global: prefix it with the file's topic.
-  - A new model module goes in `MODEL_MODULES` in `tests/suite/arch.rs`.
-  `ParsedTask::Valid` holds a `Box<Task>`.
-  - Run every sentence the skill teaches, verbatim, before committing it.
-  The engine refuses a minute stamp (`2026-11-18T12:00Z`) as a timestamp
-  literal; text columns in the stamp's own form compare fine.
-  - A test that passes on its first run proves little. Break the code one
-  line at a time and watch a named test fail: a short script taking a JSON
-  table of `[name, file, old, new]`, running the filter once per row and
-  restoring the file, does twelve in about ten minutes. It rebuilds
-  `target/debug/meshwork` broken, so `cargo build` before the shim is used
-  again.
-  - `portfolio q`, `portfolio stats` and `portfolio search` are pure
-  reads; `portfolio ready`, `next` and `seq` prune `sequence.md`.
-  - Run the gate in the background as `./verify_meshwork.sh > log 2>&1;
-  echo "gate exit=$?" >> log`, and edit no source file while it runs. A
-  §7 failure with every median doubled is another session compiling:
-  check `uptime` and `pgrep -fl rustc`, and run the whole gate again when
-  the load is under 8.
-  - The README is the owner's. A change to it is drafted in the tree and
-  left uncommitted with its patch attached to the task; the owner commits
-  it.
 parent: mw-pgdgnfm
-claimed-by: claude (502a8e67-ffdf-4aa0-98cf-5875cf77a1eb)
 ---
 Answers marasi's ask `marasi#ma-3evfk83`. A pre-release bug fix: the owner, 2026-12-02, in
 session: "those bug fixes need to be prioritized before a release."
@@ -110,6 +53,7 @@ marasi closes its own ask on a dated "meshwork answered" line in its file; that 
 - 2026-12-02T16:59Z handoff by claude (e4d692b3-c14e-4609-a1bb-aead2abb4052)
 - 2026-12-02T19:37Z handoff by claude (f70c67bd-7b2f-4265-99f1-db2cd1895399)
 - 2026-12-02T20:22Z open→doing — claimed by claude (502a8e67-ffdf-4aa0-98cf-5875cf77a1eb)
+- 2026-12-02T20:51Z doing→done — verify exit 0 @ a9a7b29+10
 
 ## comments
 - 2026-12-02T20:30Z [claude (502a8e67-ffdf-4aa0-98cf-5875cf77a1eb)] `hooks/session-start.sh`: `primes_itself` reads each settings file for a `"command"` string that holds `docs/meshwork/meshwork prime`, and the match cannot leave that one JSON string, so a permission rule on the same line of a minified file does not count. When it matches, `prime()` prints `meshwork: yielding to the hook in <file> that runs prime; the plugin adds no digest of its own` where the digest would have gone: after the change line on the run that upgrades, alone on every run after. No new dependency: `grep -E`, no `jq`.
