@@ -1,6 +1,57 @@
 // `lint::` part-file (include!d from lint.rs): what `verify-path-missing`
 // reads as a deliverable. Kept apart so lint.rs stays under the line cap.
 
+/// What `verify-path-missing` says of a `contains` on a file that is not
+/// there turns on who is meant to write it and whether the work is over. A
+/// live task that names the file with an `exists` arm is there to write it:
+/// quiet. A live task on a bare `contains` reads a file that should
+/// already exist: loud, in every live status. A task that is done or
+/// dropped is quiet either way — the file was there when it closed, and a
+/// later refactor that removed it broke nothing.
+#[test]
+fn lint_contains_on_own_deliverable() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("repo");
+    let mw = root.join("docs/meshwork");
+    std::fs::create_dir_all(&mw).unwrap();
+    std::fs::write(mw.join("config.toml"), "alias = \"zz\"\n").unwrap();
+    let compound = "all(exists docs/OUT.md, contains docs/OUT.md shipped)";
+    let bare = "contains docs/OUT.md shipped";
+    let cases = [
+        ("zz-own0001", "open", compound, false),
+        ("zz-own0002", "doing", compound, false),
+        ("zz-own0003", "open", bare, true),
+        ("zz-own0004", "doing", bare, true),
+        ("zz-own0005", "blocked", bare, true),
+        ("zz-own0006", "done", bare, false),
+        ("zz-own0007", "done", compound, false),
+        ("zz-own0008", "dropped", bare, false),
+    ];
+    for (id, status, verify, _) in cases {
+        std::fs::write(
+            mw.join(format!("{id}-t.md")),
+            format!("---\nid: {id}\ntitle: {id}\nstatus: {status}\nverify: \"{verify}\"\n---\n"),
+        )
+        .unwrap();
+    }
+    let f = lint_store(&load_repo(&root).unwrap());
+    for (id, status, verify, loud) in cases {
+        assert_eq!(
+            has(&f, Severity::Warning, "verify-path-missing", id),
+            loud,
+            "{id}, {status}, `{verify}`: {f:?}"
+        );
+    }
+
+    // Once the file is there, nothing has anything to say.
+    std::fs::create_dir_all(root.join("docs")).unwrap();
+    std::fs::write(root.join("docs/OUT.md"), "shipped\n").unwrap();
+    let f = lint_store(&load_repo(&root).unwrap());
+    for (id, ..) in cases {
+        assert!(!has(&f, Severity::Warning, "verify-path-missing", id), "{id}: {f:?}");
+    }
+}
+
 /// An `exists <p>` arm in the same `all(…)` declares `p` a deliverable — a
 /// file the task exists to write — so a `contains`/`lacks` arm on that
 /// same `p` is the content check on the work, not a read of a file that

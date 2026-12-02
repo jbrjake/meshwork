@@ -76,7 +76,7 @@ shell() {
 
 run init
 mint add "Reproduce the 600M-row spill cliff" --cat engine/spill \
-  --verify "contains repro.log /cliff at [0-9]+ rows/"
+  --verify "all(exists repro.log, contains repro.log /cliff at [0-9]+ rows/)"
 REPRO=$MINTED
 mint add "Fix spill batch sizing" --cat engine/spill --needs "$REPRO" \
   --verify "run cargo test spill::batch"

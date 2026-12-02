@@ -1,0 +1,64 @@
+diff --git a/README.md b/README.md
+index 159beb2..b90195d 100644
+--- a/README.md
++++ b/README.md
+@@ -170,7 +170,7 @@ Or migrate an existing TODO.md with `meshwork import todo TODO.md`, and each che
+ File work as tasks with dependencies and a runnable definition of done:
+ 
+ ```
+-$ meshwork add "Reproduce the 600M-row spill cliff" --cat engine/spill --verify "contains repro.log /cliff at [0-9]+ rows/"
++$ meshwork add "Reproduce the 600M-row spill cliff" --cat engine/spill --verify "all(exists repro.log, contains repro.log /cliff at [0-9]+ rows/)"
+ sa-nmvpyqr
+   docs/meshwork/sa-nmvpyqr-reproduce-the-600m-row-spill-cliff.md
+ this session: 1 filed, 0 closed
+@@ -181,7 +181,7 @@ id: sa-nmvpyqr
+ title: Reproduce the 600M-row spill cliff
+ status: open
+ category: engine/spill
+-verify: contains repro.log /cliff at [0-9]+ rows/
++verify: "all(exists repro.log, contains repro.log /cliff at [0-9]+ rows/)"
+ created: 2026-08-06T21:47Z
+ ---
+ 
+@@ -196,7 +196,7 @@ $ meshwork add "Fix spill batch sizing" --cat engine/spill --needs sa-nmvpyqr --
+ sa-38wd6se
+   docs/meshwork/sa-38wd6se-fix-spill-batch-sizing.md
+ this session: 2 filed, 0 closed
+-$ meshwork add "Write the spill postmortem" --cat docs --verify "contains docs/postmortem.md /^## Root cause/"
++$ meshwork add "Write the spill postmortem" --cat docs --verify "all(exists docs/postmortem.md, contains docs/postmortem.md /^## Root cause/)"
+ sa-jt7zg9w
+   docs/meshwork/sa-jt7zg9w-write-the-spill-postmortem.md
+ this session: 3 filed, 0 closed
+@@ -254,7 +254,7 @@ The blocked tasks don't appear, and you can ask why:
+ ```
+ $ meshwork why sa-38wd6se
+ sa-38wd6se blocked by 1:
+-- sa-nmvpyqr (open) — verify: contains repro.log /cliff at [0-9]+ rows/
++- sa-nmvpyqr (open) — verify: all(exists repro.log, contains repro.log /cliff at [0-9]+ rows/)
+ ```
+ 
+ `lint` is aware of the task graph. That fix is ranked `seq: 10`, but depends on another task that isn't ranked, so it lets you know you're deadlocked:
+@@ -262,12 +262,10 @@ sa-38wd6se blocked by 1:
+ ```
+ $ meshwork lint
+ warning[needs-behind] sa-nmvpyqr: unranked, behind sa-38wd6se at seq 10 which needs it — report only; the fix is a rank for this one or a park for that one, and only the owner knows which
+-warning[verify-path-missing] sa-nmvpyqr: verify reads `repro.log`, which does not exist — the task can never close until it appears; if the file moved, re-point the verify
+-warning[verify-path-missing] sa-jt7zg9w: verify reads `docs/postmortem.md`, which does not exist — the task can never close until it appears; if the file moved, re-point the verify
+-0 error(s), 3 warning(s)
++0 error(s), 1 warning(s)
+ ```
+ 
+-The other two warnings are about files that don't exist yet. They clear once the work writes them.
++It says nothing about `repro.log` or `docs/postmortem.md`, even though neither exists yet. That's the `exists` in those two verifies: it tells `lint` the task is there to write the file. A bare `contains` means the file should already be there, and `lint` warns when it isn't.
+ 
+ ### closing tasks
+ 
+@@ -275,7 +273,7 @@ meshwork tries to prevent closing tasks without doing the work:
+ 
+ ```
+ $ meshwork close sa-nmvpyqr
+-meshwork: sa-nmvpyqr stays open: verify failed — contains repro.log: missing file — a file that is not there cannot be read
++meshwork: sa-nmvpyqr stays open: verify failed — exists repro.log: no such path
+ ```
+ 
+ As you can see, there are limits to enforcement. An agent absolutely will just write that line into a file to hit that requirement. meshwork isn't guaranteeing anything more than that the provided validation passes.
