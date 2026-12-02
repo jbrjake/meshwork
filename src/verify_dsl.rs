@@ -143,7 +143,7 @@ pub fn classify(text: &str) -> Classified {
             return Classified::Malformed("all( without closing )".into());
         };
         let mut preds = Vec::new();
-        for part in inner.split(',') {
+        for part in split_all(inner) {
             match predicate(part.trim()) {
                 Ok(p) => preds.push(p),
                 Err(e) => return Classified::Malformed(e),
@@ -159,6 +159,39 @@ pub fn classify(text: &str) -> Classified {
         Ok(p) => Classified::Dsl(vec![p]),
         Err(e) => Classified::Malformed(e),
     }
+}
+
+/// The predicates inside `all(…)`: split on the commas outside a pattern,
+/// so a regex keeps its own (`/x{2,3}/`, `/^a,b/`). A pattern opens at a
+/// `/` that starts the third token of a `contains` or `lacks`, and ends at
+/// the next `/` that a comma or the end of the list follows; a `\` takes
+/// the character after it, so `\/` never ends one. A pattern left open
+/// runs to the end and is refused as one predicate.
+fn split_all(inner: &str) -> Vec<&str> {
+    let mut parts = Vec::new();
+    let mut start = 0;
+    let mut in_regex = false;
+    let mut after_space = true;
+    let mut chars = inner.char_indices();
+    while let Some((i, c)) = chars.next() {
+        if in_regex {
+            if c == '\\' {
+                chars.next();
+            } else if c == '/' {
+                let rest = inner[i + 1..].trim_start();
+                in_regex = !(rest.is_empty() || rest.starts_with(','));
+            }
+        } else if c == ',' {
+            parts.push(&inner[start..i]);
+            start = i + 1;
+        } else if c == '/' && after_space {
+            let mut words = inner[start..i].split_whitespace();
+            in_regex = matches!(words.next(), Some("contains" | "lacks")) && words.count() == 1;
+        }
+        after_space = c.is_whitespace();
+    }
+    parts.push(&inner[start..]);
+    parts
 }
 
 fn predicate(p: &str) -> Result<Predicate, String> {

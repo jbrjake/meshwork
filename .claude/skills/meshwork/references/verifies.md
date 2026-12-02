@@ -44,6 +44,11 @@ stops at a newline, so a two-phrase `.*` pattern misses a marker that
 wrapped. Prefer a one-line marker; a pattern that must span a wrap leads
 with `(?s)`.
 
+Inside `all(…)` a pattern keeps its own commas:
+`all(exists out.csv, contains out.csv /^1048576,[0-9]+/)`. It ends at the
+`/` that a comma or the closing paren follows, so a slash that sits before
+a comma inside the pattern is written `\/`.
+
 ## Approval
 
 - `exists`, `absent`, `contains` and `lacks` only read. They run with no

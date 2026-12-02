@@ -331,6 +331,77 @@ fn lacks_predicate() {
     }
 }
 
+/// `all(…)` splits on the commas outside a pattern, so a regex keeps its
+/// own: a counted quantifier, a line of comma-separated data. A pattern
+/// opened by `/` ends at the next `/` that a comma or the end of the list
+/// follows; a slash inside it does not end it, and `\/` never does. Every
+/// other comma still separates, and a regex left open is still refused.
+#[test]
+fn all_keeps_a_comma_inside_a_regex() {
+    let shown = |text: &str| {
+        dsl(text)
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        shown("all(exists bench/spill.csv, contains bench/spill.csv /^1048576,[0-9]+/)"),
+        [
+            "exists bench/spill.csv",
+            "contains bench/spill.csv /^1048576,[0-9]+/"
+        ]
+    );
+    assert_eq!(
+        shown("all(lacks a.md /x{2,3}/, contains b.md /one, two/ , run cargo test door)"),
+        [
+            "lacks a.md /x{2,3}/",
+            "contains b.md /one, two/",
+            "run cargo test door"
+        ]
+    );
+    assert_eq!(
+        shown(r"all(contains a.md /docs/x, y/,contains a.md /a\/, b/)"),
+        ["contains a.md /docs/x, y/", r"contains a.md /a\/, b/"]
+    );
+    assert_eq!(
+        shown("all(contains a.md TODO, exists b/c.md, absent d.md, contains e.md /z/)"),
+        [
+            "contains a.md TODO",
+            "exists b/c.md",
+            "absent d.md",
+            "contains e.md /z/"
+        ]
+    );
+
+    // What it prints parses back to itself.
+    let text = "all(exists bench/spill.csv, contains bench/spill.csv /^1048576,[0-9]+/)";
+    assert_eq!(
+        shown(&format!("all({})", shown(text).join(", "))),
+        shown(text)
+    );
+
+    // The pattern runs as written.
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(dir.path().join("bench")).unwrap();
+    std::fs::write(dir.path().join("bench/spill.csv"), "rows,ms\n1048576,412\n").unwrap();
+    assert!(execute(dir.path(), &dsl(text)).is_ok());
+    let miss = "all(exists bench/spill.csv, contains bench/spill.csv /^1048576,[a-z]+/)";
+    assert!(execute(dir.path(), &dsl(miss)).is_err());
+
+    for bad in [
+        "all(contains a.md /abc)",
+        "all(contains a.md /abc, exists b/c.md)",
+        "all(exists a.md, /x,y/)",
+        "all(exists a.md,)",
+    ] {
+        assert!(
+            matches!(classify(bad), Classified::Malformed(_)),
+            "{bad}: {}",
+            render(bad)
+        );
+    }
+}
+
 /// MW-N4: `exists` takes one `*` inside its last path segment, resolved
 /// under the same confinement; two stars, a star in an inner segment, a
 /// bare star, or a glob on any other predicate refuse at parse.
