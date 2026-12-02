@@ -9,6 +9,7 @@ docs:
   - docs/DESIGN-meshwork.md#6-cli-surface-complete-for-v1--anything-not-here-is-a-non-goal
 created: 2026-11-18T14:45Z
 seq: 120
+parent: mw-pgdgnfm
 ---
 
 `set <id> --docs <old> <new>` replaces one link in place. When the task already carries `<new>`, the replace leaves it there twice: `show` prints the same `doc:` line on two rows, and `start` counts one link more than the task has.

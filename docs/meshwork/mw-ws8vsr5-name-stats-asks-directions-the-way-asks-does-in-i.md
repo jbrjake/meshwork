@@ -6,6 +6,7 @@ category: cli/stats
 verify: run cargo test stats_asks_line_names_in_as_owed_by_me
 created: 2026-10-27T13:18Z
 seq: 110
+parent: mw-pgdgnfm
 ---
 
 `stats`' asks line names the two directions backwards. `pulse::asks` (`src/pulse.rs:226-233`) counts

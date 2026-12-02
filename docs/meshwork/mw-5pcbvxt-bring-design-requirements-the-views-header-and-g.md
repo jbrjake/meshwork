@@ -6,6 +6,8 @@ docs: [docs/DESIGN-meshwork.md#6-cli-surface-complete-for-v1--anything-not-here-
 verify: "all(lacks docs/DESIGN-meshwork.md /\"schema\": 1/, lacks docs/DESIGN-meshwork.md /max-mtime/, lacks docs/REQUIREMENTS-meshwork.md /tasks\\/\\*\\.md merge=union/, lacks FORMAT-views.sql /DataFusion 51/, lacks .gitignore /^\\/meshwork\\/\\.cache/)"
 status: open
 created: 2026-10-02T13:39Z
+parent: mw-pgdgnfm
+seq: 140
 ---
 Each line states something the code does not do:
 - DESIGN §6: the JSON envelope's `"schema": 1` — the binary emits `"schema":2` (the store format, as FORMAT.md says).

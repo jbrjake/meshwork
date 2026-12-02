@@ -9,6 +9,7 @@ docs:
   - docs/DESIGN-meshwork.md#12b-trust-boundary
 created: 2026-11-17T20:22Z
 seq: 130
+parent: mw-pgdgnfm
 ---
 
 Observed 2026-11-17 while drafting the README's batch transcript for mw-hqrrc5r, on the binary at 27d597e:

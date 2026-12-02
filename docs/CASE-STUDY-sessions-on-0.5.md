@@ -1,7 +1,8 @@
 # Case study — what the owner still has to type, on meshwork 0.5.x
 
 **Status: findings and ideas. §6.1, §6.2, items 14 and 15, §6.5 and §6.6 are filed as tasks;
-items 16–20 are unruled.** Source: an archive of
+of items 16–20, 17's `show <repo>#<id>`, 19 and 20 are filed, 18 is filed for the backlog, and
+16 and 17's `show a b c` and `show --brief` are not filed.** Source: an archive of
 Claude Code session transcripts from eleven repos that run meshwork (ten adopters and this one),
 restricted to sessions that started after each repo pinned a 0.5.x release: 585 sessions (552 in
 the adopters, 2026-09-23 → 2026-11-09, and 33 in this repo, which builds from source, from

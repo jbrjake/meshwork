@@ -5,10 +5,10 @@ category: plugin/hook
 seq: 160
 verify: run cargo test e2e::plugin_hook_session_boundary
 docs: [docs/CASE-STUDY-sessions-on-0.5.md#64-the-session-boundary-plugin-hook, docs/CASE-STUDY-sessions-on-0.5.md#31-stop--the-session-boundary-is-typed-by-hand]
-status: blocked
+status: open
 created: 2026-12-02T15:39Z
-blocked-reason: a question for the owner
-owner-question: "At what context size should the hook tell the agent to hand off, and is that one number for every repo or set per repo? The 0.5 case study found the first wrap-up prompt at 377K tokens (p25), 459K (median) and 565K (p75)."
+blocked-reason:
+parent: mw-pgdgnfm
 ---
 Ruled in. The owner, 2026-12-02, in session: "19 and 20 also seem like good ideas." This is the
 case study's item 19. The item named a ruling of its own: whether a hook that speaks mid-session
@@ -35,9 +35,13 @@ Bash, `command`; no field gives the current context size, and the transcript "is
 asynchronously and may lag". Re-read the page before building, because the case study's design
 came from documentation only and was never run.
 
-The threshold is the owner's number. It was asked 2026-12-02 and is held on this task as an owner
-question; build to the owner's answer.
+The line is 750K tokens of context, one number for every repo. The owner, 2026-12-02, asked
+"What line, as one number for every repo?", answered "750k".
 
 ## log
 - 2026-12-02T15:39Z created
 - 2026-12-02T15:39Z open→blocked — a question for the owner: At what context size should the hook tell the agent to hand off, and is that one number for every repo or set per repo? The 0.5 case study found the first wrap-up prompt at 377K tokens (p25), 459K (median) and 565K (p75).
+- 2026-12-02T19:36Z blocked→open — owner answered
+
+## comments
+- 2026-12-02T19:36Z [claude (f70c67bd-7b2f-4265-99f1-db2cd1895399)] owner, asked "At what context size should the hook tell the agent to hand off, and is that one number for every repo or set per repo? The 0.5 case study found the first wrap-up prompt at 377K tokens (p25), 459K (median) and 565K (p75).": "750k"

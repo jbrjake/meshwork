@@ -9,6 +9,7 @@ docs:
   - docs/CASE-STUDY-sessions-on-0.5.md#64-the-session-boundary-plugin-hook
 status: open
 created: 2026-12-02T15:39Z
+parent: mw-pgdgnfm
 ---
 Ruled in. The owner, 2026-12-02, in session: "19 and 20 also seem like good ideas." This is the
 case study's item 20.

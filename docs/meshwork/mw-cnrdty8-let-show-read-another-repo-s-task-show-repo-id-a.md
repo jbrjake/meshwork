@@ -7,6 +7,7 @@ verify: run cargo test e2e::show_sibling_task_through_registry
 docs: [docs/CASE-STUDY-sessions-on-0.5.md#63-give-the-owners-words-a-place-in-the-store-flag, docs/CASE-STUDY-sessions-on-0.5.md#35-asks--the-half-of-the-loop-the-tool-does-not-show]
 status: open
 created: 2026-12-02T15:39Z
+parent: mw-pgdgnfm
 ---
 Ruled in. The owner, 2026-12-02, in session: "i would like to be able to show on another repo's
 task." This is the third part of the case study's item 17 (`show <repo>#<id>` read-only through
