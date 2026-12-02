@@ -9,7 +9,7 @@ docs:
   - docs/PROPOSAL-prioritization.md#§-4-the-shape
   - docs/PROPOSAL-prioritization.md#§-6-surfaces
   - FORMAT.md#§-config-toml
-status: open
+status: blocked
 created: 2026-09-07T16:32Z
 handoff: |
   Nothing is written for this one yet: no test, no code. It is next by
@@ -61,6 +61,8 @@ handoff: |
   - The README is the owner's. A change to it is drafted in the tree, left
   uncommitted with its patch attached to the task, and committed on his
   word.
+blocked-reason: a question for the owner
+owner-question: "Bands were rejected on 2026-09-20. Which rubric replaces them? docs/SPIKE-prioritization-rubric.md proposes one, and it was walked through with the owner on 2026-12-02. This task, mw-3qvv4ar and mw-2dp07vg are rewritten to that ruling before any build."
 ---
 `[bands]` in `config.toml`: category-prefix → band, `default`, one-line `reason`, resolved by
 whole-segment nearest ancestor (`category_matches`). `place(t)` = `seq` else band else
@@ -72,3 +74,4 @@ in every ordering verb's `--json` (schema bump). FORMAT.md rows. MW-R1–R3.
 ## log
 - 2026-09-07T16:32Z created
 - 2026-11-18T17:13Z handoff by claude (6b560f76-947b-4b82-ac4c-acbe984542bb)
+- 2026-12-02T15:39Z open→blocked — a question for the owner: Bands were rejected on 2026-09-20. Which rubric replaces them? docs/SPIKE-prioritization-rubric.md proposes one, and it was walked through with the owner on 2026-12-02. This task, mw-3qvv4ar and mw-2dp07vg are rewritten to that ruling before any build.
