@@ -102,6 +102,22 @@ pub(crate) fn query_session(sql: &str) -> Result<(SessionContext, String), Strin
     Ok((ctx, store.repo))
 }
 
+/// [`query_session`] over a store other than the current repo's: a
+/// sibling loaded through the registry, read and never written.
+pub(crate) fn query_session_over(
+    store: &crate::store::RepoStore,
+    sql: &str,
+) -> Result<SessionContext, String> {
+    let foreign = resolved_foreign(store)?;
+    let ctx = crate::tables::session_for(std::slice::from_ref(store), &foreign)
+        .map_err(|e| e.to_string())?;
+    if crate::views::mentioned(sql) {
+        let clock = crate::views::Clock::resolve(store.config.window_days())?;
+        crate::views::register_blocking(&ctx, &clock, sql)?;
+    }
+    Ok(ctx)
+}
+
 fn local_session_inner() -> Result<(SessionContext, crate::store::RepoStore, i64), String> {
     let root = crate::cli::require_store_root()?;
     let store = crate::store::load_repo(&root).map_err(|e| e.to_string())?;

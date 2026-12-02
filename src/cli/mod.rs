@@ -34,6 +34,7 @@ mod search;
 mod session;
 mod set;
 mod show;
+mod show_sibling;
 mod spec;
 mod stats;
 mod stubs;

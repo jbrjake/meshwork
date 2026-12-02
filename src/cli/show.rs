@@ -6,7 +6,8 @@ use crate::parse::{ParsedTask, Task};
 
 #[derive(clap::Args)]
 pub(crate) struct ShowArgs {
-    /// Task id (e.g. az-k7f3).
+    /// Task id (e.g. az-k7f3). A registered sibling's id, or
+    /// `<repo>#<id>`, reads that repo's task from here.
     id: String,
     /// Anchor-scoped excerpts of linked docs, ~4KB per link.
     #[arg(long)]
@@ -45,17 +46,64 @@ fn commits_for(root: &std::path::Path, id: &str) -> Vec<(String, String)> {
         .collect()
 }
 
+/// The store a shown task is read from.
+struct Home<'a> {
+    /// The repo root: what the file path is relative to, where the docs
+    /// links resolve, and where the commits are looked up.
+    root: &'a std::path::Path,
+    /// The sibling's store, when the task is another registered repo's.
+    sibling: Option<&'a crate::store::RepoStore>,
+}
+
 pub(crate) fn run(args: &ShowArgs, json: bool) -> Result<(), String> {
     let root = crate::cli::require_store_root()?;
-    let tasks_dir = root.join("docs").join("meshwork");
-    let Some(located) = crate::archive::locate(&tasks_dir, &args.id) else {
-        return Err(not_found(&root, &tasks_dir, &args.id));
+    let tasks_dir = crate::store::tasks_dir(&root);
+    let here = Home {
+        root: &root,
+        sibling: None,
     };
+    if let Some(located) = crate::archive::locate(&tasks_dir, &args.id) {
+        return show_from(&here, &located, args, json);
+    }
+    // Not in this store. A `repo#id`, or a bare id with a registered
+    // sibling's prefix, is read from the store that owns it: a pure read
+    // through the registry. Anything else is simply not found.
+    let missing = || format!("{} not found in {}", args.id, tasks_dir.display());
+    let Some((store, bare)) = super::show_sibling::owner_of(&root, &args.id) else {
+        return Err(missing());
+    };
+    if super::show_sibling::is_here(&store, &root) {
+        let located = crate::archive::locate(&tasks_dir, &bare).ok_or_else(missing)?;
+        return show_from(&here, &located, args, json);
+    }
+    let sibling_dir = crate::store::tasks_dir(&store.root);
+    let Some(located) = crate::archive::locate(&sibling_dir, &bare) else {
+        return Err(format!(
+            "{bare} not found in {} ({})",
+            store.repo,
+            sibling_dir.display()
+        ));
+    };
+    let there = Home {
+        root: &store.root,
+        sibling: Some(&store),
+    };
+    show_from(&there, &located, args, json)
+}
+
+/// Render the located task from the store that holds it.
+fn show_from(
+    home: &Home,
+    located: &crate::archive::Located,
+    args: &ShowArgs,
+    json: bool,
+) -> Result<(), String> {
+    let root = home.root;
     let path = located.path().to_path_buf();
     // The path the store actually holds — archive/ included once close
     // has moved the file (mw-7ywrxf1: a root path for an archived task
     // sent an agent to `find`), the bundle once compaction folded it in.
-    let rel = path.strip_prefix(&root).map_or_else(
+    let rel = path.strip_prefix(root).map_or_else(
         |_| {
             format!(
                 "docs/meshwork/{}",
@@ -80,24 +128,25 @@ pub(crate) fn run(args: &ShowArgs, json: bool) -> Result<(), String> {
                 .ok()
                 .and_then(|text| crate::lint_tail::relocate_stray(&text))
                 .map(|(_, moved)| moved);
-            let commits = commits_for(&root, &args.id);
-            let (repo, lineage, cites) = derived(&task.id)?;
+            let commits = commits_for(root, &task.id);
+            let (repo, lineage, cites) = derived(home, &task.id)?;
             // An ask carries its answer's state (MW-L5) — the one union
             // read `show` ever makes, and only on a task that has `to:`.
             let answered_by = task
                 .to
                 .as_ref()
-                .and_then(|_| crate::addressed::answer_for(&root, &format!("{repo}#{}", task.id)));
+                .and_then(|_| crate::addressed::answer_for(root, &format!("{repo}#{}", task.id)));
             let excerpts = if args.docs {
                 task.docs
                     .iter()
-                    .map(|d| crate::docs::resolve(&root, d))
+                    .map(|d| crate::docs::resolve(root, d))
                     .collect::<Vec<_>>()
             } else {
                 Vec::new()
             };
             let views = Derived {
                 repo: &repo,
+                read_from: home.sibling.map(|s| s.root.as_path()),
                 lineage: &lineage,
                 cites: &cites,
                 answered_by: answered_by.as_ref(),
@@ -124,7 +173,10 @@ pub(crate) fn run(args: &ShowArgs, json: bool) -> Result<(), String> {
                 );
                 Ok(())
             } else {
-                Err(format!("{rel}: INVALID — {}", inv.error))
+                let whose = home
+                    .sibling
+                    .map_or(String::new(), |s| format!("{}: ", s.repo));
+                Err(format!("{whose}{rel}: INVALID — {}", inv.error))
             }
         }
     }
@@ -146,17 +198,24 @@ struct Lineage {
 /// so it reads the views themselves rather than a Rust twin.
 struct Derived<'a> {
     repo: &'a str,
+    /// The sibling checkout the task was read from; `None` for this repo's.
+    read_from: Option<&'a std::path::Path>,
     lineage: &'a Lineage,
     cites: &'a [String],
     /// The task answering this ask, when it has `to:` and one exists.
     answered_by: Option<&'a crate::addressed::Answer>,
 }
 
-/// The two derived rows for `id`: one query session with `lineage` and
-/// `mentions` registered, the id quoted as a SQL literal.
-fn derived(id: &str) -> Result<(String, Lineage, Vec<String>), String> {
-    use super::query::{query_session, run_query, string_rows};
-    let (ctx, repo) = query_session("lineage mentions")?;
+/// The two derived rows for `id`: one query session over the store that
+/// holds it, with `lineage` and `mentions` registered, the id quoted as a
+/// SQL literal.
+fn derived(home: &Home, id: &str) -> Result<(String, Lineage, Vec<String>), String> {
+    use super::query::{query_session, query_session_over, run_query, string_rows};
+    const VIEWS: &str = "lineage mentions";
+    let (ctx, repo) = match home.sibling {
+        Some(store) => (query_session_over(store, VIEWS)?, store.repo.clone()),
+        None => query_session(VIEWS)?,
+    };
     let gid = format!("{repo}#{}", id.replace('\'', "''"));
     let (_, batches) = run_query(
         &ctx,
@@ -247,6 +306,13 @@ fn render_text(
     // Every task-derived string passes through sanitize (mw-8fmsws3) —
     // render-time only, the file keeps its bytes.
     let clean = crate::cli::sanitize;
+    if let Some(root) = views.read_from {
+        println!(
+            "read from {} at {} \u{2014} another repo's task; to write to it, run meshwork there",
+            clean(views.repo),
+            root.display()
+        );
+    }
     println!("{} — {} [{}]", t.id, clean(&t.title), t.status.as_str());
     render_frontmatter(t, views);
     println!("file: {rel}");
@@ -412,41 +478,6 @@ fn render_tail(
 }
 
 /// The drill-through tail (MW-F2): one header line per link, then the
-/// mw-48mzck9: an id with a sibling's prefix (or a `repo#id`) is not
-/// "not found" — it is elsewhere. When the registry resolves the
-/// prefix, the refusal says where and gives the one-liner; without a
-/// registry, nothing is invented.
-fn not_found(root: &std::path::Path, tasks_dir: &std::path::Path, id: &str) -> String {
-    let plain = format!("{id} not found in {}", tasks_dir.display());
-    let (repo_part, bare) = match id.split_once('#') {
-        Some((r, i)) => (Some(r), i),
-        None => (None, id),
-    };
-    let prefix = bare.split('-').next().unwrap_or(bare);
-    let local_alias = crate::store::load_config(root).ok().map(|c| c.alias);
-    if repo_part.is_none() && local_alias.as_deref() == Some(prefix) {
-        return plain;
-    }
-    let Ok(Some(registry)) = crate::registry::quiet_load() else {
-        return plain;
-    };
-    let Ok((stores, _)) = crate::registry::load_stores(&registry) else {
-        return plain;
-    };
-    let home = stores
-        .iter()
-        .find(|s| repo_part.map_or(s.config.alias == prefix, |r| s.repo == r));
-    match home {
-        Some(s) => format!(
-            "{plain}\n  `{bare}` belongs to {} (prefix `{prefix}`) — show it there:\n  \
-             (cd {} && ./docs/meshwork/meshwork show {bare})",
-            s.repo,
-            s.root.display()
-        ),
-        None => plain,
-    }
-}
-
 /// anchored excerpt. Dead links render loud, the view never dies on them.
 fn render_excerpts(t: &Task, docs: bool, excerpts: &[crate::docs::Excerpt]) {
     if !docs {
@@ -490,6 +521,8 @@ fn emit_json(
         .collect();
     let mut payload = serde_json::json!({
             "id": t.id, "title": t.title, "status": t.status.as_str(),
+            "repo": views.repo,
+            "read_from": views.read_from.map(|p| p.display().to_string()),
             "category": t.category, "labels": t.labels, "needs": t.needs,
             "parent": t.parent, "discovered_from": t.discovered_from,
             "relates": t.relates, "verify": t.verify, "docs": t.docs,

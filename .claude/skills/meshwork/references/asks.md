@@ -39,11 +39,16 @@ answer's state.
 
 ## A sibling's task
 
-A sibling's id resolves in its own store, through ITS shim. Versions pin
-per repo, so never run your binary on their store:
+`show <repo>#<id>` reads a sibling's task from here, and so does the bare
+id when its prefix is the sibling's. The first line names the repo it was
+read from; `--docs` and `--json` work as they do at home. It only reads.
+
+Every other verb on a sibling's task runs in its own store, through ITS
+shim. Versions pin per repo, so beyond that one read, never run your
+binary on their store:
 
 ```
-(cd ../<repo> && docs/meshwork/meshwork show <id>)
+(cd ../<repo> && docs/meshwork/meshwork why <id>)
 ```
 
 ## Every repo at once

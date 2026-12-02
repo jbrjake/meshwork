@@ -206,30 +206,13 @@ fn forgiveness_hints_match_the_surface() {
     assert!(q.contains("covers"), "{q}");
 }
 
-/// An id with a sibling's prefix is not "not found" — it is elsewhere,
-/// and show says where and gives the one-liner. Cross-repo edge targets
-/// the registry cannot resolve are warned about at add.
+/// Cross-repo edge targets the registry cannot resolve are warned about
+/// at add. (`show` on a sibling's id reads it there:
+/// `show_sibling_task_through_registry`.)
 #[test]
-fn show_foreign_id_hint() {
+fn add_warns_on_unresolvable_cross_repo_targets() {
     let (dir, portfolio) = portfolio_fixture();
-    let alpha = dir.path().join("alpha");
     let beta = dir.path().join("beta");
-    for id in ["az-x9b2", "alpha#az-x9b2"] {
-        let err = stderr_of(
-            &meshwork(&beta)
-                .env("MESHWORK_PORTFOLIO", &portfolio)
-                .args(["show", id])
-                .assert()
-                .failure(),
-        );
-        assert!(err.contains("belongs to alpha"), "{id}: {err}");
-        assert!(err.contains("meshwork show az-x9b2"), "{id}: {err}");
-        assert!(err.contains(&alpha.display().to_string()), "{id}: {err}");
-    }
-    // No registry: the plain refusal, nothing invented.
-    let err = stderr_of(&meshwork(&beta).args(["show", "az-x9b2"]).assert().failure());
-    assert!(err.contains("not found") && !err.contains("belongs to"), "{err}");
-
     let out = meshwork(&beta)
         .env("MESHWORK_PORTFOLIO", &portfolio)
         .args(["add", "Edges out", "--verify", "true", "--needs", "nowhere#zz-1", "--needs", "alpha#az-nope"])
