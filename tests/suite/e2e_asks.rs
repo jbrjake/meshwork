@@ -175,7 +175,7 @@ fn asks_out_line_answered_state() {
     let beta = dir.path().join("beta");
     write_ask(&beta, "bz-a5k031", "alpha", "2026-08-30");
     let prime = at(&beta, &portfolio, &["prime"]);
-    assert!(prime.contains("owed by me 1"), "{prime}");
+    assert!(prime.contains("owed to me 1"), "{prime}");
 
     let answer = file_answer(&alpha, &portfolio, "beta#bz-a5k031");
     let ready = at(&beta, &portfolio, &["ready"]);
@@ -196,7 +196,7 @@ fn asks_out_line_answered_state() {
     let ready = at(&beta, &portfolio, &["ready"]);
     assert!(ready.contains(&format!("answered-by alpha#{answer} (done)")), "{ready}");
     let prime = at(&beta, &portfolio, &["prime"]);
-    assert!(!prime.contains("owed by me"), "a done answer is no longer owed:\n{prime}");
+    assert!(!prime.contains("owed to me"), "a done answer is no longer owed:\n{prime}");
     assert!(prime.contains(&format!("answered-by alpha#{answer} (done)")), "{prime}");
 }
 

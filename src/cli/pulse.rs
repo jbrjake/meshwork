@@ -119,8 +119,8 @@ fn asks(p: &Pulse) -> Option<String> {
         })
     };
     let parts: Vec<String> = [
-        half("owed to me", p.asks_in_open, p.asks_in_oldest_d),
-        half("owed by me", p.asks_out_open, p.asks_out_oldest_d),
+        half("owed by me", p.asks_in_open, p.asks_in_oldest_d),
+        half("owed to me", p.asks_out_open, p.asks_out_oldest_d),
     ]
     .into_iter()
     .flatten()
@@ -320,6 +320,23 @@ mod tests {
         let lines = fit(budget, uncut, build);
         ["doing", "inbox", "ready", "frict", "graph"]
             .map(|w| lines.iter().filter(|l| *l == w).count())
+    }
+
+    /// Both directions on one line, in the order `asks` lists them: the
+    /// asks addressed to this repo first, then its own.
+    #[test]
+    fn stats_asks_line_names_in_as_owed_by_me_and_out_as_owed_to_me() {
+        let p = Pulse {
+            asks_in_open: 3,
+            asks_in_oldest_d: Some(58.1),
+            asks_out_open: 1,
+            asks_out_oldest_d: Some(63.3),
+            ..Pulse::default()
+        };
+        assert_eq!(
+            asks(&p).as_deref(),
+            Some("- asks: owed by me 3 (oldest 58.1d) \u{b7} owed to me 1 (oldest 63.3d)")
+        );
     }
 
     #[test]

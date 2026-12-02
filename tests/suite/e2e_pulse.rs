@@ -175,29 +175,73 @@ fn prime_pulse_matches_view() {
     assert!(text.contains("open age med 5.1d"), "one decimal, like the view: {text}");
 }
 
+/// The linked corpus under `dir`: `left` and `right` as git repos, and the
+/// portfolio whose registry names both. `left` asks three things of
+/// `right`; one is answered by a done task. Returns the portfolio's path.
+fn pulse_linked(dir: &Path) -> std::path::PathBuf {
+    let linked = fixtures_root().join("conformance/linked");
+    for name in ["left", "right"] {
+        let repo = dir.join(name);
+        copy_dir(&linked.join(name), &repo);
+        git(&repo, &["init", "-q"]);
+    }
+    let portfolio = dir.join("portfolio");
+    copy_dir(&linked.join("portfolio"), &portfolio);
+    std::fs::write(
+        portfolio.join("repos.local.toml"),
+        format!(
+            "[paths]\nleft = \"{}\"\nright = \"{}\"\n",
+            dir.join("left").display(),
+            dir.join("right").display()
+        ),
+    )
+    .unwrap();
+    portfolio
+}
+
+/// The asks line names each direction the way `asks` does. An ask
+/// addressed to this repo, `asks in`, is one this repo owes: `owed by me`.
+/// An ask of its own, `asks out`, is one another repo owes it: `owed to
+/// me`. `stats` reads one store, so it counts only the asks out and does
+/// not see the done answer in the other repo; `prime` reads the union.
+#[test]
+fn stats_asks_line_names_in_as_owed_by_me() {
+    let dir = tempfile::tempdir().unwrap();
+    let portfolio = pulse_linked(dir.path());
+    let say = |name: &str, verb: &str| {
+        let mut c = meshwork(&dir.path().join(name));
+        c.env("MESHWORK_PORTFOLIO", &portfolio);
+        c.env("MESHWORK_TODAY", PULSE_STAMP);
+        stdout_of(&c.arg(verb).assert().success())
+    };
+
+    // `asks` is the reference: every ask here runs from left to right.
+    let asks = say("left", "asks");
+    assert!(asks.contains("asks in (0):") && asks.contains("asks out (3):"), "{asks}");
+    let asks = say("right", "asks");
+    assert!(asks.contains("asks in (3):") && asks.contains("asks out (0):"), "{asks}");
+
+    // left asked, so the answers are owed to it.
+    let stats = say("left", "stats");
+    assert!(stats.contains("- asks: owed to me 3 (oldest 9.1d)"), "{stats}");
+    assert!(!stats.contains("owed by me"), "left owes nobody an answer:\n{stats}");
+    let prime = say("left", "prime");
+    assert!(prime.contains("- asks: owed to me 2 (oldest 9.1d)"), "{prime}");
+    assert!(!prime.contains("owed by me"), "left owes nobody an answer:\n{prime}");
+
+    // right was asked, so it owes them.
+    let prime = say("right", "prime");
+    assert!(prime.contains("- asks: owed by me 2 (oldest 9.1d)"), "{prime}");
+    assert!(!prime.contains("owed to me"), "right asked nothing:\n{prime}");
+}
+
 /// The asks line rides the union read (MW-S6): each half equals the
 /// portfolio-scope pulse for the repo, by the view's rule — a done answer
 /// answers; an open one is an intent and the ask stays owed.
 #[test]
 fn prime_pulse_asks_match_union() {
     let dir = tempfile::tempdir().unwrap();
-    let linked = fixtures_root().join("conformance/linked");
-    for name in ["left", "right"] {
-        let repo = dir.path().join(name);
-        copy_dir(&linked.join(name), &repo);
-        git(&repo, &["init", "-q"]);
-    }
-    let portfolio = dir.path().join("portfolio");
-    copy_dir(&linked.join("portfolio"), &portfolio);
-    std::fs::write(
-        portfolio.join("repos.local.toml"),
-        format!(
-            "[paths]\nleft = \"{}\"\nright = \"{}\"\n",
-            dir.path().join("left").display(),
-            dir.path().join("right").display()
-        ),
-    )
-    .unwrap();
+    let portfolio = pulse_linked(dir.path());
     let at = |name: &str| {
         let mut c = meshwork(&dir.path().join(name));
         c.env("MESHWORK_PORTFOLIO", &portfolio);
@@ -214,10 +258,10 @@ fn prime_pulse_asks_match_union() {
         assert_columns(name, &single_store_columns(), pulse, &local);
     }
     let left = stdout_of(&at("left").arg("prime").assert().success());
-    assert!(left.contains("owed by me 2 (oldest 9.1d)"), "{left}");
-    assert!(!left.contains("owed to me"), "nothing owed to left: {left}");
+    assert!(left.contains("owed to me 2 (oldest 9.1d)"), "{left}");
+    assert!(!left.contains("owed by me"), "left owes nothing: {left}");
     let right = stdout_of(&at("right").arg("prime").assert().success());
-    assert!(right.contains("owed to me 2 (oldest 9.1d)"), "{right}");
+    assert!(right.contains("owed by me 2 (oldest 9.1d)"), "{right}");
 }
 
 /// MW-S6: the next block names the closed tasks its handoff still cites —
