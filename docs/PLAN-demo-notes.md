@@ -160,7 +160,7 @@ The README carries the same caveat in plain words: conflict resolution trusts de
 | S8 | Release v0.1.0 | `contains CHANGELOG.md /^## 0\.1\.0/` | |
 | S9 | Say in the README that the sessions are staged and how to replay them | `contains README.md /story\/replay\.sh/` | |
 
-S8 closes with tag `v0.1.0`. Its verify reads the CHANGELOG entry only the release writes, since the scaffold already carries `version = "0.1.0"`. S9 lands at day 0 because a re-record force-pushes main back to `story/0-day0`, which would wipe a README commit made after the story.
+S8 closes with tag `v0.1.0`. Its verify reads the CHANGELOG entry only the release writes, since the scaffold already carries `version = "0.1.0"`. S9 lands at day 0 because every replay starts from `story/0-day0`, so a README commit made after the story would be missing from what it plays.
 
 **Open backlog at day 0:**
 
@@ -413,7 +413,7 @@ The second query shows the receipts: the smoking gun, then the retraction.
   - `--from DIR` uses existing sibling checkouts instead of cloning.
 - **`--record`.**
   - Runs on fresh clones of the real repos at `story/0-day0`. Regenerates and commits the fixture first, then commits and tags as the beats specify, and pushes after each beat.
-  - Re-recording means force-pushing `main`, the story tags and sync's `v0.2.0` back to `story/0-day0`. Do that only before the reveal.
+  - Refuses a repo already past day 0 on GitHub: `main` off `story/0-day0`, or a later story tag or `v0.2.0` present. Every push is a fast-forward of `main` with new tags; the replay never rewrites or deletes a remote ref.
 - **Binary.** The release the clones pin: `~/.meshwork/versions/<tag>/meshwork` for the tag in their `.meshwork-version`, fetched over https when absent, as the skill's install reference does. `MESHWORK_BIN` overrides it, to check a candidate build against the story before a release. The replay never calls the repos' shims.
 - **Helpers:**
   - `say` prints narration in plain voice.
