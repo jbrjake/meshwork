@@ -34,6 +34,34 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(*meshwork close *)",
+            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/session-boundary.sh",
+            "args": ["close"],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(*meshwork start *)",
+            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/session-boundary.sh",
+            "args": ["start"],
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }

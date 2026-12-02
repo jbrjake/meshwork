@@ -21,6 +21,7 @@ docs/meshwork/           # store root (owner-ruled 2026-08-06, mw-acgp; was mesh
   .cache/                # gitignored
     tasks.jsonl          # derived projection; delete-safe (MW-A2)
     upstream-seen        # prime's bookmark: the stamp its last look at the union ended on (MW-S18, §7b)
+    session-boundary     # the plugin's boundary hook: each start it refused, a "<session> <task>" line apiece
 ```
 
 `config.toml` may name category depths, display-only (MW-B8):
