@@ -3,7 +3,7 @@
 -- order, after the six tables and the one-row `clock` table (now, today, source, window_days).
 -- `clock` is a table, never a view; every duration and window is taken from it. Helper views
 -- (short lowercase prefixes) are implementation; only the fourteen named in FORMAT.md are
--- contract. DataFusion 51 dialect: the stamp guard, `to_unixtime` window arithmetic, recursive
+-- contract. DataFusion 54 dialect: the stamp guard, `to_unixtime` window arithmetic, recursive
 -- CTEs bounded at 64, and the converging label propagation are explained in FORMAT.md.
 CREATE VIEW p_win AS
 SELECT to_timestamp(to_unixtime(c.now) - c.window_days * 86400) AS since, c.now FROM clock c;

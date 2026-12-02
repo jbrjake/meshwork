@@ -58,7 +58,7 @@ STAMP = (os.environ.get("MESHWORK_TODAY") or "").strip()
 _NOW = ts(f"'{STAMP}'") if STAMP else "now()"
 V["clock"] = (f"SELECT {_NOW} AS now, CAST({_NOW} AS DATE) AS today, "
               f"'{'override' if STAMP else 'system'}' AS source, {WINDOW} AS window_days")
-# Interval × integer does not plan in DataFusion 51, so the window is unix-second arithmetic.
+# Interval × integer does not plan in DataFusion 54, so the window is unix-second arithmetic.
 V["p_win"] = "SELECT to_timestamp(to_unixtime(c.now) - c.window_days * 86400) AS since, c.now FROM clock c"
 
 # ---- layer 1: events — the unified activity stream ----
@@ -685,7 +685,7 @@ SQL_HEADER = """\
 -- order, after the six tables and the one-row `clock` table (now, today, source, window_days).
 -- `clock` is a table, never a view; every duration and window is taken from it. Helper views
 -- (short lowercase prefixes) are implementation; only the fourteen named in FORMAT.md are
--- contract. DataFusion 51 dialect: the stamp guard, `to_unixtime` window arithmetic, recursive
+-- contract. DataFusion 54 dialect: the stamp guard, `to_unixtime` window arithmetic, recursive
 -- CTEs bounded at 64, and the converging label propagation are explained in FORMAT.md.
 """
 

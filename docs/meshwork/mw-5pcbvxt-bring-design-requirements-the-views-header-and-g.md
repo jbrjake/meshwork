@@ -4,10 +4,11 @@ title: "Bring DESIGN, REQUIREMENTS, the views header and .gitignore in line with
 category: meta/docs
 docs: [docs/DESIGN-meshwork.md#6-cli-surface-complete-for-v1--anything-not-here-is-a-non-goal]
 verify: "all(lacks docs/DESIGN-meshwork.md /\"schema\": 1/, lacks docs/DESIGN-meshwork.md /max-mtime/, lacks docs/REQUIREMENTS-meshwork.md /tasks\\/\\*\\.md merge=union/, lacks FORMAT-views.sql /DataFusion 51/, lacks .gitignore /^\\/meshwork\\/\\.cache/)"
-status: open
+status: doing
 created: 2026-10-02T13:39Z
 parent: mw-pgdgnfm
 seq: 140
+claimed-by: claude (502a8e67-ffdf-4aa0-98cf-5875cf77a1eb)
 ---
 Each line states something the code does not do:
 - DESIGN §6: the JSON envelope's `"schema": 1` — the binary emits `"schema":2` (the store format, as FORMAT.md says).
@@ -18,3 +19,7 @@ Each line states something the code does not do:
 
 ## log
 - 2026-10-02T13:39Z created
+- 2026-12-02T21:02Z open→doing — claimed by claude (502a8e67-ffdf-4aa0-98cf-5875cf77a1eb)
+
+## comments
+- 2026-12-02T21:03Z [claude (502a8e67-ffdf-4aa0-98cf-5875cf77a1eb)] All five statements now match the code, each checked against it: the envelope's schema is `store::STORE_FORMAT` (`src/cli/mod.rs`), 2 today; the cache key is the content hash `src/cache.rs` and FORMAT.md describe; `docs/meshwork/.gitattributes` holds `/*.md` and `/archive/*.md`; Cargo.toml pins DataFusion 54, and `q` on this build still refuses interval times integer ("Cannot get result type for temporal operation Int64 * Interval"), so the generator's comment keeps its reason under the new number; `git check-ignore` shows `docs/meshwork/.cache/` ignored by its own `.gitignore`. FORMAT-views.sql was regenerated with `scripts/mine_views.py --sql` and differs by the header line alone.
