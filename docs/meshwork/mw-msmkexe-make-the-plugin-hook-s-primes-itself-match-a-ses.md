@@ -6,7 +6,7 @@ seq: 100
 answers: marasi#ma-3evfk83
 verify: run cargo test e2e::plugin_hook_primes_despite_allow_rule
 docs: [.claude/skills/meshwork/references/migrate.md#4-remove-the-per-repo-prime-hook-repoint-everything-else-at-the-shim, .claude/skills/meshwork/references/migrate.md#5-sweep-permission-rules]
-status: open
+status: doing
 created: 2026-12-02T15:39Z
 handoff: |
   This is the first child of mw-pgdgnfm, everything due before the next
@@ -65,6 +65,7 @@ handoff: |
   left uncommitted with its patch attached to the task; the owner commits
   it.
 parent: mw-pgdgnfm
+claimed-by: claude (502a8e67-ffdf-4aa0-98cf-5875cf77a1eb)
 ---
 Answers marasi's ask `marasi#ma-3evfk83`. A pre-release bug fix: the owner, 2026-12-02, in
 session: "those bug fixes need to be prioritized before a release."
@@ -108,3 +109,16 @@ marasi closes its own ask on a dated "meshwork answered" line in its file; that 
 - 2026-12-02T16:59Z handoff by claude (e4d692b3-c14e-4609-a1bb-aead2abb4052)
 - 2026-12-02T16:59Z handoff by claude (e4d692b3-c14e-4609-a1bb-aead2abb4052)
 - 2026-12-02T19:37Z handoff by claude (f70c67bd-7b2f-4265-99f1-db2cd1895399)
+- 2026-12-02T20:22Z open→doing — claimed by claude (502a8e67-ffdf-4aa0-98cf-5875cf77a1eb)
+
+## comments
+- 2026-12-02T20:30Z [claude (502a8e67-ffdf-4aa0-98cf-5875cf77a1eb)] `hooks/session-start.sh`: `primes_itself` reads each settings file for a `"command"` string that holds `docs/meshwork/meshwork prime`, and the match cannot leave that one JSON string, so a permission rule on the same line of a minified file does not count. When it matches, `prime()` prints `meshwork: yielding to the hook in <file> that runs prime; the plugin adds no digest of its own` where the digest would have gone: after the change line on the run that upgrades, alone on every run after. No new dependency: `grep -E`, no `jq`.
+  
+  The match is on a hook `command`, in any event, not on SessionStart alone: telling the events apart needs a JSON parser the hook does not have. A hook under another event that runs prime would make the plugin yield, and the new line names the file when it does.
+  
+  The test is `e2e::plugin_hook_primes_despite_allow_rule` in a new part-file, `tests/suite/e2e_plugin_hook.rs`, four adopters: the rule alone in `settings.local.json` and the rule after a hook that runs something else, both primed; a real prime command in `settings.json` and a formatted one in `settings.local.json`, both yielded to by name. Red on the hook as it stood (the rule alone got no digest, marasi's report). Four breaks of the fixed hook each failed it: marasi's suggested `"command".*…prime` (takes the rule for the command's text on a one-line file), no space allowed before the colon, `settings.local.json` not read, and the line naming a fixed file. `plugin_upgrade_skips_non_adopters_and_never_primes_twice` now expects two lines, the change and the yield.
+  
+  One departure from the body. Its third item has `migrate.md` §5 name the allow-rule among the rules to sweep. With the hook fixed the rule is harmless, it lets `prime` run without a prompt, and it is the form §5 itself tells adopters to keep (a rule on the committed shim path). So §4 now says the rule is not a per-repo prime and stays, and §5 is unchanged. If the owner wants it swept anyway, that is one sentence in §5.
+  
+  `CLAUDE.md` says what the hook does for a project that primes itself and names `e2e::plugin_hook_*`.
+- 2026-12-02T20:30Z [claude (502a8e67-ffdf-4aa0-98cf-5875cf77a1eb)] Gate on 2026-12-02 with this change in the tree: every section passed but perf, where all six medians came in at 3 to 6 times their baseline at once (prime_1k 138 against 35, stats_1k_cold 1039 against 190) with the load average at 24 from another session's test binary and four Playwright WebKit processes. The change is a shell script and tests, so the binary's timings cannot have moved. The task stays in doing until a whole gate is green at low load; no budget was touched.

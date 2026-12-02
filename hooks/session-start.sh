@@ -8,9 +8,10 @@
 # byte-identical to hooks/meshwork — then prints the session digest through
 # that shim. The first line of output names what changed and what to commit.
 # A fetch that fails changes nothing and says so in that line. A project
-# whose own settings inject prime gets the change line alone, never a second
-# digest. Any other project — no store, or a store without a pin (meshwork
-# built from source) — is left alone in silence.
+# whose own settings run prime from a hook gets the change line and one line
+# naming the settings file the hook yields to, never a second digest. Any
+# other project — no store, or a store without a pin (meshwork built from
+# source) — is left alone in silence.
 #
 # Every action stays inside the project and the cache; nothing here touches
 # git. Exit 0 always: a session start is never blocked over a tool upgrade.
@@ -27,14 +28,26 @@ canon=$plugin/hooks/meshwork
 current=$(cat "$pin")
 
 # The project's own SessionStart hook already injects prime (the pre-plugin
-# ritual): report changes only, never two digests in one context.
+# ritual): never two digests in one context. Only a hook's "command" string
+# that runs prime counts. A permission rule naming the same words, such as
+# "Bash(docs/meshwork/meshwork prime *)", is not a hook, so the match stays
+# inside the one JSON string that follows "command".
 primes_itself() {
-  grep -qs 'docs/meshwork/meshwork prime' \
-    "$project/.claude/settings.json" "$project/.claude/settings.local.json"
+  for settings in .claude/settings.json .claude/settings.local.json; do
+    if grep -Eqs '"command"[[:space:]]*:[[:space:]]*"([^"\\]|\\.)*docs/meshwork/meshwork prime' \
+      "$project/$settings"; then
+      own_prime=$settings
+      return 0
+    fi
+  done
+  return 1
 }
 
 prime() {
-  primes_itself && return 0
+  if primes_itself; then
+    echo "meshwork: yielding to the hook in $own_prime that runs prime; the plugin adds no digest of its own"
+    return 0
+  fi
   "$shim" prime 2>/dev/null \
     || echo "meshwork: prime failed through docs/meshwork/meshwork (pinned $(cat "$pin"))"
 }

@@ -266,7 +266,8 @@ fn plugin_upgrade_skips_non_adopters_and_never_primes_twice() {
     assert_eq!(stdout_text(&out), "", "an unpinned store is not upgraded or primed");
     assert_eq!(fetch_calls(home.path()), "", "no fetch for either");
 
-    // An adopter whose own settings inject prime: the change line only.
+    // An adopter whose own settings inject prime: the change line, then the
+    // line naming the settings file the hook yields to.
     let project = adopter_behind(home.path());
     std::fs::create_dir_all(project.join(".claude")).unwrap();
     std::fs::write(
@@ -278,8 +279,10 @@ fn plugin_upgrade_skips_non_adopters_and_never_primes_twice() {
     let out = run_hook(home.path(), &project);
     let stdout = stdout_text(&out);
     assert!(out.status.success());
-    assert_eq!(stdout.lines().count(), 1, "one line — the change, never a second prime:\n{stdout}");
-    assert!(stdout.contains("commit .meshwork-version and docs/meshwork/meshwork"), "{stdout}");
+    let lines: Vec<&str> = stdout.lines().collect();
+    assert_eq!(lines.len(), 2, "the change and the yield, never a second prime:\n{stdout}");
+    assert!(lines[0].contains("commit .meshwork-version and docs/meshwork/meshwork"), "{stdout}");
+    assert!(lines[1].contains("yielding to the hook in .claude/settings.json"), "{stdout}");
     assert_eq!(std::fs::read(project.join("docs/meshwork/meshwork")).unwrap(), canonical_shim());
 }
 

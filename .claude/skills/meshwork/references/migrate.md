@@ -56,8 +56,12 @@ start, so an edit never survives anyway.
 ## 4. Remove the per-repo prime hook; repoint everything else at the shim
 
 Delete the SessionStart entry that runs `prime` from `.claude/settings.json`
-(and `.claude/settings.local.json`): the plugin's hook injects the digest,
-and yields — change line only, no digest — while a per-repo one remains.
+(and `.claude/settings.local.json`): the plugin's hook injects the digest.
+While a per-repo one remains it yields: the change line, then one line
+naming the settings file it yields to, and no digest. Only a hook's
+`command` counts. A permission rule such as
+`Bash(docs/meshwork/meshwork prime *)` is not a per-repo prime: the digest
+arrives with it in place, and it stays.
 Any other hook or script that invokes meshwork targets the shim, never a
 rebuilt versions path:
 

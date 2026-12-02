@@ -121,6 +121,7 @@ include!("e2e_needs_verify.rs");
 include!("e2e_notes.rs");
 include!("e2e_owner_question.rs");
 include!("e2e_path_confinement.rs");
+include!("e2e_plugin_hook.rs");
 include!("e2e_plugin_upgrade.rs");
 include!("e2e_portfolio.rs");
 include!("e2e_prime.rs");
