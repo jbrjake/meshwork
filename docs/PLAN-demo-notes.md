@@ -414,6 +414,7 @@ The second query shows the receipts: the smoking gun, then the retraction.
 - **`--record`.**
   - Runs on fresh clones of the real repos at `story/0-day0`. Regenerates and commits the fixture first, then commits and tags as the beats specify, and pushes after each beat.
   - Refuses a repo already past day 0 on GitHub: `main` off `story/0-day0`, or a later story tag or `v0.2.0` present. Every push is a fast-forward of `main` with new tags; the replay never rewrites or deletes a remote ref.
+- **The license, in both modes.** `story/0-day0` was tagged before the app or the library carried a license. Once the clones stand at day 0, and before Beat 1, the replay applies patches `0a-cli-license` and `0b-sync-license` (the `LICENSE` file and `license = "MIT"` in `Cargo.toml`) and commits each as `chore(license): license under MIT`, so the story plays on licensed trees. No session makes that commit, and it carries no `Staged-session` trailer. Under `--record` it reaches GitHub with each repo's first push. Patch `2b-sync-hlc` is cut on top of it: its version bump has the license line as context.
 - **Binary.** The release the clones pin: `~/.meshwork/versions/<tag>/meshwork` for the tag in their `.meshwork-version`, fetched over https when absent, as the skill's install reference does. `MESHWORK_BIN` overrides it, to check a candidate build against the story before a release. The replay never calls the repos' shims.
 - **Helpers:**
   - `say` prints narration in plain voice.
