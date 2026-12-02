@@ -304,14 +304,19 @@ Author `claude (notes-1)`. Before the session, the replay leaves the report and 
     This mints `$ASK`.
 15. `meshwork cover $ASK meshwork-demo-notes-sync#docs/PROTOCOL.md#sp-change-timestamp`.
 16. Patch `1c-cli-contract`: `tests/notes/contract.rs`. A replica with a +5-minute clock writes; the other replica syncs and then writes; the second write must win on both. Red at v0.1.0.
-17. `meshwork tree $CASE`. Then `meshwork ready` shows the ask under `asks out`.
-18. `meshwork set $ASK --handoff @handoff.md`. The handoff text: "Not sync order: pull-first changed nothing and the close was refused (comments on the case). The laptop's clock runs about five minutes fast and LWW on wall-clock time let its typo fix beat a rewrite made after it; the evidence is attached to the case. When notesync answers, move to its release; the contract test and the case's re-enactment should both go green."
+17. Hold what waits on the answer. A history view lists a note's changes in order, and the order is what the report shows to be wrong, so it is work for after the answer:
+    ```
+    meshwork add "Show a note's changes in the order they happened" --cat cli --seq 60 --body @history.md --verify "run cargo test history_reads_in_causal_order"
+    ```
+    This mints `$HISTORY`. Then `meshwork dep add $HISTORY --needs $ASK`, and `meshwork why $HISTORY` answers `blocked by 1` and names the ask. The replay asserts the ask's id in that answer. The story never builds the view; it is the asker's half of an ask, a task held until the ask closes.
+18. `meshwork tree $CASE`. Then `meshwork ready` shows the ask under `asks out` and leaves `$HISTORY` out; the replay asserts both.
+19. `meshwork set $ASK --handoff @handoff.md`. The handoff text: "Not sync order: pull-first changed nothing and the close was refused (comments on the case). The laptop's clock runs about five minutes fast and LWW on wall-clock time let its typo fix beat a rewrite made after it; the evidence is attached to the case. When notesync answers, move to its release; the contract test and the case's re-enactment should both go green."
 
 **Commit and tag**
-19. Patch `1d-cli-wait-on-ask` marks `reported_gate_rewrite_survives` and `causal_order_survives_fast_clock` with `#[ignore = "waits on @ASK@"]`; the `patch` helper writes `$ASK` in place of the placeholder.
-20. Commit the store: `chore(store): open the gate-rewrite case and ask notesync for causal ordering`.
-21. Commit the tests and their fixture: `test(sync): re-enact the reported gate rewrite and pin the causal-order contract`.
-22. Tag `story/1-report`.
+20. Patch `1d-cli-wait-on-ask` marks `reported_gate_rewrite_survives` and `causal_order_survives_fast_clock` with `#[ignore = "waits on @ASK@"]`; the `patch` helper writes `$ASK` in place of the placeholder.
+21. Commit the store: `chore(store): open the gate-rewrite case and ask notesync for causal ordering`.
+22. Commit the tests and their fixture: `test(sync): re-enact the reported gate rewrite and pin the causal-order contract`.
+23. Tag `story/1-report`.
 
 ### Beat 2 — sync-1 (meshwork-demo-notes-sync)
 
@@ -377,7 +382,7 @@ Author `claude (notes-2)`.
 
    The replay asserts both rows.
 4. Patch `3a-cli-notesync-v0.2`: tag `v0.2.0` in Cargo.toml, and the two `#[ignore = "waits on @ASK@"]` lines removed. Then `cargo build` once, so the v0.2.0 fetch and the `Cargo.lock` update happen in the replay, not inside a verify run, whose environment keeps only `PATH`, `HOME`, `CARGO_HOME` and `TMPDIR`. `Cargo.lock` is committed with the bump.
-5. `meshwork cover $ASK --repin`, then `meshwork close $ASK`. The contract test is green.
+5. `meshwork cover $ASK --repin`, then `meshwork close $ASK`. The contract test is green. Then `meshwork ready` lists `$HISTORY`: closing the ask released the task notes-1 held behind it. The replay asserts the line.
 6. `meshwork reopen $LABEL`, then `meshwork set $LABEL --parent $CASE`.
 7. Patch `3b-cli-label-test`: `edited_label_never_reads_ahead`. The phone stores the laptop's fast-stamped change, then writes its own; its `list` must not read "edited in …". The replay runs the test once to show the failure line, which reads `edited in 5 minutes`.
 8. `meshwork start $LABEL` — red.
