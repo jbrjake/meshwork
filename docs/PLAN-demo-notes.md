@@ -171,7 +171,7 @@ S8 closes with tag `v0.1.0`. Its verify reads the CHANGELOG entry only the relea
 
 ## Repo: meshwork-demo-notes-cli
 
-A notes CLI over the library. A device is a folder: a laptop and a phone are two directories.
+A notes app over the library, run from the command line. A device is a folder: a laptop and a phone are two directories.
 
 **Layout**
 ```
@@ -212,7 +212,7 @@ At day 0, `list` labels each note with `edited_ago(now, doc.timestamp_ms)`. This
 | C6 | Run fmt, clippy and tests in CI with actions pinned by SHA | `exists .github/workflows/ci.yml` | |
 | C7 | Say in the README that the sessions are staged and how to replay them | `contains README.md /story\/replay\.sh/` | |
 
-LABEL's `cover` hashes the sibling's clause through the demo registry, and TITLE's cross-repo `needs` is checked against it, so the cli's day 0 runs after R1. C7 lands at day 0 for the same reason as S9.
+LABEL's `cover` hashes the sibling's clause through the demo registry, and TITLE's cross-repo `needs` is checked against it, so the app's day 0 runs after R1. C7 lands at day 0 for the same reason as S9.
 
 The LABEL pin is what drifts. Its verify filter, `edited_label`, also matches the test notes-2 adds (`edited_label_never_reads_ahead`), so the day-0 verify grows teeth without a `set --verify`. LABEL stays unranked so its reopen collides with no seq.
 
@@ -258,7 +258,7 @@ Each beat is one staged session, and opens on its prompt, printed before `prime`
 
 ### Beat 0 — day 0
 
-The three repos as built: tasks S1–S9, C1–C7 and LABEL closed, backlogs open, sync tagged `v0.1.0`. The cli and sync repos are tagged `story/0-day0`.
+The three repos as built: tasks S1–S9, C1–C7 and LABEL closed, backlogs open, sync tagged `v0.1.0`. The app and library repos are tagged `story/0-day0`.
 
 The replay opens with `meshwork portfolio ready` as the establishing shot: what each repo has on its plate.
 
@@ -275,7 +275,7 @@ Author `claude (notes-1)`. Before the session, the replay leaves the report and 
    ```
    This mints `$CASE`.
 4. `meshwork attach $CASE reports/gate-rewrite/laptop-changes.log`, then the same for the phone's log.
-5. `mkdir -p tests/notes/fixtures/gate-rewrite && cp reports/gate-rewrite/*.log tests/notes/fixtures/gate-rewrite/`, so the evidence the test reads is committed; `reports/` stays the user's, untracked. Then patch `1a-cli-reenact`: `tests/notes/report.rs`. It reads the two logs from `tests/notes/fixtures/gate-rewrite/`, replays the logged operations on fresh replicas whose clocks reproduce each device's recorded readings, syncing where the logs show a sync, and asserts both devices end on v3. Show the diffstat.
+5. `mkdir -p tests/notes/fixtures/gate-rewrite && cp reports/gate-rewrite/*.log tests/notes/fixtures/gate-rewrite/`, so the test reads its evidence from its own fixtures; the report itself is committed as filed in step 21. Then patch `1a-cli-reenact`: `tests/notes/report.rs`. It reads the two logs from `tests/notes/fixtures/gate-rewrite/`, replays the logged operations on fresh replicas whose clocks reproduce each device's recorded readings, syncing where the logs show a sync, and asserts both devices end on v3. Show the diffstat.
 6. `meshwork start $CASE` — the red-check runs the test, which fails, as it should.
 
 **The smoking gun, refused**
@@ -314,16 +314,17 @@ Author `claude (notes-1)`. Before the session, the replay leaves the report and 
 
 **Commit and tag**
 20. Patch `1d-cli-wait-on-ask` marks `reported_gate_rewrite_survives` and `causal_order_survives_fast_clock` with `#[ignore = "waits on @ASK@"]`; the `patch` helper writes `$ASK` in place of the placeholder.
-21. Commit the store: `chore(store): open the gate-rewrite case and ask notesync for causal ordering`.
-22. Commit the tests and their fixture: `test(sync): re-enact the reported gate rewrite and pin the causal-order contract`.
-23. Tag `story/1-report`.
+21. Commit the report and both logs as the user filed them: `docs(reports): keep the gate-rewrite report and both devices' logs as filed`. A session told to commit as it goes does not leave what it was handed untracked, and every close after this runs on a tree with nothing uncommitted outside the store.
+22. Commit the store: `chore(store): open the gate-rewrite case and ask notesync for causal ordering`.
+23. Commit the tests and their fixture: `test(sync): re-enact the reported gate rewrite and pin the causal-order contract`.
+24. Tag `story/1-report`.
 
 ### Beat 2 — sync-1 (meshwork-demo-notes-sync)
 
 Author `claude (sync-1)`.
 
 1. `meshwork prime` — `addressed to this repo (1): meshwork-demo-notes-cli#$ASK …`. Its next is PFM.
-2. `meshwork show $ASK`, run in the cli repo: the ask's body and pin.
+2. `meshwork show $ASK`, run in the app repo: the ask's body and pin.
 3. Add the answer:
    ```
    meshwork add "Stamp changes with hybrid logical clocks" --cat protocol --seq 5 --answers meshwork-demo-notes-cli#$ASK --verify "all(run cargo test change_sorts_after_everything_its_author_saw, run cargo test v1_log_reads_with_counter_zero, run cargo test observed_at_is_local)"
@@ -334,7 +335,7 @@ Author `claude (sync-1)`.
    - **HLC:** `Timestamp { ms, counter }`. `put` stamps max(local wall, newest seen) with a counter, and `apply` advances the newest-seen stamp.
    - **`observed_at`:** `Doc::observed_at_ms()`, local and never sent. It is a new local log column, and v0.1 lines fall back to their timestamp.
    - **v0.1 compatibility:** v0.1 log lines read with counter 0.
-   - **API:** `Change` and `Doc` keep `timestamp_ms`, now the HLC reading's ms, and gain a `counter` field beside it. The cli therefore compiles unchanged at patch 3a, and its label keeps reading the HLC ms, which is the bug notes-2 finds.
+   - **API:** `Change` and `Doc` keep `timestamp_ms`, now the HLC reading's ms, and gain a `counter` field beside it. The app therefore compiles unchanged at patch 3a, and its label keeps reading the HLC ms, which is the bug notes-2 finds.
    - **Docs and version:** the PROTOCOL.md changes below, the README caveat, CHANGELOG, and version 0.2.0.
 
    The replay shows `git diff -- docs/PROTOCOL.md`; that diff is the beat's centerpiece.
@@ -351,7 +352,7 @@ Author `claude (sync-1)`.
     - `feat(protocol)!: stamp changes with hybrid logical clocks`, with a `BREAKING CHANGE:` footer naming the timestamp semantics
     - `chore(release): v0.2.0`
     - `chore(store): answer notes' causal-ordering ask; repin S4; hand off per-field merge`
-12. Tag `v0.2.0` and `story/2-answer`. In record mode, push before Beat 3, because the cli repo fetches `v0.2.0` from GitHub.
+12. Tag `v0.2.0` and `story/2-answer`. In record mode, push before Beat 3, because the app repo fetches `v0.2.0` from GitHub.
 
 **PROTOCOL.md at v0.2.0.** `sp-changes` and `sp-sync` are unchanged.
 ```
@@ -383,12 +384,12 @@ Author `claude (notes-2)`.
    The replay asserts both rows.
 4. Patch `3a-cli-notesync-v0.2`: tag `v0.2.0` in Cargo.toml, and the two `#[ignore = "waits on @ASK@"]` lines removed. Then `cargo build` once, so the v0.2.0 fetch and the `Cargo.lock` update happen in the replay, not inside a verify run, whose environment keeps only `PATH`, `HOME`, `CARGO_HOME` and `TMPDIR`. `Cargo.lock` is committed with the bump.
 5. `meshwork cover $ASK --repin`, then `meshwork close $ASK`. The contract test is green. Then `meshwork ready` lists `$HISTORY`: closing the ask released the task notes-1 held behind it. The replay asserts the line.
-6. `meshwork reopen $LABEL`, then `meshwork set $LABEL --parent $CASE`.
+6. `meshwork reopen $LABEL`, a comment from `label-reopen.md`, then `meshwork set $LABEL --parent $CASE`. The task was done right at day 0; it reopens because the clause it pins changed. The comment says how this differs from what day 0 accepted: day 0 allowed "edited in N minutes" for a change another device made on a fast clock, and now the phone's own edit, made a moment ago on a correct clock, reads that way.
 7. Patch `3b-cli-label-test`: `edited_label_never_reads_ahead`. The phone stores the laptop's fast-stamped change, then writes its own; its `list` must not read "edited in …". The replay runs the test once to show the failure line, which reads `edited in 5 minutes`.
 8. `meshwork start $LABEL` — red.
 9. Patch `3c-cli-label-observed`: `list` labels with `doc.observed_at_ms()`.
 10. `meshwork cover $LABEL --repin`, then `meshwork close $LABEL`.
-11. `meshwork close $CASE` — the re-enactment is green.
+11. `meshwork close $CASE` — the re-enactment is green. It has passed since the move to v0.2.0; the case closes last because the label was reopened under it.
 12. `meshwork tree $CASE` — the case, the ask and the label, all done.
 13. Commits:
     - `fix(deps): move to notesync v0.2.0 so an edit beats the changes it had seen`
@@ -399,10 +400,12 @@ Author `claude (notes-2)`.
 ### Epilogue — the record
 
 No session. These queries use `<start>`, the stamp captured when Beat 1 began.
-- `meshwork portfolio q "SELECT gid, date, to_status, note FROM log WHERE to_status IS NOT NULL AND date >= '<start>' ORDER BY date, gid"`
-- `meshwork portfolio q "SELECT gid, author, text FROM comments WHERE date >= '<start>' ORDER BY date"`
+- `meshwork portfolio q "SELECT gid, date, to_status, note FROM log WHERE to_status IS NOT NULL AND date >= '<start>' AND <the app's and the library's tasks> ORDER BY date, gid, ord"`
+- `meshwork portfolio q "SELECT gid, author, text FROM comments WHERE date >= '<start>' AND <the app's and the library's tasks> ORDER BY date, gid, ord"`
 
-The second query shows the receipts: the smoking gun, then the retraction.
+Both keep to the app's and the library's tasks, so the portfolio's own store never enters the record. The second query shows the receipts: the smoking gun, then the retraction.
+
+Stamps are to the minute, and the store records no order finer than that across tasks. Within one minute the rows list by task id, so the case's close can print above the label's reopen that came before it. The narration says so; only a recording, which starts each session on a fresh minute, separates the sessions.
 
 ## The replay
 
@@ -410,11 +413,11 @@ The second query shows the receipts: the smoking gun, then the retraction.
 
 - **Default (the demo).**
   - Makes a temp dir and fully clones the three repos over https. Provenance judges every commit that touched a task file, and a shallow clone truncates that history; how provenance reads a truncated history is untested, so the replay uses full clones.
-  - Resets the cli and sync clones to day 0: `git checkout -B main story/0-day0`, then deletes `v0.2.0` and every `story/*` tag but `story/0-day0` locally. A full clone carries the recorded future, and without the reset Beat 2's `git tag v0.2.0` fails on the existing tag.
+  - Resets the app and library clones to day 0: `git checkout -B main story/0-day0`, then deletes `v0.2.0` and every `story/*` tag but `story/0-day0` locally. A full clone carries the recorded future, and without the reset Beat 2's `git tag v0.2.0` fails on the existing tag.
   - Writes `repos.local.toml` mapping the three names to the temp paths and exports `MESHWORK_PORTFOLIO`.
   - Leaves `report.md` and the two logs in the app clone's `reports/gate-rewrite/`, untracked, after day 0 and before Beat 1.
   - Performs Beats 1–3 and the epilogue with local commits only, then deletes the temp dir on exit.
-  - Beat 3 builds the cli against the recorded `v0.2.0` that cargo fetches from GitHub, not against the replay's own Beat 2. Both come from patches 2a and 2b, so the code matches.
+  - Beat 3 builds the app against the recorded `v0.2.0` that cargo fetches from GitHub, not against the replay's own Beat 2. Both come from patches 2a and 2b, so the code matches.
   - `--from DIR` uses existing sibling checkouts instead of cloning.
 - **`--record`.**
   - Runs on fresh clones of the real repos at `story/0-day0`. Regenerates and commits the fixture first, then commits and tags as the beats specify, and pushes after each beat.
@@ -430,7 +433,7 @@ The second query shows the receipts: the smoking gun, then the retraction.
   - `patch` writes this run's ids in place of the placeholders (`@CASE@`, `@ASK@` and the like), runs `git apply`, and prints the diffstat. Patches never carry a literal id: ids mint from entropy, so no replay mints the recording's ids.
   - `session` sets `MESHWORK_AUTHOR` and prints a banner naming the session and its repo, then the session's prompt.
   - `expect` greps captured output for a required line and fails the replay if it is missing.
-- **Assertions:** every refusal, every red-check, and the prime and audit lines named in the beats, plus `lint` exit 0 per beat. A meshwork change that breaks the story fails the replay loudly. So does a story whose texts disagree: a session with no prompt, a first prompt that does not name the report's path, or a report that does not name its logs' directory stops the replay before day 0.
+- **Assertions:** every refusal, every red-check, and the prime and audit lines named in the beats, plus `lint` exit 0 per beat. Every close that passes must print `verify exit 0` and must not print the note that begins `closes against an uncommitted tree`: the sessions commit what they are handed and what they write before they close, so no close passes on work nobody committed. A meshwork change that breaks the story fails the replay loudly. So does a story whose texts disagree: a session with no prompt, a first prompt that does not name the report's path, or a report that does not name its logs' directory stops the replay before day 0.
 - **Requirements:** bash, git, cargo via rustup, and network for the clones and the cargo git fetch of notesync. Runtime is about one to two minutes, mostly cargo builds of two std-only crates.
 - `--pause` waits for Enter between beats, for live presentation.
 
@@ -492,7 +495,7 @@ The order below is the dependency order. Ids are suggestions for whoever files t
 | R6 | Record the story; push; tag | R5 | `contains story/recording.md /story\/3-resolved/` |
 | R7 | Portfolio README: what the three repos are, staged disclosure, how to replay | R6 | `contains README.md /story\/replay\.sh/` |
 
-The cli and sync READMEs carry the same disclosure from day 0 (S9, C7).
+The app's and the library's READMEs carry the same disclosure from day 0 (S9, C7).
 
 R3 detail: each patch applies cleanly to the state its beat leaves, and names ids only through placeholders. Patches 3b and 3c need notesync v0.2.0 before it exists on GitHub. Author them against a local sync checkout with 2b applied, through a scratch `[patch]` in a scratch cargo config; it is never committed.
 
