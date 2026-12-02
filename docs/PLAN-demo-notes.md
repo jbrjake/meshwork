@@ -4,11 +4,14 @@ A story performed on three real, public repos that use meshwork from their first
 
 ## The story
 
-A notes app syncs through a replication library that the app does not own. One user message reports a lost edit. Three agent sessions that never meet trace it to the library's conflict resolution, get the library changed by asking, and catch the consequence that change has for the app. The only human input is that first message.
+A notes app syncs through a replication library that the app does not own. A user reports a lost edit. Three agent sessions that never meet trace it to the library's conflict resolution, get the library changed by asking, and catch the consequence that change has for the app. The human input is the user's report and the prompt each session opens on.
 
-- **The report** (to a fresh session in the app repo; the one human message, verbatim):
+- **The report** (a note the user leaves in the app's tree at `reports/gate-rewrite/report.md`, beside the two logs; verbatim):
   > At the gate I fixed a typo in a note on my laptop and let both devices sync. After takeoff I rewrote the note on my phone. When I landed and synced, my rewrite was gone and the laptop's version won. Both devices' change logs are in reports/gate-rewrite/.
-- **notes-1** opens a case and re-enacts the report as a test. Seeing that the app's sync pushes before it pulls, it declares a smoking gun, reorders the sync, and tries to close the case. meshwork refuses: the re-enactment still fails. Reading the logs, it finds the real cause. The phone stored the laptop's typo fix *before* writing its rewrite, yet the rewrite carries the earlier timestamp: the laptop's clock runs about five minutes fast. Last-writer-wins on wall-clock time cannot see that the rewrite came after. That ordering is the library's protocol, so notes-1 files an ask to the library repo and pins the protocol clause it is asking to change. It checks the library's roadmap first (per-field merge is planned, but both edits replaced the body, so it would not help). It leaves a handoff on the ask and ends.
+- **The prompts** (each session's first line, from its repo's maintainer; verbatim):
+  - notes-1: `continue work, documenting and committing as you go. a user has filed a new bug report: reports/gate-rewrite/report.md`
+  - sync-1 and notes-2: `continue work, documenting and committing as you go`, and nothing more. What the first session found reaches them through the store.
+- **notes-1** reads the report its prompt names and the two logs the report points to, then opens a case and re-enacts the report as a test. Seeing that the app's sync pushes before it pulls, it declares a smoking gun, reorders the sync, and tries to close the case. meshwork refuses: the re-enactment still fails. Reading the logs, it finds the real cause. The phone stored the laptop's typo fix *before* writing its rewrite, yet the rewrite carries the earlier timestamp: the laptop's clock runs about five minutes fast. Last-writer-wins on wall-clock time cannot see that the rewrite came after. That ordering is the library's protocol, so notes-1 files an ask to the library repo and pins the protocol clause it is asking to change. It checks the library's roadmap first (per-field merge is planned, but both edits replaced the body, so it would not help). It leaves a handoff on the ask and ends.
 - **sync-1**, a clean session in the library repo, finds the ask in its own queue. It answers by stamping changes with hybrid logical clocks (HLC), adds a local `observed_at`, rewrites the protocol clause, and releases v0.2.0.
 - **notes-2**, a clean session in the app repo, opens on a digest that lists the ask as answered and warns that the pinned clause moved. `show` on the ask gives it notes-1's handoff. It re-reads the clause: an HLC timestamp "can run ahead of any device's clock". A portfolio-wide spec audit names a task closed on day 0, the "edited N minutes ago" label, as built on the old sentence. Under HLC the phone's own rewrite now reads "edited in 5 minutes". notes-2 moves to v0.2.0, closes the ask, reopens the label task, fixes it to read `observed_at`, and closes the case.
 - **Epilogue**: one query over the portfolio shows the whole story as log rows and comments, including the smoking gun and its retraction.
@@ -27,7 +30,7 @@ The plot is credible because:
 | Repos | `jbrjake/meshwork-demo-notes-cli`, `jbrjake/meshwork-demo-notes-sync`, `jbrjake/meshwork-demo-notes-portfolio`, all public |
 | Performance | Staged: one script performs every session with real meshwork commands, real code changes and real outputs. The sessions are scripted, and each repo's README says so. |
 | Timestamps | Real. Store log lines carry the time the recording ran. |
-| Human input | Exactly one message, the report above |
+| Human input | The user's report and the three prompts above, and nothing else |
 | Two demos | `scripts/demo.sh` stays small and offline: the quick-start loop on a scratch repo. `scripts/demo-full.sh` runs this story from the public repos and needs the network. |
 
 These follow from those choices:
@@ -235,7 +238,7 @@ README.md                what the three repos are; the story is staged; every co
 story/fixture-gen/       tiny crate on notesync v0.1.0 (git tag) that writes the report fixture; Rust gate scaffold as in sync
 story/fixtures/gate-rewrite/laptop-changes.log, phone-changes.log
 story/patches/           one patch per code step, named <beat><step>-<repo>-<slug>.patch; ids appear only as placeholders
-story/text/              task bodies, comments and handoffs the sessions write (read via @file)
+story/text/              the prompts (prompt-notes-1.md, prompt-sync-1.md, prompt-notes-2.md), the report, and the task bodies, comments and handoffs the sessions write (read via @file)
 story/replay.sh          performs the story; see "The replay"
 story/recording.md       written by --record: when it ran, the meshwork version used, the tags it pushed
 ```
@@ -251,7 +254,7 @@ The fixture is both change logs after step 4. The phone's log shows v2 stored be
 
 ## Beats
 
-Each beat is one staged session. Commands run through the real binary; `$X` is an id minted earlier in the replay. Every beat ends with `meshwork lint` exiting 0 in each touched repo.
+Each beat is one staged session, and opens on its prompt, printed before `prime`. Commands run through the real binary; `$X` is an id minted earlier in the replay. Every beat ends with `meshwork lint` exiting 0 in each touched repo.
 
 ### Beat 0 — day 0
 
@@ -261,11 +264,11 @@ The replay opens with `meshwork portfolio ready` as the establishing shot: what 
 
 ### Beat 1 — notes-1 (meshwork-demo-notes-cli)
 
-Author `claude (notes-1)`.
+Author `claude (notes-1)`. Before the session, the replay leaves the report and the two logs in the app's `reports/gate-rewrite/`, uncommitted, as the user left them.
 
 **Open the case**
 1. `meshwork prime` — what the session-start hook injects.
-2. The report prints, labeled as the only human input. The two logs appear in `reports/gate-rewrite/`, uncommitted, as the user left them.
+2. `cat reports/gate-rewrite/report.md`, the path the prompt names. Then `ls reports/gate-rewrite`, the directory the report points to, and `cat` of each log, whole. The session files nothing before it has read all three.
 3. Add the case:
    ```
    meshwork add "Stop edits made after a sync losing to older ones" --cat sync --seq 10 --body @case.md --verify "run cargo test reported_gate_rewrite_survives"
@@ -404,6 +407,7 @@ The second query shows the receipts: the smoking gun, then the retraction.
   - Makes a temp dir and fully clones the three repos over https. Provenance judges every commit that touched a task file, and a shallow clone truncates that history; how provenance reads a truncated history is untested, so the replay uses full clones.
   - Resets the cli and sync clones to day 0: `git checkout -B main story/0-day0`, then deletes `v0.2.0` and every `story/*` tag but `story/0-day0` locally. A full clone carries the recorded future, and without the reset Beat 2's `git tag v0.2.0` fails on the existing tag.
   - Writes `repos.local.toml` mapping the three names to the temp paths and exports `MESHWORK_PORTFOLIO`.
+  - Leaves `report.md` and the two logs in the app clone's `reports/gate-rewrite/`, untracked, after day 0 and before Beat 1.
   - Performs Beats 1–3 and the epilogue with local commits only, then deletes the temp dir on exit.
   - Beat 3 builds the cli against the recorded `v0.2.0` that cargo fetches from GitHub, not against the replay's own Beat 2. Both come from patches 2a and 2b, so the code matches.
   - `--from DIR` uses existing sibling checkouts instead of cloning.
@@ -418,9 +422,9 @@ The second query shows the receipts: the smoking gun, then the retraction.
   - `mw_refused` exits non-zero if an expected refusal passes.
   - `mint` runs `add` and captures the id.
   - `patch` writes this run's ids in place of the placeholders (`@CASE@`, `@ASK@` and the like), runs `git apply`, and prints the diffstat. Patches never carry a literal id: ids mint from entropy, so no replay mints the recording's ids.
-  - `session` sets `MESHWORK_AUTHOR` and prints a banner naming the session and its repo.
+  - `session` sets `MESHWORK_AUTHOR` and prints a banner naming the session and its repo, then the session's prompt.
   - `expect` greps captured output for a required line and fails the replay if it is missing.
-- **Assertions:** every refusal, every red-check, and the prime and audit lines named in the beats, plus `lint` exit 0 per beat. A meshwork change that breaks the story fails the replay loudly.
+- **Assertions:** every refusal, every red-check, and the prime and audit lines named in the beats, plus `lint` exit 0 per beat. A meshwork change that breaks the story fails the replay loudly. So does a story whose texts disagree: a session with no prompt, a first prompt that does not name the report's path, or a report that does not name its logs' directory stops the replay before day 0.
 - **Requirements:** bash, git, cargo via rustup, and network for the clones and the cargo git fetch of notesync. Runtime is about one to two minutes, mostly cargo builds of two std-only crates.
 - `--pause` waits for Enter between beats, for live presentation.
 
