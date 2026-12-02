@@ -169,9 +169,58 @@ pub fn set_entry_list(
     replace_block(text, key, Some(&rendered), Some(&rendered))
 }
 
+/// Whether `key:` writes its list as a flow sequence on the key line
+/// (`key: [a, b]`, `key: []`, or one left open to run over further lines)
+/// rather than as `  - item` lines under it. A dash line appended under a
+/// flow sequence is not YAML, so a caller rewrites such a list whole with
+/// [`set_list`], from the items as parsed.
+#[must_use]
+pub fn is_flow_list(text: &str, key: &str) -> bool {
+    let prefix = format!("{key}:");
+    split_frontmatter(text).is_ok_and(|(fm, _)| {
+        fm.lines()
+            .find(|l| l.starts_with(&prefix))
+            .is_some_and(|l| l[prefix.len()..].trim_start().starts_with('['))
+    })
+}
+
+/// Remove the block-list item `item` under `key:`, every other line kept
+/// byte-for-byte. The list is a block list; see [`is_flow_list`].
+///
+/// # Errors
+/// When fences are missing, or `item` is not an item of the list.
+pub fn remove_block_item(text: &str, key: &str, item: &str) -> Result<String, String> {
+    let (fm, tail) = split_frontmatter(text)?;
+    let prefix = format!("{key}:");
+    let fm_lines: Vec<&str> = fm.lines().collect();
+    let slot = fm_lines
+        .iter()
+        .position(|l| l.starts_with(&prefix))
+        .and_then(|at| block_item_at(&fm_lines, at, item));
+    let Some(i) = slot else {
+        return Err(format!("{key}: {item} is not among the task's {key} links"));
+    };
+    let kept: Vec<&str> = fm_lines
+        .iter()
+        .enumerate()
+        .filter_map(|(n, l)| (n != i).then_some(*l))
+        .collect();
+    Ok(format!("---\n{}{tail}", kept.join("\n")))
+}
+
+/// The line of the block list under the key at `key_at` whose item is
+/// `item`, its trailing ` # …` hand comment set aside.
+fn block_item_at(fm_lines: &[&str], key_at: usize, item: &str) -> Option<usize> {
+    (key_at + 1..block_end(fm_lines, key_at)).find(|i| {
+        let written = fm_lines[*i].trim_start().strip_prefix("- ").unwrap_or("");
+        written.split(" #").next().unwrap_or(written).trim() == item
+    })
+}
+
 /// Append one `  - item` to the indented block list under `key:`, creating
 /// the key when absent. Existing items — including their trailing `# …`
 /// hand comments — are preserved byte-for-byte (mw-0f4j: `set --docs`).
+/// The list is a block list or absent; see [`is_flow_list`].
 ///
 /// # Errors
 /// When fences are missing, like [`set_scalar`].
@@ -315,13 +364,8 @@ pub fn replace_block_item(text: &str, key: &str, old: &str, new: &str) -> Result
         items[slot] = new.to_string();
         return set_list(text, key, &items);
     }
-    let end = block_end(&fm_lines, at);
     let mut lines: Vec<String> = fm_lines.iter().map(ToString::to_string).collect();
-    let slot = (at + 1..end).find(|i| {
-        let item = fm_lines[*i].trim_start().strip_prefix("- ").unwrap_or("");
-        item.split(" #").next().unwrap_or(item).trim() == old
-    });
-    let Some(i) = slot else {
+    let Some(i) = block_item_at(&fm_lines, at, old) else {
         return Err(format!("{key}: {old} is not among the task's {key} links"));
     };
     let comment = fm_lines[i]

@@ -99,7 +99,9 @@ meshwork set mw-k7f3 --handoff @handoff.md
 
 `--title`, `--body`, `--cat`, `--parent`, `--from`, `--to` and `--answers`
 replace the value; `--relates` appends. An empty `--handoff` or `--body`
-clears it. A retitle never renames the file.
+clears it. A retitle never renames the file. `--docs` never leaves a link
+twice: appending one the task has changes nothing and says `is already
+linked`, and replacing onto one drops the old link.
 
 Edges, without opening the file:
 

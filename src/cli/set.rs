@@ -11,8 +11,8 @@
 //! clean and hand-written `# …` comments survive.
 
 use crate::edit::{
-    append_block_item, append_section_entry, remove_scalar, replace_block_item, set_block,
-    set_body, set_list, set_scalar,
+    append_block_item, append_section_entry, is_flow_list, remove_block_item, remove_scalar,
+    replace_block_item, set_block, set_body, set_list, set_scalar,
 };
 use crate::parse::ParsedTask;
 use crate::write::yaml_scalar;
@@ -214,8 +214,10 @@ pub(crate) fn run(args: &SetArgs, json: bool) -> Result<(), String> {
             ))
         }
     };
-    let (text, set_fields) = apply_fields(args, &root, text, &current)?;
-    located.write(&text)?;
+    let applied = apply_fields(args, &root, text.clone(), &current)?;
+    if applied.text != text {
+        located.write(&applied.text)?;
+    }
     // Approve-at-mint (§12b as amended 2026-08-21, mw-51x0wty): replacing
     // the text is authoring it — record this clone's approval; every
     // other clone re-gates on the new text by construction. Best-effort.
@@ -228,37 +230,100 @@ pub(crate) fn run(args: &SetArgs, json: bool) -> Result<(), String> {
     if json {
         crate::cli::emit_json(
             "set",
-            &serde_json::json!({ "id": args.id, "set": set_fields }),
+            &serde_json::json!({
+                "id": args.id, "set": applied.set, "already_linked": applied.already_linked,
+            }),
         );
     } else {
-        for field in &set_fields {
+        for field in &applied.set {
             println!("{} {field} set", args.id);
+        }
+        for link in &applied.already_linked {
+            println!(
+                "{} docs: {link} is already linked, nothing changed",
+                args.id
+            );
         }
     }
     Ok(())
 }
 
-/// Every field edit in flag order over the file text; returns the new
-/// text and the names of the fields it set, for the report.
+/// What the field edits came to.
+struct Applied {
+    /// The file's new text.
+    text: String,
+    /// The fields set, in flag order, for the report.
+    set: Vec<&'static str>,
+    /// `--docs` links the task already carried, left as they were.
+    already_linked: Vec<String>,
+}
+
+/// The `--docs` edits in flag order over the links the task carries, as
+/// parsed. A link is never written twice: an append of one the task
+/// carries is skipped and returned, and a replace onto one drops the old
+/// link. A flow list (`docs: [a, b]`) is rewritten whole from the links; a
+/// block list is edited a line at a time, so its hand comments stay.
+fn apply_docs(
+    edits: &DocsEdits,
+    mut text: String,
+    carried: &[String],
+) -> Result<(String, Vec<String>), String> {
+    let mut links = carried.to_vec();
+    let mut already = Vec::new();
+    for group in edits.iter() {
+        match group.as_slice() {
+            [link] if links.contains(link) => already.push(link.clone()),
+            [link] => {
+                links.push(link.clone());
+                text = if is_flow_list(&text, "docs") {
+                    set_list(&text, "docs", &links)?
+                } else {
+                    append_block_item(&text, "docs", link)?
+                };
+            }
+            [old, new] => {
+                let Some(slot) = links.iter().position(|l| l == old) else {
+                    return Err(format!("docs: {old} is not among the task's docs links"));
+                };
+                if old == new {
+                    already.push(new.clone());
+                    continue;
+                }
+                let carries_new = links.contains(new);
+                if carries_new {
+                    links.remove(slot);
+                } else {
+                    links[slot].clone_from(new);
+                }
+                text = if is_flow_list(&text, "docs") {
+                    set_list(&text, "docs", &links)?
+                } else if carries_new {
+                    remove_block_item(&text, "docs", old)?
+                } else {
+                    replace_block_item(&text, "docs", old, new)?
+                };
+            }
+            _ => return Err("--docs takes one link to append, or <old> <new> to replace".into()),
+        }
+    }
+    Ok((text, already))
+}
+
+/// Every field edit in flag order over the file text.
 fn apply_fields(
     args: &SetArgs,
     root: &std::path::Path,
     mut text: String,
     current: &crate::parse::Task,
-) -> Result<(String, Vec<&'static str>), String> {
+) -> Result<Applied, String> {
     let mut set_fields: Vec<&'static str> = Vec::new();
     if let Some(seq) = args.seq {
         text = set_scalar(&text, "seq", Some(&seq.to_string()))?;
         set_fields.push("seq");
     }
-    for group in args.docs.iter() {
-        text = match group.as_slice() {
-            [link] => append_block_item(&text, "docs", link)?,
-            [old, new] => replace_block_item(&text, "docs", old, new)?,
-            _ => return Err("--docs takes one link to append, or <old> <new> to replace".into()),
-        };
-    }
-    if !args.docs.is_empty() {
+    let (linked, already_linked) = apply_docs(&args.docs, text.clone(), &current.docs)?;
+    if linked != text {
+        text = linked;
         set_fields.push("docs");
     }
     if let Some(handoff) = &args.handoff {
@@ -328,7 +393,11 @@ fn apply_fields(
         text = set_scalar(&text, "answers", Some(&yaml_scalar(answers)))?;
         set_fields.push("answers");
     }
-    Ok((text, set_fields))
+    Ok(Applied {
+        text,
+        set: set_fields,
+        already_linked,
+    })
 }
 
 /// Word-wrap to `width` columns; explicit newlines in the input are kept.
