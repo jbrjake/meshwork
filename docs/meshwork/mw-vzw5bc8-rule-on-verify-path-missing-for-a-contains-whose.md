@@ -7,12 +7,13 @@ docs:
   - .claude/skills/meshwork/references/verifies.md#shapes
   - README.md#work-loop
 verify: "all(contains README.md /all.exists repro.log/, contains README.md /all.exists docs.postmortem.md/, lacks README.md /warning.verify-path-missing/, contains scripts/demo.sh /all.exists repro.log/, run cargo test lint_contains_on_own_deliverable, run cargo test demo_script)"
-status: doing
+status: blocked
 created: 2026-11-17T20:35Z
 seq: 135
 parent: mw-pgdgnfm
 claimed-by: claude (502a8e67-ffdf-4aa0-98cf-5875cf77a1eb)
 attachments: [attachments/mw-vzw5bc8/README-lint-example.patch]
+blocked-reason: "README.md's draft is in the tree, uncommitted, for the owner to review and commit (his word, 2026-12-02). Do not commit it and do not discard it. When he has committed it: reopen, close."
 ---
 
 The owner, 2026-12-02, in session (the whole ruling is the comment below): a bare `contains` "is
@@ -42,6 +43,7 @@ seed), never edited by hand.
 ## log
 - 2026-11-17T20:35Z created
 - 2026-12-02T20:53Z open→doing — claimed by claude (502a8e67-ffdf-4aa0-98cf-5875cf77a1eb)
+- 2026-12-02T21:02Z doing→blocked — README.md's draft is in the tree, uncommitted, for the owner to review and commit (his word, 2026-12-02). Do not commit it and do not discard it. When he has committed it: reopen, close.
 
 ## comments
 - 2026-12-02T19:54Z [claude (31f8785e-5f34-4a8b-9f2a-3491c26f6126)] Owner ruling, 2026-12-02, in session: "the way i would _expect_ it to work is to require an 'exists' check in the verify. on tasks with that, lint should not warn when the file doesn't exist. ever. because what matters is it exists when it closes. if the file goes away after, that doesn't mean the task is broken, it could just mean the project refactored later. so when someone is doing a contains and the task creates the file, they need to do a compound verify with an exists and contains, to avoid lint. if it's just a contains, it's implying the file should already exist, and so it should warn on lint."
@@ -59,3 +61,4 @@ seed), never edited by hand.
   Two things in the draft are the owner's to read:
   1. The sentence under the lint fence is new prose: "It says nothing about `repro.log` or `docs/postmortem.md`, even though neither exists yet. That's the `exists` in those two verifies: it tells `lint` the task is there to write the file. A bare `contains` means the file should already be there, and `lint` warns when it isn't."
   2. The refused close in the closing-tasks fence now reads `verify failed — exists repro.log: no such path`, because `all(…)` stops at its first failing arm. It read `contains repro.log: missing file — a file that is not there cannot be read` before.
+- 2026-12-02T21:02Z [claude (502a8e67-ffdf-4aa0-98cf-5875cf77a1eb)] The owner, 2026-12-02, in session, asked whether to leave the README draft for him or commit it on his word: "yeah i'll review the readme changes when i'm ready, leave them uncommitted". Gate green over 147d516 with the draft in the tree (all nine sections; the README replay ran the draft). Nothing else remains on this task: once he has committed README.md, reopen and close. The verify is green on the draft as it stands.
