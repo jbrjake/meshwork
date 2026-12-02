@@ -12,6 +12,26 @@ const BOUNDARY_LINE: u64 = 750_000;
 
 const BOUNDARY_SCRIPT: &str = "${CLAUDE_PLUGIN_ROOT}/hooks/session-boundary.sh";
 
+/// The session the hook input names unless a test names another.
+const BOUNDARY_SESSION: &str = "0f3c9a52-7d1e-4a55-9d1b-5a1f0c2e7b11";
+
+/// Commit everything in the project, so the tree is clean until a test
+/// dirties it.
+fn boundary_commit(repo: &Path, message: &str) {
+    let commit = ["commit", "-qm", message];
+    let who = ["-c", "user.name=Fixture User", "-c", "user.email=fixture@example.invalid"];
+    git(repo, &["add", "-A"]);
+    git(repo, &[&who[..], &commit[..]].concat());
+}
+
+/// The alpha store as a session finds it: committed, and with no shim, so
+/// the hook has only git to ask about it.
+fn boundary_project() -> (tempfile::TempDir, std::path::PathBuf) {
+    let (dir, repo) = fixture_repo("alpha");
+    boundary_commit(&repo, "the store as the session found it");
+    (dir, repo)
+}
+
 /// One assistant record the way Claude Code 2.1 writes it, a line per
 /// clause here and one line in the transcript. The usage totals lead, and a
 /// nested `iterations` list repeats their keys in another order: a reader
@@ -94,7 +114,7 @@ fn boundary_transcript(dir: &Path, context: u64) -> std::path::PathBuf {
 /// response quotes both verbs, the way a verb's output or a file read does.
 fn boundary_input(event: &str, command: &str, transcript: &Path) -> serde_json::Value {
     let mut input = serde_json::json!({
-        "session_id": "0f3c9a52-7d1e-4a55-9d1b-5a1f0c2e7b11",
+        "session_id": BOUNDARY_SESSION,
         "transcript_path": transcript,
         "cwd": "/somewhere/else",
         "permission_mode": "default",
@@ -116,15 +136,23 @@ fn boundary_input(event: &str, command: &str, transcript: &Path) -> serde_json::
 
 /// Run the hook as Claude Code does: the script itself with the verb it is
 /// registered for, the project named by `CLAUDE_PROJECT_DIR`, the event
-/// JSON on stdin. It must exit 0 and print nothing or one JSON object.
+/// JSON on stdin, from a directory that is not the project. It must exit 0
+/// and print nothing or one JSON object. What the hook asks of git and of
+/// the store sees this machine's configuration and registry no more than
+/// any other test does.
 fn boundary_says(project: &Path, verb: &str, input: &str) -> Option<serde_json::Value> {
     use std::io::Write as _;
     use std::process::Stdio;
     let mut child = std::process::Command::new(plugin_root().join("hooks/session-boundary.sh"))
         .arg(verb)
-        .current_dir(project)
+        .current_dir(project.parent().unwrap())
         .env("CLAUDE_PROJECT_DIR", project)
         .env("CLAUDE_PLUGIN_ROOT", plugin_root())
+        .env("HOME", project)
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env_remove("MESHWORK_PORTFOLIO")
+        .env_remove("MESHWORK_AUTHOR")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -169,7 +197,7 @@ fn boundary_sentence(context_k: u64) -> String {
 /// record's, whatever else in the transcript carries a number.
 #[test]
 fn plugin_hook_session_boundary_speaks_at_close() {
-    let (dir, project) = fixture_repo("alpha");
+    let (dir, project) = boundary_project();
     let past = boundary_transcript(dir.path(), 760_400);
     let at = boundary_transcript(dir.path(), BOUNDARY_LINE);
     let under = boundary_transcript(dir.path(), 740_000);
@@ -214,7 +242,7 @@ fn plugin_hook_session_boundary_speaks_at_close() {
 /// start, and neither is the output the hook input carries beside it.
 #[test]
 fn plugin_hook_session_boundary_reads_the_command_alone() {
-    let (dir, project) = fixture_repo("alpha");
+    let (dir, project) = boundary_project();
     let past = boundary_transcript(dir.path(), 760_400);
     for command in [
         "docs/meshwork/meshwork show az-k7f3",
@@ -255,7 +283,7 @@ fn boundary_refusal(context_k: u64, id: &str) -> serde_json::Value {
 /// gitignored cache.
 #[test]
 fn plugin_hook_session_boundary_refuses_a_start_once() {
-    let (dir, project) = fixture_repo("alpha");
+    let (dir, project) = boundary_project();
     let past = boundary_transcript(dir.path(), 812_000);
     let under = boundary_transcript(dir.path(), 300_000);
     let start = |command: &str, transcript: &Path, session: Option<&str>, pretty: bool| {
@@ -306,7 +334,7 @@ fn plugin_hook_session_boundary_refuses_a_start_once() {
 /// remembers could never be passed.
 #[test]
 fn plugin_hook_session_boundary_keeps_quiet_elsewhere() {
-    let (dir, project) = fixture_repo("alpha");
+    let (dir, project) = boundary_project();
     let past = boundary_transcript(dir.path(), 760_400);
     let close = "docs/meshwork/meshwork close az-k7f3";
     let start = "docs/meshwork/meshwork start az-k7f3";
@@ -371,8 +399,15 @@ fn plugin_hook_session_boundary_keeps_quiet_elsewhere() {
     let input = boundary_input("PreToolUse", start, &past).to_string();
     assert_eq!(
         boundary_says(&project, "start", &input),
-        spoken("PreToolUse"),
-        "no cache to remember a refusal in: the sentence, and the start goes ahead"
+        Some(serde_json::json!({"hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "additionalContext": format!(
+                "{}\n- 2 paths under docs/meshwork are uncommitted",
+                boundary_sentence(760)
+            ),
+        }})),
+        "no cache to remember a refusal in: the sentence, and the start goes ahead; \
+         the cache this test broke is what git reports"
     );
 }
 
