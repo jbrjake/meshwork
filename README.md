@@ -274,11 +274,11 @@ The other two warnings are about files that don't exist yet. They clear once the
 meshwork tries to prevent closing tasks without doing the work:
 
 ```
-$ meshwork close sa-jt7zg9w
-meshwork: sa-jt7zg9w stays open: verify failed — contains docs/postmortem.md: missing file — a file that is not there cannot be read
+$ meshwork close sa-nmvpyqr
+meshwork: sa-nmvpyqr stays open: verify failed — contains repro.log: missing file — a file that is not there cannot be read
 ```
 
-As you can see, there are limits to enforcement. An agent absolutely will just write that heading into a file to hit that requirement. meshwork isn't guaranteeing anything more than that the provided validation passes.
+As you can see, there are limits to enforcement. An agent absolutely will just write that line into a file to hit that requirement. meshwork isn't guaranteeing anything more than that the provided validation passes.
 
 *`close --waive "reason"` exists for the genuinely unverifiable. It's recorded and queryable as `WHERE waived IS NOT NULL` so you can track it.*
 
@@ -448,7 +448,7 @@ docs | 1
 (3 rows)
 ```
 
-The `## log` lines are a table too, with every status transition timestamped. On top of the seven raw tables sits a derived layer of thirteen views that's computed from the files on every query. `spans` is a row per stint in a state, so 'how long was that blocked?' is a `SELECT`. `facts` is a row per task with its queue, service and cycle hours. `graph` knows the structure:
+The `## log` lines are a table too, with every status transition timestamped. On top of the seven raw tables sits a derived layer of fourteen views that's computed from the files on every query. `spans` is a row per stint in a state, so 'how long was that blocked?' is a `SELECT`. `facts` is a row per task with its queue, service and cycle hours. `graph` knows the structure:
 
 ```
 $ meshwork q "SELECT id, unlock, depth FROM graph WHERE unlock > 0 ORDER BY unlock DESC"
