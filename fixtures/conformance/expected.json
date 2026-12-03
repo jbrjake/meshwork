@@ -397,7 +397,7 @@
       "",
       "docs/meshwork/cf-bl0cked-blocked-with-reason.md",
       "false",
-      "`blocked-reason` is required non-empty iff status is blocked. `owner-question`\nis carried and projected, never interpreted.",
+      "`blocked-reason` is required non-empty iff status is blocked. `director-question`\nis carried and projected, never interpreted.",
       "",
       "",
       "",

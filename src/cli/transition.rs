@@ -31,20 +31,20 @@ pub(crate) struct BlockArgs {
     /// Task id (e.g. az-k7f3).
     pub(super) id: String,
     /// Blocker + unblock condition — a bare "blocked" helps no one at
-    /// session start. Required unless --owner is given.
-    #[arg(long, required_unless_present = "owner", value_name = "TEXT")]
+    /// session start. Required unless --director is given.
+    #[arg(long, required_unless_present = "director", value_name = "TEXT")]
     reason: Option<String>,
-    /// A question only the owner can answer, held as state: prime leads
+    /// A question only the director can answer, held as state: prime leads
     /// with it until `reopen --answer` records the reply.
     #[arg(long, value_name = "QUESTION")]
-    owner: Option<String>,
+    director: Option<String>,
 }
 
 #[derive(clap::Args)]
 pub(crate) struct ReopenArgs {
     /// Task id (e.g. az-k7f3).
     pub(super) id: String,
-    /// The owner's reply to the question the task holds, in their words:
+    /// The director's reply to the question the task holds, in their words:
     /// recorded as a quoted comment, and the task is released. `@<file>`
     /// reads the file, `-` reads stdin.
     #[arg(long, value_name = "TEXT|@FILE|-")]
@@ -58,10 +58,10 @@ struct Carry<'a> {
     reason: Option<&'a str>,
     /// Who claims the task as it goes to `doing`.
     claim: Option<&'a str>,
-    /// `block --owner`: the question held with the block.
-    owner: Option<&'a str>,
-    /// `reopen --answer`: the owner's reply and who recorded it.
-    answer: Option<&'a super::owner_question::Answer>,
+    /// `block --director`: the question held with the block.
+    director: Option<&'a str>,
+    /// `reopen --answer`: the director's reply and who recorded it.
+    answer: Option<&'a super::director_question::Answer>,
 }
 
 #[derive(clap::Args)]
@@ -77,7 +77,7 @@ pub(crate) struct DropArgs {
 
 pub(crate) fn start(args: &StartArgs, json: bool) -> Result<(), String> {
     let root = crate::cli::require_store_root()?;
-    // Capture-before-verifiable gate (mw-6wdpz1b, owner-ruled): filing
+    // Capture-before-verifiable gate (mw-6wdpz1b, director-ruled): filing
     // without a verify: is legal; STARTING is not — writing the done-test
     // is the first unit of the work itself. Waive stays a close-time
     // concept for the genuinely unverifiable; this is the not-yet-specified.
@@ -147,7 +147,7 @@ fn held(id: &str, holder: &str, json: bool) {
 }
 
 pub(crate) fn block(args: &BlockArgs, json: bool) -> Result<(), String> {
-    for (field, text) in [("reason", &args.reason), ("owner", &args.owner)] {
+    for (field, text) in [("reason", &args.reason), ("director", &args.director)] {
         if let Some(text) = text {
             crate::cli::reject_controls(field, text, false)?;
             if text.trim().is_empty() {
@@ -160,7 +160,7 @@ pub(crate) fn block(args: &BlockArgs, json: bool) -> Result<(), String> {
     }
     let carry = Carry {
         reason: args.reason.as_deref(),
-        owner: args.owner.as_deref(),
+        director: args.director.as_deref(),
         ..Carry::default()
     };
     transition(
@@ -174,7 +174,7 @@ pub(crate) fn block(args: &BlockArgs, json: bool) -> Result<(), String> {
 }
 
 /// `block` on a task that is already blocked: the reason moves on, and so
-/// does a question held for the owner. A stale one reads to the next
+/// does a question held for the director. A stale one reads to the next
 /// session as a standing gate, and there was no way to change it but a
 /// hand-edit. The status does not move, so this is a note in the log and
 /// never a transition — one block stays one block in every count. Returns
@@ -196,19 +196,19 @@ fn reblock(args: &BlockArgs, json: bool) -> Result<bool, String> {
         .reason
         .as_deref()
         .filter(|r| task.blocked_reason.as_deref() != Some(*r));
-    let owner = args
-        .owner
+    let director = args
+        .director
         .as_deref()
-        .filter(|q| task.owner_question.as_deref() != Some(*q));
-    let asked = if task.owner_question.is_some() {
-        "question for the owner replaced"
+        .filter(|q| task.director_question.as_deref() != Some(*q));
+    let asked = if task.director_question.is_some() {
+        "question for the director replaced"
     } else {
-        "question for the owner recorded"
+        "question for the director recorded"
     };
     let mut moved = Vec::new();
     let mut text = located.read()?;
     for (key, value, what, logged) in [
-        ("owner-question", owner, asked, asked),
+        ("director-question", director, asked, asked),
         (
             "blocked-reason",
             reason,
@@ -229,15 +229,15 @@ fn reblock(args: &BlockArgs, json: bool) -> Result<bool, String> {
         let mut data = serde_json::json!({
             "id": args.id, "from": "blocked", "to": "blocked", "reason": args.reason,
         });
-        if let Some(question) = &args.owner {
-            data["owner_question"] = question.as_str().into();
+        if let Some(question) = &args.director {
+            data["director_question"] = question.as_str().into();
         }
         crate::cli::emit_json("block", &data);
     } else if !moved.is_empty() {
         println!("{} blocked \u{2014} {}", args.id, moved.join(", "));
-    } else if args.owner.is_some() {
+    } else if args.director.is_some() {
         println!(
-            "{} already holds that question for the owner; nothing changed",
+            "{} already holds that question for the director; nothing changed",
             args.id
         );
     } else {
@@ -312,11 +312,11 @@ pub(crate) fn drop(args: &DropArgs, json: bool) -> Result<(), String> {
 }
 
 pub(crate) fn reopen(args: &ReopenArgs, json: bool) -> Result<(), String> {
-    // A task that holds a question for the owner leaves `blocked` with the
+    // A task that holds a question for the director leaves `blocked` with the
     // reply or not at all: released without it, the question was answered
     // by whoever ran the verb.
     let root = crate::cli::require_store_root()?;
-    let answer = super::owner_question::answer_for(&root, &args.id, args.answer.as_deref())?;
+    let answer = super::director_question::answer_for(&root, &args.id, args.answer.as_deref())?;
     let carry = Carry {
         answer: answer.as_ref(),
         ..Carry::default()
@@ -411,21 +411,21 @@ fn transition(
     };
     let dropped = (verb == "drop").then(|| super::dropped::Dropped::of(&task));
     // A held question, or its answer, says so on the transition line.
-    let owner_note = match (carry.owner, carry.answer) {
-        (Some(_), _) => Some(super::owner_question::REASON),
-        (_, Some(_)) => Some(super::owner_question::ANSWERED),
+    let director_note = match (carry.director, carry.answer) {
+        (Some(_), _) => Some(super::director_question::REASON),
+        (_, Some(_)) => Some(super::director_question::ANSWERED),
         _ => None,
     };
     if json {
         let mut data = serde_json::json!({
             "id": id, "from": task.status.as_str(), "to": to.as_str(),
-            "reason": carry.reason.or(carry.owner.map(|_| super::owner_question::REASON)),
+            "reason": carry.reason.or(carry.director.map(|_| super::director_question::REASON)),
         });
-        if let Some(question) = carry.owner {
-            data["owner_question"] = question.into();
+        if let Some(question) = carry.director {
+            data["director_question"] = question.into();
         }
         if let Some(answer) = carry.answer {
-            data["owner_question"] = task.owner_question.clone().into();
+            data["director_question"] = task.director_question.clone().into();
             data["answer"] = answer.text.as_str().into();
         }
         if let Some(dropped) = &dropped {
@@ -440,10 +440,10 @@ fn transition(
         }
         crate::cli::emit_json(verb, &data);
     } else {
-        let note = owner_note.map_or(String::new(), |n| format!(" \u{2014} {n}"));
+        let note = director_note.map_or(String::new(), |n| format!(" \u{2014} {n}"));
         println!("{id} {}→{}{note}", task.status.as_str(), to.as_str());
-        if carry.owner.is_some() {
-            super::owner_question::print_release(id);
+        if carry.director.is_some() {
+            super::director_question::print_release(id);
         }
         if let Some(dropped) = &dropped {
             dropped.print(id);
@@ -478,17 +478,17 @@ fn rewritten(
     to: Status,
     carry: &Carry,
 ) -> Result<String, String> {
-    use super::owner_question::{answer_comment, block_note, ANSWERED, REASON};
+    use super::director_question::{answer_comment, block_note, ANSWERED, REASON};
     let (reason, claim) = (carry.reason, carry.claim);
     let mut text = set_scalar(text, "status", Some(to.as_str()))?;
     // A held question is its own reason when no prose came with it: a
     // blocked task always has one.
-    let blocked_reason = reason.or(carry.owner.map(|_| REASON));
+    let blocked_reason = reason.or(carry.director.map(|_| REASON));
     match (to, blocked_reason) {
         (Status::Blocked, Some(reason)) => {
             text = set_scalar(&text, "blocked-reason", Some(&yaml_scalar(reason)))?;
-            if let Some(question) = carry.owner {
-                text = set_scalar(&text, "owner-question", Some(&yaml_scalar(question)))?;
+            if let Some(question) = carry.director {
+                text = set_scalar(&text, "director-question", Some(&yaml_scalar(question)))?;
             }
         }
         // Leaving blocked clears the reason but keeps the key — matching
@@ -498,8 +498,8 @@ fn rewritten(
             if task.blocked_reason.is_some() {
                 text = set_scalar(&text, "blocked-reason", None)?;
             }
-            if task.owner_question.is_some() {
-                text = remove_scalar(&text, "owner-question")?;
+            if task.director_question.is_some() {
+                text = remove_scalar(&text, "director-question")?;
             }
         }
         _ => {}
@@ -519,7 +519,7 @@ fn rewritten(
 
     let today = crate::clock::stamp();
     let mut entry = format!("{today} {}→{}", task.status.as_str(), to.as_str());
-    let note = match (carry.owner, carry.answer) {
+    let note = match (carry.director, carry.answer) {
         (Some(question), _) => Some(block_note(reason, question)),
         (_, Some(_)) => Some(ANSWERED.to_string()),
         _ => reason.map(str::to_string),
@@ -535,7 +535,7 @@ fn rewritten(
     let text = append_section_entry(&text, "log", &entry);
     // The reply, quoted beside the question it answers, by the session
     // that heard it.
-    Ok(match (carry.answer, task.owner_question.as_deref()) {
+    Ok(match (carry.answer, task.director_question.as_deref()) {
         (Some(answer), Some(question)) => {
             let comment = answer_comment(&today, question, answer);
             append_section_entry(&text, "comments", &comment)

@@ -10,6 +10,7 @@ mod close;
 mod close_leaves;
 mod cover;
 mod dep;
+mod director_question;
 mod dropped;
 mod graph;
 mod import;
@@ -18,11 +19,10 @@ mod lint;
 mod lint_fix;
 mod lint_scope;
 mod notes;
-mod owner_question;
 mod portfolio;
 mod prime;
+mod prime_director;
 mod prime_doing;
-mod prime_owner;
 mod prime_render;
 mod pulse;
 mod query;
@@ -74,13 +74,13 @@ enum Cmd {
     /// open → doing; records an advisory claimed-by: when an identity
     /// resolves (--as, `$MESHWORK_AUTHOR`, or config `default_author`).
     Start(transition::StartArgs),
-    /// open|doing → blocked; demands --reason, or --owner with a question
-    /// only the owner can answer.
+    /// open|doing → blocked; demands --reason, or --director with a question
+    /// only the director can answer.
     Block(transition::BlockArgs),
     /// open|doing|blocked → dropped (recorded, never deleted); --reason
     /// lands on the log entry, and a doing task or an ask needs one.
     Drop(transition::DropArgs),
-    /// blocked|doing|done|dropped → open; --answer records the owner's
+    /// blocked|doing|done|dropped → open; --answer records the director's
     /// reply to a question the task holds.
     Reopen(transition::ReopenArgs),
     /// Run verify:, close on exit 0 only; --waive records a loud skip.

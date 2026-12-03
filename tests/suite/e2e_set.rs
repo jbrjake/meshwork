@@ -292,7 +292,7 @@ fn set_cat_verify() {
 /// author and an age; prime renders `[handoff by <author>, Nd]` after the
 /// » lines, and a hand-written block with no line renders
 /// `[handoff: unstamped]` — the next session can tell a session's voice
-/// from an owner ruling, and a fresh one from a stale one.
+/// from a director ruling, and a fresh one from a stale one.
 #[test]
 fn set_handoff_mints_log_line() {
     let (_g, repo) = git_repo("work");

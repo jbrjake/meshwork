@@ -54,7 +54,7 @@ pub(crate) fn check(store: &RepoStore, valid: &[&Task], out: &mut Vec<Finding>) 
                 format!(
                     "verify reads the task's own file for `{pattern}` — satisfiable by whoever \
                      writes the file (a heuristic: lint cannot know who); the sanctioned shape \
-                     is the date-first owner marker, `contains <own file> /^- 2026-…/`"
+                     is the date-first director marker, `contains <own file> /^- 2026-…/`"
                 ),
             ));
         }
@@ -153,7 +153,7 @@ fn declares(exists: &str, read: &str) -> bool {
 }
 
 /// mw-xb9prd6: the pattern a verify looks for in the task's own file,
-/// when that pattern is not the date-first owner marker — a `contains`
+/// when that pattern is not the date-first director marker — a `contains`
 /// (or a bare legacy grep) on the file the author writes is satisfiable
 /// by the author. Lexical: it judges the shape, never the intent.
 fn self_satisfying(

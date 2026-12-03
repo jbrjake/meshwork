@@ -286,7 +286,7 @@ fn import_todo_golden() {
 
 /// PLAN 1.6 / MW-D4, REQUIREMENTS §3: the CLI surface IS DESIGN §6 —
 /// verbatim, nothing more, nothing less. A verb that isn't in this list is
-/// a non-goal; adding one here requires an owner ruling amending §3.
+/// a non-goal; adding one here requires a director ruling amending §3.
 #[test]
 fn cli_surface_frozen() {
     let (_g, repo) = git_repo("work");

@@ -35,25 +35,26 @@ const EXPLAINED: &[(&str, &str)] = &[
     (
         "verify-self-satisfying",
         "a `contains` or bare grep whose target is the task's own file is judged satisfiable \
-         by whoever writes the file, unless its pattern is a date-first line (the owner-marker \
+         by whoever writes the file, unless its pattern is a date-first line (the director-marker \
          idiom: only an appended, dated line matches). Lexical — it sees the shape of the \
          verify, never who will write the file.",
     ),
     (
         "ruling-without-quote",
-        "a live task whose body, handoff or comments say `owner ruled`, `owner ruling` or \
-         `OWNER CALL` with no quoted span anywhere is flagged: a ruling rests on the owner's \
-         words, and a paraphrase wears the authority without the evidence. Lexical — a quote \
-         of anything satisfies it.",
+        "a live task whose body, handoff or comments say `director ruled`, `director ruling` or \
+         `DIRECTOR CALL` (or the same with `owner`, the word many stores hold) with no quoted \
+         span anywhere is flagged: a ruling rests on the director's words, and a paraphrase \
+         wears the authority without the evidence. Lexical — a quote of anything satisfies it.",
     ),
     (
-        "owner-gate-in-prose",
-        "a live task whose block reason or handoff says the work waits on the owner \
-         (`owner's call`, `waits on the owner`, `ask the owner`), or whose verify waits for a \
-         line they sign (`owner ruled`, `owner:`), and which holds no question for the owner \
-         and has no answered one in its log. `block <id> --owner \"<question>\"` is the \
-         record: prime then leads with the question. Lexical — it cannot tell a hold the \
-         owner placed themselves from one they were never asked about.",
+        "director-gate-in-prose",
+        "a live task whose block reason or handoff says the work waits on the director \
+         (`director's call`, `waits on the director`, `ask the director`), or whose verify \
+         waits for a line they sign (`director ruled`, `director:`), and which holds no \
+         question for the director and has no answered one in its log. Every phrase is read \
+         with `owner` too, the word many stores hold. `block <id> --director \"<question>\"` \
+         is the record: prime then leads with the question. Lexical — it cannot tell a hold \
+         the director placed themselves from one they were never asked about.",
     ),
     (
         "implicit-edge",

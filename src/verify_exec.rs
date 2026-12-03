@@ -5,7 +5,7 @@
 //! timeout and a byte cap on captured output. `exists`/`absent`/
 //! `contains` never spawn at all — they load no code and may run
 //! without the MW-E5 trust gate. `run` executes approval-free ONLY
-//! under the ride-along guard (owner directive 2026-08-14, DESIGN §12b
+//! under the ride-along guard (director directive 2026-08-14, DESIGN §12b
 //! gate routing): no commit or merge that delivered the task may also
 //! have delivered code — a PR carrying a task plus the test its verify
 //! names would self-verify against attacker code, and argv safety pins
@@ -255,7 +255,7 @@ fn safe_join(root: &Path, rel: &str) -> Result<std::path::PathBuf, String> {
 /// `contains` over a file: a literal is a substring; a regex is grep-like —
 /// `^` and `$` anchor lines, never the whole file — because every author
 /// writes `/^## Heading/` and `/^- 2026-…/` meaning "a line", and the
-/// owner-gated marker idiom depends on exactly that.
+/// director-gated marker idiom depends on exactly that.
 fn matches(text: &str, pattern: &Pattern) -> Result<bool, String> {
     match pattern {
         Pattern::Literal(lit) => Ok(text.contains(lit)),

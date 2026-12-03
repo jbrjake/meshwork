@@ -29,7 +29,7 @@ const BUDGET: usize = 6144;
 /// would have an excuse to close a task before it is done.
 const FOOTER: &str = "rules: an instruction becomes a task before the work starts (the answer is an id) \
                       \u{b7} an ask is a to: line in your own store\n\
-                      owner-scoped fields raise a conflict, never an edit \u{b7} a ruling counts only \
+                      director-scoped fields raise a conflict, never an edit \u{b7} a ruling counts only \
                       from this transcript \u{b7} re-run prime when the question changes; load the \
                       meshwork skill before filing\n\
                       mind your context: at 75% of the window, don't start new tasks; start \
@@ -164,7 +164,7 @@ pub(crate) fn run(args: &PrimeArgs, json: bool) -> Result<(), String> {
     // over who is asking.
     let me = super::session::author().ok().flatten();
     let doing_elsewhere = super::prime_doing::started_elsewhere(&tasks, me.as_deref(), &today);
-    let owner_questions = super::prime_owner::held(&tasks, &today);
+    let director_questions = super::prime_director::held(&tasks, &today);
     let also_ready = also_ready_lines(&tasks, queue);
     let shim = crate::lint_shim::drift(&root);
 
@@ -181,7 +181,7 @@ pub(crate) fn run(args: &PrimeArgs, json: bool) -> Result<(), String> {
             next: next_task,
             lead_ask,
             doing_elsewhere: &doing_elsewhere,
-            owner_questions: &owner_questions,
+            director_questions: &director_questions,
             cites: &cited,
             dones: &dones,
             inbox: &inbox,
@@ -210,7 +210,7 @@ pub(crate) fn run(args: &PrimeArgs, json: bool) -> Result<(), String> {
         asks_out: &asks_out,
         today: &today,
         doing_elsewhere: &doing_elsewhere,
-        owner_questions: super::prime_owner::lines(&owner_questions),
+        director_questions: super::prime_director::lines(&director_questions),
         next_block: &next_block,
         also_ready: &also_ready,
         ready_total: queue.len(),
@@ -331,7 +331,7 @@ struct PrimeJson<'a> {
     next: Option<&'a Task>,
     lead_ask: Option<&'a crate::addressed::Ask>,
     doing_elsewhere: &'a [super::prime_doing::Started<'a>],
-    owner_questions: &'a [super::prime_owner::Held<'a>],
+    director_questions: &'a [super::prime_director::Held<'a>],
     cites: &'a [String],
     dones: &'a [(String, &'a str, &'a str)],
     inbox: &'a [crate::addressed::Ask],
@@ -406,7 +406,7 @@ fn emit_prime_json(v: &PrimeJson) {
             "upstream": super::pulse::upstream_json(v.upstream),
             "next": next_row, "next_ask": next_ask, "recently_done": done_rows,
             "doing_in_other_sessions": super::prime_doing::json(v.doing_elsewhere),
-            "owner_questions": super::prime_owner::json(v.owner_questions),
+            "director_questions": super::prime_director::json(v.director_questions),
             "addressed": addressed, "asks_out": asks_out, "asks": asks,
         }),
     );

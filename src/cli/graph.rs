@@ -316,7 +316,8 @@ fn collect_frontier(
 }
 
 /// `blocked` stays SQL like the other canned listings (MW-C2).
-const BLOCKED_SQL: &str = "SELECT t.id, t.title, t.blocked_reason, t.owner_question FROM tasks t \
+const BLOCKED_SQL: &str =
+    "SELECT t.id, t.title, t.blocked_reason, t.director_question FROM tasks t \
      WHERE t.status = 'blocked' ORDER BY coalesce(t.seq, 999999), t.created, t.id";
 
 pub(crate) fn blocked(args: &BlockedArgs, json: bool) -> Result<(), String> {
@@ -328,7 +329,7 @@ pub(crate) fn blocked(args: &BlockedArgs, json: bool) -> Result<(), String> {
             .iter()
             .map(|r| {
                 serde_json::json!({ "id": r[0], "title": r[1], "blocked_reason": r[2],
-                    "owner_question": (!r[3].is_empty()).then_some(&r[3]) })
+                    "director_question": (!r[3].is_empty()).then_some(&r[3]) })
             })
             .collect();
         crate::cli::emit_json(
@@ -343,9 +344,9 @@ pub(crate) fn blocked(args: &BlockedArgs, json: bool) -> Result<(), String> {
                 crate::cli::sanitize(&r[1]),
                 crate::cli::sanitize(&r[2])
             );
-            // The question a task holds for the owner, under its row.
+            // The question a task holds for the director, under its row.
             if !r[3].is_empty() {
-                println!("  owner: {}", crate::cli::sanitize(&r[3]));
+                println!("  director: {}", crate::cli::sanitize(&r[3]));
             }
         }
         if total > cap {

@@ -91,7 +91,7 @@ fn needs_behind(ctx: &SessionContext, bare: Bare) -> Result<Vec<Finding>, String
                 &pre,
                 format!(
                     "{placed}, behind {dep} at seq {dep_place} which needs it — report only; \
-                     the fix is a rank for this one or a park for that one, and only the owner \
+                     the fix is a rank for this one or a park for that one, and only the director \
                      knows which"
                 ),
             )

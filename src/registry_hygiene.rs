@@ -120,7 +120,7 @@ pub struct PrunedEntry {
     pub status: String,
 }
 
-/// Autoprune `sequence.md` (mw-chcqk6g, owner-ruled 2026-08-10: no
+/// Autoprune `sequence.md` (mw-chcqk6g, director-ruled 2026-08-10: no
 /// --prune flag — running any portfolio verb autoprunes): remove entries
 /// whose task is done/dropped in a loaded, present repo — satisfied state
 /// is dead weight the overlay would otherwise accumulate forever, the

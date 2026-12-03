@@ -537,9 +537,9 @@ pub(super) struct Digest<'a> {
     pub(super) asks_out: &'a [crate::addressed::Outbound],
     pub(super) today: &'a str,
     pub(super) doing_elsewhere: &'a [super::prime_doing::Started<'a>],
-    /// The questions held for the owner, rendered: they lead the inbox
+    /// The questions held for the director, rendered: they lead the inbox
     /// and no cut shortens them.
-    pub(super) owner_questions: Vec<String>,
+    pub(super) director_questions: Vec<String>,
     pub(super) next_block: &'a [String],
     pub(super) also_ready: &'a [String],
     pub(super) ready_total: usize,
@@ -548,7 +548,7 @@ pub(super) struct Digest<'a> {
 }
 
 /// Every line of the digest in order, under the given cuts: the pulse
-/// leads the weather; the questions held for the owner lead the inbox;
+/// leads the weather; the questions held for the director lead the inbox;
 /// what other sessions left in `doing` sits directly ahead of the next
 /// block; also-ready shows what the cut allows and says so.
 pub(super) fn assemble(d: &Digest, cuts: &super::pulse::Cuts) -> Vec<String> {
@@ -563,7 +563,7 @@ pub(super) fn assemble(d: &Digest, cuts: &super::pulse::Cuts) -> Vec<String> {
         lines.append(&mut pulse_lines);
         lines.extend(d.weather.iter().cloned());
     }
-    lines.extend(d.owner_questions.iter().cloned());
+    lines.extend(d.director_questions.iter().cloned());
     lines.append(&mut inbox_lines(d.inbox, d.today, cuts.inbox));
     lines.append(&mut asks_out_lines(d.asks_out, d.today, cuts.inbox));
     lines.append(&mut super::prime_doing::lines(

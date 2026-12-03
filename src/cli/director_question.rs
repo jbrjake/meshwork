@@ -1,17 +1,17 @@
-//! A question only the owner can answer, held as state: `block --owner`
+//! A question only the director can answer, held as state: `block --director`
 //! records it and `reopen --answer` releases the task with the reply in
-//! the owner's words. `transition.rs` owns the status change; this file
+//! the director's words. `transition.rs` owns the status change; this file
 //! owns what the question adds to it — the reason a held task carries,
 //! its log notes, the refusals, and the comment an answer becomes.
 
 use crate::parse::{ParsedTask, Status};
 
-/// The `blocked-reason` of a task held with `--owner` alone: a blocked
+/// The `blocked-reason` of a task held with `--director` alone: a blocked
 /// task always has a reason, and this one says what kind of block it is.
-pub(crate) const REASON: &str = "a question for the owner";
+pub(crate) const REASON: &str = "a question for the director";
 /// The note on the transition `reopen --answer` makes. Lint reads it as
 /// the record that the question was put and answered.
-pub(crate) use crate::lint_prose::OWNER_ANSWERED as ANSWERED;
+pub(crate) use crate::lint_prose::DIRECTOR_ANSWERED as ANSWERED;
 
 /// The log note of a block that holds a question: the prose reason first
 /// when one was given, then the question.
@@ -32,7 +32,7 @@ pub(super) fn print_release(id: &str) {
 pub(super) fn held(root: &std::path::Path, id: &str) -> Option<String> {
     let tasks_dir = root.join("docs").join("meshwork");
     match crate::archive::locate(&tasks_dir, id)?.parse() {
-        ParsedTask::Valid(task) if task.status == Status::Blocked => task.owner_question,
+        ParsedTask::Valid(task) if task.status == Status::Blocked => task.director_question,
         _ => None,
     }
 }
@@ -55,11 +55,11 @@ pub(super) fn answer_for(
     match (held(root, id), answer) {
         (None, None) => Ok(None),
         (Some(_), None) => Err(format!(
-            "cannot reopen {id}: it holds a question for the owner \u{2014} put it to them, \
+            "cannot reopen {id}: it holds a question for the director \u{2014} put it to them, \
              then: reopen {id} --answer \"<their words>\""
         )),
         (None, Some(_)) => Err(format!(
-            "cannot reopen {id} --answer: it holds no question for the owner \u{2014} \
+            "cannot reopen {id} --answer: it holds no question for the director \u{2014} \
              `reopen {id}` alone"
         )),
         (Some(_), Some(raw)) => {
@@ -67,7 +67,7 @@ pub(super) fn answer_for(
             let text = text.trim().to_string();
             if text.is_empty() {
                 return Err(format!(
-                    "cannot reopen {id}: --answer is empty \u{2014} it takes the owner's words"
+                    "cannot reopen {id}: --answer is empty \u{2014} it takes the director's words"
                 ));
             }
             // The template is not an answer, as it is not a waive reason.
@@ -77,7 +77,7 @@ pub(super) fn answer_for(
             {
                 return Err(format!(
                     "cannot reopen {id}: --answer carries a placeholder (`<\u{2026}>`) \u{2014} \
-                     it takes the owner's words as they said them"
+                     it takes the director's words as they said them"
                 ));
             }
             crate::cli::reject_controls("answer", &text, true)?;
@@ -91,10 +91,10 @@ pub(super) fn answer_for(
 }
 
 /// The comment an answer becomes: the question as it was held, then the
-/// reply, both quoted — the quote is what makes the words the owner's.
+/// reply, both quoted — the quote is what makes the words the director's.
 pub(super) fn answer_comment(stamp: &str, question: &str, answer: &Answer) -> String {
     format!(
-        "{stamp} [{}] owner, asked \"{question}\": \"{}\"",
+        "{stamp} [{}] director, asked \"{question}\": \"{}\"",
         answer.author,
         answer.text.replace('\n', "\n  ")
     )

@@ -1,6 +1,6 @@
 // `e2e::archive_on_close` — mw-45e2qf4: terminal tasks (done/dropped) move
 // to docs/meshwork/archive/ automagically; archived tasks stay fully
-// queryable (owner-confirmed) — only the file's location changes.
+// queryable (director-confirmed) — only the file's location changes.
 
 /// show prints the path the store actually holds: `archive/` once close
 /// has moved the file, the root again after reopen — text and JSON alike.

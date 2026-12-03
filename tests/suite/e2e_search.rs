@@ -1,4 +1,4 @@
-// mw-5xdyxep (owner ask 2026-08-21): full-text search across task content.
+// mw-5xdyxep (director ask 2026-08-21): full-text search across task content.
 // `search <term>` is a canned-SQL verb — a literal substring matched
 // case-insensitively over title, body, handoff, comments, and log notes,
 // archives included — never a pattern language (REQUIREMENTS §3's fence).

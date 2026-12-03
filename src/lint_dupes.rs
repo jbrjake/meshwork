@@ -14,7 +14,7 @@
 //! rewritten to the new id, each rewrite logged in the file it touches.
 //! References attributed to neither side are reported, never rewritten. A
 //! store git has never seen attributes nothing, and the created/file-name
-//! rule decides alone (owner ruling 2026-10-04, mw-6k73vyj).
+//! rule decides alone (director ruling 2026-10-04, mw-6k73vyj).
 
 use crate::archive::Located;
 use crate::edit::{append_section_entry, replace_block_item, set_scalar};

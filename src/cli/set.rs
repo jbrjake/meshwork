@@ -338,7 +338,7 @@ fn apply_fields(
             text = set_block(&text, "handoff", &wrap(&payload, HANDOFF_WRAP))?;
             // MW-S10 (mw-2n6zkx9): the voice gets an author and an age —
             // a log line prime renders as `[handoff by <author>, Nd]`, so
-            // a previous session's voice never reads as an owner ruling.
+            // a previous session's voice never reads as a director ruling.
             let mut entry = format!("{} handoff", crate::clock::stamp());
             if let Some(author) = crate::cli::notes::resolve_author(root, None)? {
                 entry.push_str(" by ");

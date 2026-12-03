@@ -126,7 +126,7 @@ fn q_resolves_reached_for_names() {
     // The help lists the columns, and the answered names apart from them.
     let help = stdout_of(&meshwork(&repo).args(["q", "--help"]).assert().success());
     assert!(
-        help.contains("body, handoff, parent, parent_gid, owner_question\n"),
+        help.contains("body, handoff, parent, parent_gid, director_question\n"),
         "{help}"
     );
     assert!(help.contains("  labels    gid, label, id\n"), "{help}");
@@ -156,7 +156,7 @@ fn q_reached_for_names_leave_the_projection_alone() {
     );
     let tasks = header("SELECT * FROM tasks");
     assert!(
-        tasks.ends_with("| handoff | parent | parent_gid | owner_question"),
+        tasks.ends_with("| handoff | parent | parent_gid | director_question"),
         "{tasks}"
     );
     assert!(

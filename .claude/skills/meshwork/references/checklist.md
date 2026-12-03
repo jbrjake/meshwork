@@ -3,7 +3,7 @@
 Read this when you are unsure what belongs on the harness checklist, or
 which tool it is. Putting the task you `start` on it is in SKILL.md.
 
-The checklist is what the owner watches while you work: what is in hand, what
+The checklist is what the director watches while you work: what is in hand, what
 comes next, what just landed. meshwork is the record. The checklist is the
 display of this session's slice of it.
 
@@ -20,7 +20,7 @@ display of this session's slice of it.
 
 ## The tools
 
-The checklist is the harness's task tracking: the checkboxes the owner sees
+The checklist is the harness's task tracking: the checkboxes the director sees
 at the foot of the session, marked off as work lands. Claude Code offers it
 through one of two sets of tools:
 

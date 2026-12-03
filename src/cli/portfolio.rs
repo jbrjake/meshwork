@@ -115,7 +115,7 @@ fn stats(args: &super::stats::StatsArgs, json: bool) -> Result<(), String> {
 
 /// Everything a portfolio verb starts from: registry, loaded stores, the
 /// skip report — and, for the verbs that consume the overlay, the
-/// autoprune already applied (mw-chcqk6g, owner-ruled: `ready`, `next`
+/// autoprune already applied (mw-chcqk6g, director-ruled: `ready`, `next`
 /// and `seq` prune satisfied sequence.md entries; no flag, git diff in
 /// the portfolio repo is the review surface). `q` is a pure read
 /// (MW-S14): it never touches sequence.md, so its `pruned` is always

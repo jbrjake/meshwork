@@ -1,4 +1,4 @@
-//! `search <term>` (mw-5xdyxep, owner ask 2026-08-21) and `portfolio
+//! `search <term>` (mw-5xdyxep, director ask 2026-08-21) and `portfolio
 //! search <term>` (mw-8ex271k, MW-M3): full-text search across everything
 //! a session might remember writing — title, body, handoff, comment text,
 //! log notes — archives included because they are loaded. The term is a

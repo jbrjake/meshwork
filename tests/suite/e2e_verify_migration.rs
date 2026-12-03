@@ -3,7 +3,7 @@
 // native predicates run ungated, `run` runs free only on store-only
 // provenance, malformed refuses without ever gate-prompting, legacy
 // shell keeps the MW-E5 gate — and `run cargo test` demands an observed
-// pass (owner ruling 2026-08-14: a filter matching nothing exits 0).
+// pass (director ruling 2026-08-14: a filter matching nothing exits 0).
 
 /// A keyword-led verify that does not parse is refused where it is
 /// authored — add, set, add --batch — and start refuses to open work
@@ -135,7 +135,7 @@ fn verify_migration_run_store_only_ungated() {
         .success();
 }
 
-/// Owner ruling 2026-08-14: `cargo test` with a filter matching nothing
+/// Director ruling 2026-08-14: `cargo test` with a filter matching nothing
 /// exits 0 — a vacuous pass. The runner demands an observed `ok. N
 /// passed`, N ≥ 1; zero tests run means the verify fails even fully
 /// trusted.

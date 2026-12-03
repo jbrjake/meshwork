@@ -136,9 +136,9 @@ fn fetch_calls(home: &Path) -> String {
     std::fs::read_to_string(home.join("curl.calls")).unwrap_or_default()
 }
 
-/// Owner ruling 2026-09-28: upgrading the plugin is the whole upgrade. An
+/// Director ruling 2026-09-28: upgrading the plugin is the whole upgrade. An
 /// adopter behind the plugin's release gets the binary fetched from the
-/// release URL (curl, never gh — owner ruling 2026-09-30), the pin and the
+/// release URL (curl, never gh — director ruling 2026-09-30), the pin and the
 /// shim rewritten (byte-identical to canonical), and prime run through the
 /// new shim — its first line naming what changed and what to commit. A
 /// project already current gets prime alone and no fetch.

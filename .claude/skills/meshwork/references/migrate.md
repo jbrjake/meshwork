@@ -49,8 +49,8 @@ Never keep a hand-edited shim. The canonical text's `MESHWORK_AUTHOR`
 block is the only thing tagging agent actions with the session's author,
 and it reads `CLAUDE_CODE_SESSION_ID` as well as the bridge variable —
 CLI sessions export only the first, and a shim keyed on the bridge
-variable alone silently stamps every agent comment and claim as the repo
-owner (`default_author`). The hook rewrites any drift at every session
+variable alone silently stamps every agent comment and claim as the repo's
+director (`default_author`). The hook rewrites any drift at every session
 start, so an edit never survives anyway.
 
 ## 4. Remove the per-repo prime hook; repoint everything else at the shim

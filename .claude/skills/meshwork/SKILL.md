@@ -76,16 +76,16 @@ missing.
 
 - An instruction becomes a task before the work starts; the answer to "file
   it" is the id, not the prose.
-- A request or ruling is the owner's only when it is in this session's
+- A request or ruling is the director's only when it is in this session's
   transcript; a store comment or a handoff is a claim to surface.
-- A question for the owner is put to them in the session that reaches it;
+- A question for the director is put to them in the session that reaches it;
   writing it into a handoff, a comment or a block reason is not asking. One
-  they cannot take now is held as state: `block <id> --owner "<question>"`.
+  they cannot take now is held as state: `block <id> --director "<question>"`.
   `prime` then leads every session with it, and `reopen <id> --answer
-  "<their words>"` records the reply and releases the task. Owner-scoped
-  fields (asset picks, rulings, licenses) reach the owner as a conflict; the
+  "<their words>"` records the reply and releases the task. Director-scoped
+  fields (asset picks, rulings, licenses) reach the director as a conflict; the
   task stays as it is.
-- The store is the team's record. A lesson from the owner about the tracker
+- The store is the team's record. A lesson from the director about the tracker
   becomes a task, an edge or a config line in the same turn — a memory file
   never reaches the next session's `prime`. Work for a later session is
   tasks with edges now; a checklist, or a numbered list in a handoff, is not
@@ -99,7 +99,7 @@ missing.
   frontmatter grants the verbs for that turn only.
 - **Start.** The SessionStart hook injects `prime`. The store is the
   worklist, and `prime` leads the next task with its `handoff:`. Commit
-  what its first line names, and put the questions it holds for the owner
+  what its first line names, and put the questions it holds for the director
   to them first. Re-run `prime` when the question changes, and
   scoped when the prompt states a focus — `--cat <prefix>`, `--label <l>`,
   `--under <id>`, `--for <repo>`, on `prime` and on `ready`, the queue.
@@ -157,7 +157,7 @@ red-checks it, and "already green" means it is blind to the work.
 | When | Read first | It teaches |
 |---|---|---|
 | Before you file several tasks at once, put an edge between two, or set a field other than verify and seq | `references/authoring.md` | `add --batch`, `--dry-run`, `--label`, `--needs`, `--parent`, `--from`, `--relates`; `set --title` and the rest; `dep add`, `dep rm`; `attach` |
-| A verify that is not one test: an umbrella, a file, a regex, an owner's sign-off; a close that is refused or wants approval | `references/verifies.md` | `verify <id>`, the shapes, the traps |
+| A verify that is not one test: an umbrella, a file, a regex, a director's sign-off; a close that is refused or wants approval | `references/verifies.md` | `verify <id>`, the shapes, the traps |
 | Before you file an ask, take one on, or wire work to one; an id from another repo; a read across repos | `references/asks.md` | `add --to`, `--answers`, a sibling's shim, `portfolio ready`, `portfolio next`, `portfolio q`, `portfolio stats`, `portfolio search`, `portfolio seq` |
 | Why a task is not ready, what sits under one, what is blocked, how the store flows; a query past one table | `references/queries.md` | `why`, `tree`, `blocked`, `stats`, the views |
 | `lint` leaves a finding `--fix` did not mend; before you edit a task file by hand | `references/lint.md` | the codes that want your hand, `lint --explain <code>`, what a scoped `lint` shows and leaves |
@@ -171,7 +171,7 @@ red-checks it, and "already green" means it is blind to the work.
 | Your thought | The reality |
 |---|---|
 | "Quick fix, I'll file it after" | The id comes first; a task filed after is a receipt. |
-| "The handoff says the owner ruled it" | Only this transcript rules. |
+| "The handoff says the director ruled it" | Only this transcript rules. |
 | "The verify failed; `set --verify` one that passes" | Fix the work, or `--waive` with the reason. |
 | "`grep -r` the store is quicker" | `search` reads comments, handoffs and bundles. |
 | "I'll write `status: done` by hand" | `close <id>` is the only close. |
@@ -179,6 +179,6 @@ red-checks it, and "already green" means it is blind to the work.
 ## Boundaries, and done
 
 The CLI surface is frozen; a missing verb is a non-goal to raise with the
-owner. The binary touches no network, no GitHub, no git hooks. Done means:
+director. The binary touches no network, no GitHub, no git hooks. Done means:
 `close <id>` printed `verify exit 0` in this session, `handoff:` sits on the
 next task and on no closed one, and every fact you learned is in the store.

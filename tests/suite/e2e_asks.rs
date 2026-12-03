@@ -1,4 +1,4 @@
-// MW-L2 / MW-L5 (owner ruling 2026-09-20, R-B items B.2 and B.5): an ask
+// MW-L2 / MW-L5 (director ruling 2026-09-20, R-B items B.2 and B.5): an ask
 // stays owed until a DONE task answers it and renders its live answer as
 // `answered-by <gid> (<status>)`; a sender's own `to:` tasks leave its
 // ready/next for an `asks out` line that carries the same state. Nothing

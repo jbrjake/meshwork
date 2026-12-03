@@ -351,10 +351,10 @@ fn prime_footer_names_skill() {
     );
 }
 
-/// MW-L6 (owner rulings 2026-09-20, R-B item B.6, and 2026-12-03): the
+/// MW-L6 (director rulings 2026-09-20, R-B item B.6, and 2026-12-03): the
 /// footer states the session rules in three lines inside the budget — a
 /// spoken instruction becomes a task and the answer is an id; an ask is a
-/// `to:` line in the author's own store; an owner-scoped field raises a
+/// `to:` line in the author's own store; a director-scoped field raises a
 /// conflict, never an edit; a ruling counts only from this transcript; and
 /// a session minds its context, starting no new task at 75% of the window
 /// and wrapping up to hand off — in
@@ -370,7 +370,7 @@ fn prime_footer_rules() {
     assert!(footer[0].starts_with("rules:"), "{out}");
     assert_eq!(
         footer[1],
-        "owner-scoped fields raise a conflict, never an edit \u{b7} a ruling counts only from this \
+        "director-scoped fields raise a conflict, never an edit \u{b7} a ruling counts only from this \
          transcript \u{b7} re-run prime when the question changes; load the meshwork skill before filing",
         "the line the README pastes keeps its bytes"
     );
@@ -385,7 +385,7 @@ fn prime_footer_rules() {
     ] {
         assert!(joined.contains(rule), "{rule}:\n{joined}");
     }
-    // The context rule, in the owner's words. It names the mark and what
+    // The context rule, in the director's words. It names the mark and what
     // stops there, and is loose about the rest on purpose: a line that
     // told a session to close what it holds would be an excuse to close a
     // task before it is done.

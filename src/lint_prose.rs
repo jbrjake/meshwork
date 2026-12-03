@@ -5,10 +5,26 @@
 use crate::lint::{finding, Finding, Severity};
 use crate::parse::{Status, Task};
 
-/// Phrases that invoke the owner's authority (matched case-insensitively).
-const RULING_PHRASES: &[&str] = &["owner ruled", "owner ruling", "owner call"];
+/// The two words prose uses for the person a session answers to. The
+/// binary says the first and sessions write either, so every phrase below
+/// is tried in each, and a finding quotes the one the text used.
+const WORDS: [&str; 2] = ["director", "owner"];
 
-/// A quoted span: the owner's own words, the evidence a ruling rests on.
+/// Phrases that invoke the director's authority (matched case-insensitively).
+const RULING_PHRASES: &[&str] = &["director ruled", "director ruling", "director call"];
+
+/// The first of `phrases` that `text` holds, in the word it was written
+/// with. `text` is already lowercased.
+fn spoken(phrases: &[&str], text: &str) -> Option<String> {
+    phrases.iter().find_map(|phrase| {
+        WORDS
+            .iter()
+            .map(|word| phrase.replace(WORDS[0], word))
+            .find(|spelled| text.contains(spelled.as_str()))
+    })
+}
+
+/// A quoted span: the director's own words, the evidence a ruling rests on.
 fn has_quote(text: &str) -> bool {
     let straight = text.matches('"').count() >= 2;
     let curly = text.contains('\u{201c}') && text.contains('\u{201d}');
@@ -16,36 +32,36 @@ fn has_quote(text: &str) -> bool {
 }
 
 /// The note on the transition `reopen --answer` makes: the record that a
-/// question was put to the owner and answered.
-pub(crate) const OWNER_ANSWERED: &str = "owner answered";
+/// question was put to the director and answered.
+pub(crate) const DIRECTOR_ANSWERED: &str = "director answered";
 
-/// Phrases that park a decision on the owner, in the order they are tried
+/// Phrases that park a decision on the director, in the order they are tried
 /// (matched over lowercased text, whitespace folded, apostrophes straight).
 const GATE_PHRASES: &[&str] = &[
-    "owner's call",
-    "owner call",
-    "owner's word",
-    "owner's hold",
-    "owner's sign-off",
-    "owner sign-off",
-    "owner signoff",
-    "owner's approval",
-    "owner approval",
-    "owner-gated",
-    "waits on the owner",
-    "waiting on the owner",
-    "wait on the owner",
-    "awaiting the owner",
-    "awaiting owner",
-    "until the owner",
-    "owner decides",
-    "owner to decide",
-    "ask the owner",
-    "question for the owner",
-    "pending for the owner",
-    "left to the owner",
-    "pending owner",
-    "on owner ruling",
+    "director's call",
+    "director call",
+    "director's word",
+    "director's hold",
+    "director's sign-off",
+    "director sign-off",
+    "director signoff",
+    "director's approval",
+    "director approval",
+    "director-gated",
+    "waits on the director",
+    "waiting on the director",
+    "wait on the director",
+    "awaiting the director",
+    "awaiting director",
+    "until the director",
+    "director decides",
+    "director to decide",
+    "ask the director",
+    "question for the director",
+    "pending for the director",
+    "left to the director",
+    "pending director",
+    "on director ruling",
 ];
 
 /// Lowercased, wrapped lines joined, curly apostrophes straightened: a
@@ -58,26 +74,27 @@ fn folded(text: &str) -> String {
         .join(" ")
 }
 
-/// The sign-off a verify waits for: a pattern naming the owner and an act
-/// of theirs (`owner ruled`, `owner confirmed`), or a line they sign
-/// (`owner:`).
+/// The sign-off a verify waits for: a pattern naming the director and an
+/// act of theirs (`director ruled`, `director confirmed`), or a line they
+/// sign (`director:`).
 fn sign_off(verify: &str) -> Option<String> {
-    let re = regex::Regex::new(r"(?i)\bowner(:|\s+[a-z]+ed\b)").ok()?;
+    let re = regex::Regex::new(&format!(r"(?i)\b(?:{})(:|\s+[a-z]+ed\b)", WORDS.join("|"))).ok()?;
     re.find(verify).map(|m| m.as_str().to_ascii_lowercase())
 }
 
-/// `owner-gate-in-prose`: a live task whose block reason, handoff or
-/// verify waits on the owner, and which holds no question for them and
+/// `director-gate-in-prose`: a live task whose block reason, handoff or
+/// verify waits on the director, and which holds no question for them and
 /// has no answered one behind it — a hold nobody is asked about.
-fn owner_gate(t: &Task, out: &mut Vec<Finding>) {
-    let recorded =
-        t.owner_question.is_some() || t.log.iter().any(|l| l.trim_end().ends_with(OWNER_ANSWERED));
+fn director_gate(t: &Task, out: &mut Vec<Finding>) {
+    let recorded = t.director_question.is_some()
+        || t.log
+            .iter()
+            .any(|l| l.trim_end().ends_with(DIRECTOR_ANSWERED));
     if recorded {
         return;
     }
     let said = |field: &str, text: Option<&str>| {
-        let text = folded(text?);
-        let phrase = GATE_PHRASES.iter().find(|p| text.contains(*p))?;
+        let phrase = spoken(GATE_PHRASES, &folded(text?))?;
         Some(format!("{field} says `{phrase}`"))
     };
     let waits = || {
@@ -94,12 +111,12 @@ fn owner_gate(t: &Task, out: &mut Vec<Finding>) {
     };
     out.push(finding(
         Severity::Warning,
-        "owner-gate-in-prose",
+        "director-gate-in-prose",
         &t.id,
         format!(
-            "{found} and the task holds no question for the owner — a hold written into \
-             prose is one nobody is asked about: put it to them, or `block {} --owner \
-             \"<question>\"` so prime does (a heuristic: a hold the owner placed is theirs \
+            "{found} and the task holds no question for the director — a hold written into \
+             prose is one nobody is asked about: put it to them, or `block {} --director \
+             \"<question>\"` so prime does (a heuristic: a hold the director placed is theirs \
              to lift)",
             t.id
         ),
@@ -107,14 +124,14 @@ fn owner_gate(t: &Task, out: &mut Vec<Finding>) {
 }
 
 /// `ruling-without-quote`: a live task whose body, handoff or comments
-/// invoke an owner ruling and quote nothing — a paraphrase wearing the
-/// owner's authority. `owner-gate-in-prose` rides the same pass.
+/// invoke a director ruling and quote nothing — a paraphrase wearing the
+/// director's authority. `director-gate-in-prose` rides the same pass.
 pub(crate) fn check(valid: &[&Task], out: &mut Vec<Finding>) {
     for t in valid {
         if matches!(t.status, Status::Done | Status::Dropped) {
             continue;
         }
-        owner_gate(t, out);
+        director_gate(t, out);
         let mut text = t.description.clone();
         text.push('\n');
         text.push_str(t.handoff.as_deref().unwrap_or_default());
@@ -122,8 +139,7 @@ pub(crate) fn check(valid: &[&Task], out: &mut Vec<Finding>) {
             text.push('\n');
             text.push_str(&c.text);
         }
-        let lower = text.to_ascii_lowercase();
-        let Some(phrase) = RULING_PHRASES.iter().find(|p| lower.contains(*p)) else {
+        let Some(phrase) = spoken(RULING_PHRASES, &text.to_ascii_lowercase()) else {
             continue;
         };
         if has_quote(&text) {
@@ -134,7 +150,7 @@ pub(crate) fn check(valid: &[&Task], out: &mut Vec<Finding>) {
             "ruling-without-quote",
             &t.id,
             format!(
-                "says `{phrase}` and quotes nothing — quote the owner's words, or it reads as \
+                "says `{phrase}` and quotes nothing — quote the director's words, or it reads as \
                  the agent's paraphrase (a heuristic: the quote is the evidence)"
             ),
         ));

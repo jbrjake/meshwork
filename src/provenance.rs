@@ -1,5 +1,5 @@
 //! Ride-along provenance guard (mw-egksvhm; DESIGN §12b gate routing,
-//! owner ruling 2026-08-14). Confirmed threat: one PR carries a task
+//! director ruling 2026-08-14). Confirmed threat: one PR carries a task
 //! plus the test its `run` verify names — merged, the task self-verifies
 //! against attacker code at close. Judgment is a union, conservative in
 //! both directions: every commit touching the task file is judged by its

@@ -1,6 +1,6 @@
 // e2e part-file: capture-before-verifiable (mw-6wdpz1b). Included by e2e.rs.
 
-/// mw-6wdpz1b (owner-requested): a green `true` is worse than an honest
+/// mw-6wdpz1b (director-requested): a green `true` is worse than an honest
 /// "not verifiable yet" — capture without a `verify:` stays legal, but the
 /// task cannot START until its done-test exists, and ready/prime keep the
 /// gap loud (needs-verify) so writing the verify stays the visible next

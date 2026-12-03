@@ -46,7 +46,7 @@ pub const SCHEMA: [(&str, &[&str]); 7] = [
             "handoff",
             "parent",
             "parent_gid",
-            "owner_question",
+            "director_question",
         ],
     ),
     ("edges", &["src_gid", "dst_gid", "kind", "resolved"]),
@@ -208,7 +208,7 @@ fn tasks_schema() -> Arc<Schema> {
         utf8(true, "handoff"),
         utf8(true, "parent"),
         utf8(true, "parent_gid"),
-        utf8(true, "owner_question"),
+        utf8(true, "director_question"),
     ]))
 }
 
@@ -235,7 +235,7 @@ struct TaskCols {
     handoff: Vec<Option<String>>,
     parent: Vec<Option<String>>,
     parent_gid: Vec<Option<String>>,
-    owner_question: Vec<Option<String>>,
+    director_question: Vec<Option<String>>,
 }
 
 impl TaskCols {
@@ -265,7 +265,7 @@ impl TaskCols {
         // of `gid` to the bare `parent` matches nothing and says nothing.
         self.parent_gid
             .push(t.parent.as_deref().map(|p| qualify_ref(store, p)));
-        self.owner_question.push(t.owner_question.clone());
+        self.director_question.push(t.director_question.clone());
     }
 
     /// All-NULL optional columns; `error`/`status` mark the row invalid.
@@ -306,7 +306,7 @@ impl TaskCols {
         self.handoff.push(None);
         self.parent.push(None);
         self.parent_gid.push(None);
-        self.owner_question.push(None);
+        self.director_question.push(None);
     }
 
     fn into_columns(self) -> Vec<ArrayRef> {
@@ -331,7 +331,7 @@ impl TaskCols {
             Arc::new(StringArray::from(self.handoff)),
             Arc::new(StringArray::from(self.parent)),
             Arc::new(StringArray::from(self.parent_gid)),
-            Arc::new(StringArray::from(self.owner_question)),
+            Arc::new(StringArray::from(self.director_question)),
         ]
     }
 }

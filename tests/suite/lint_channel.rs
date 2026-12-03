@@ -252,7 +252,7 @@ fn views_findings() {
 
 /// mw-xb9prd6: a `contains` (or legacy grep) whose target is the task's
 /// own file is satisfiable by whoever writes the file — unless the
-/// pattern is the date-first owner marker only an appended line can
+/// pattern is the date-first director marker only an appended line can
 /// match. A lexical heuristic, and it says so.
 #[test]
 fn verify_self_satisfying() {
@@ -292,7 +292,7 @@ fn verify_self_satisfying() {
     );
     assert!(
         !has(&f, Severity::Warning, "verify-self-satisfying", "zz-self3"),
-        "the date-first owner marker is the sanctioned idiom: {f:?}"
+        "the date-first director marker is the sanctioned idiom: {f:?}"
     );
     assert!(
         !has(&f, Severity::Warning, "verify-self-satisfying", "zz-self4"),
@@ -304,8 +304,8 @@ fn verify_self_satisfying() {
     );
 }
 
-/// mw-xb9prd6: prose that invokes an owner ruling without quoting the
-/// owner is the authority-laundering shape; a quoted span settles it.
+/// mw-xb9prd6: prose that invokes a director ruling without quoting the
+/// director is the authority-laundering shape; a quoted span settles it.
 #[test]
 fn ruling_without_quote() {
     let (_dir, root) = channel_store();
@@ -313,13 +313,13 @@ fn ruling_without_quote() {
         &root,
         "zz-rul1",
         "status: open\nverify: \"true\"\n",
-        "Owner ruling 2026-09-01: ship the fold as is.\n",
+        "Director ruling 2026-09-01: ship the fold as is.\n",
     );
     write_task(
         &root,
         "zz-rul2",
         "status: open\nverify: \"true\"\n",
-        "Owner ruling 2026-09-01: *\"ship the fold as is\"* — so the fold ships.\n",
+        "Director ruling 2026-09-01: *\"ship the fold as is\"* — so the fold ships.\n",
     );
     write_task(
         &root,
@@ -331,7 +331,7 @@ fn ruling_without_quote() {
         &root,
         "zz-rul4",
         "status: done\nverify: \"true\"\n",
-        "owner ruled this closed.\n\n## log\n- 2026-09-01 open\u{2192}done\n",
+        "director ruled this closed.\n\n## log\n- 2026-09-01 open\u{2192}done\n",
     );
     let f = lint_store(&load_repo(&root).unwrap());
     assert!(
@@ -340,11 +340,11 @@ fn ruling_without_quote() {
     );
     assert!(
         !has(&f, Severity::Warning, "ruling-without-quote", "zz-rul2"),
-        "a quoted span is the owner's words: {f:?}"
+        "a quoted span is the director's words: {f:?}"
     );
     assert!(
         has(&f, Severity::Warning, "ruling-without-quote", "zz-rul3"),
-        "comments count: {f:?}"
+        "comments count, and the word stores were written with still reads: {f:?}"
     );
     assert!(
         !has(&f, Severity::Warning, "ruling-without-quote", "zz-rul4"),

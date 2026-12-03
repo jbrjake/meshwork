@@ -371,7 +371,7 @@ fn drop_inbound_cross_repo_warns() {
     assert!(err.is_empty(), "no registry, no scan, no noise: {err}");
 }
 
-/// mw-chcqk6g (owner-ruled 2026-08-10: no --prune flag — running any
+/// mw-chcqk6g (director-ruled 2026-08-10: no --prune flag — running any
 /// portfolio verb autoprunes): satisfied sequence.md entries — done or
 /// dropped in a registered, PRESENT repo — are removed on every portfolio
 /// run, the clutter fix archive/ already is for task files. Headings and

@@ -1,4 +1,4 @@
-// MW-N1 / MW-N3 at the close gate (owner ruling 2026-09-20, R-E): the
+// MW-N1 / MW-N3 at the close gate (director ruling 2026-09-20, R-E): the
 // scoping tokens reach the spawned cargo as `-p`/`--test`, and `lacks`
 // refuses a missing file instead of closing on it.
 

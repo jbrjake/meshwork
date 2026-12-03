@@ -1,4 +1,4 @@
-// MW-L1 (owner ruling 2026-09-20, R-B item B.1): the fields the cross-repo
+// MW-L1 (director ruling 2026-09-20, R-B item B.1): the fields the cross-repo
 // mechanism depends on get a CLI path — `--to`, `--answers`, `--relates` on
 // add and set; `set` grows `--body`, `--parent`, `--from` and a `--docs
 // <old> <new>` replacement. Each writes frontmatter in this store and

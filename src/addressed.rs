@@ -11,7 +11,7 @@
 //! stays the trust unit (mw-egksvhm), and delivery is derived, never pushed.
 //!
 //! This is the one sanctioned full-union read inside a single-repo verb
-//! (owner lane 2026-08-17): dep resolution keeps its direct-file-lookup
+//! (director lane 2026-08-17): dep resolution keeps its direct-file-lookup
 //! discipline (mw-k7r5), but incoming asks are unknowable in advance — a
 //! scan is the mechanism, and the union is ~30ms cold (MW-C4 §portfolio).
 //! No registry (or an unreadable one) means no join: quiet empty, exit 0.

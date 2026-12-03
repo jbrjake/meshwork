@@ -365,7 +365,7 @@ fn render_frontmatter(t: &Task, views: &Derived) {
     kv("created", t.created.clone());
     kv("github", t.github.map(|n| format!("#{n}")));
     kv("blocked-reason", t.blocked_reason.clone());
-    kv("owner-question", t.owner_question.clone());
+    kv("director-question", t.director_question.clone());
     kv("claimed-by", t.claimed_by.clone());
     kv("waived", t.waived.clone());
     for d in &t.docs {
@@ -531,7 +531,7 @@ fn emit_json(
                 .collect::<Vec<_>>(),
             "attachments": t.attachments, "seq": t.seq, "github": t.github,
             "created": t.created, "blocked_reason": t.blocked_reason,
-            "owner_question": t.owner_question,
+            "director_question": t.director_question,
             "claimed_by": t.claimed_by, "waived": t.waived, "handoff": t.handoff,
             "to": t.to, "answers": t.answers,
             "answered_by": super::query::answer_json_said(views.answered_by),

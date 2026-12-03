@@ -690,7 +690,7 @@ fn show_unknown_id_fails() {
         .stderr(predicates::str::contains("wo-zzzz"));
 }
 
-/// mw-acgp (README spec, owner-ruled): the store root is `docs/meshwork/`,
+/// mw-acgp (README spec, director-ruled): the store root is `docs/meshwork/`,
 /// flat — config, attributes, cache, attachments, and task files all live
 /// there directly; no `tasks/` level. `add` echoes the real path.
 #[test]

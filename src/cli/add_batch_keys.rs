@@ -221,7 +221,7 @@ fn normalize_value(key: &str, line: &str) -> Option<String> {
         "category",
         "verify",
         "blocked-reason",
-        "owner-question",
+        "director-question",
         "claimed-by",
         "waived",
         "handoff",

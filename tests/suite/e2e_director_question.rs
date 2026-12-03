@@ -1,14 +1,14 @@
-// A question only the owner can answer is state, not prose: `block --owner`
+// A question only the director can answer is state, not prose: `block --director`
 // records it in a field of its own, `prime` leads with it ahead of the inbox
-// and `next →` as something to put to the owner, the queue passes over it,
-// and `reopen --answer` records the reply in the owner's words and releases
+// and `next →` as something to put to the director, the queue passes over it,
+// and `reopen --answer` records the reply in the director's words and releases
 // the task.
 
-const PUT_TO_OWNER: &str = "questions to put to the owner before any other work";
+const PUT_TO_DIRECTOR: &str = "questions to put to the director before any other work";
 const RECORDS_THE_REPLY: &str = "reopen <id> --answer \"<their words>\" records the reply:";
 
 #[test]
-fn block_owner_question_leads_prime() {
+fn block_director_question_leads_prime() {
     let (_g, repo) = git_repo("work");
     init_store(&repo);
     let add = |title: &str, seq: &str| {
@@ -20,27 +20,27 @@ fn block_owner_question_leads_prime() {
 
     // Nothing is held: prime has no such block.
     let out = on_day(&repo, "2026-08-01", Some(S1), &["prime"]);
-    assert!(!out.contains(PUT_TO_OWNER), "no question, no block:\n{out}");
+    assert!(!out.contains(PUT_TO_DIRECTOR), "no question, no block:\n{out}");
 
     // The block. The question is a field of its own; the reason says what
     // kind of block this is, so a blocked task still always has one; the log
     // line carries the question.
-    let block = ["block", &held, "--owner", "Flag or reserved label?"];
+    let block = ["block", &held, "--director", "Flag or reserved label?"];
     let out = on_day(&repo, "2026-08-02", Some(S1), &block);
     assert_eq!(
         out,
         format!(
-            "{held} open\u{2192}blocked \u{2014} a question for the owner\n\
+            "{held} open\u{2192}blocked \u{2014} a question for the director\n\
              prime leads with it until it is answered: reopen {held} --answer \"<their words>\"\n"
         )
     );
     let text = file_text(&repo, &held);
     assert!(text.contains("status: blocked\n"), "{text}");
-    assert!(text.contains("owner-question: Flag or reserved label?\n"), "{text}");
-    assert!(text.contains("blocked-reason: a question for the owner\n"), "{text}");
+    assert!(text.contains("director-question: Flag or reserved label?\n"), "{text}");
+    assert!(text.contains("blocked-reason: a question for the director\n"), "{text}");
     assert!(
         text.contains(
-            "open\u{2192}blocked \u{2014} a question for the owner: Flag or reserved label?\n"
+            "open\u{2192}blocked \u{2014} a question for the director: Flag or reserved label?\n"
         ),
         "{text}"
     );
@@ -48,12 +48,12 @@ fn block_owner_question_leads_prime() {
     // Another session, three days on: the question leads, above `next →`,
     // worded as what to do with it; `next →` and `ready` pass over the task.
     let out = on_day(&repo, "2026-08-05", Some(S2), &["prime"]);
-    let top = line_at(&out, &format!("{PUT_TO_OWNER} (1) \u{2014} {RECORDS_THE_REPLY}"));
+    let top = line_at(&out, &format!("{PUT_TO_DIRECTOR} (1) \u{2014} {RECORDS_THE_REPLY}"));
     let lines: Vec<&str> = out.lines().collect();
     assert_eq!(lines[top + 1], format!("- {held} [3d] Flag or reserved label?"), "{out}");
     assert_eq!(lines[top + 2], format!("next \u{2192} {next} Up next"), "{out}");
     assert!(
-        out.contains(&format!("- blocked {held} Pick the batch surface \u{2014} a question for the owner")),
+        out.contains(&format!("- blocked {held} Pick the batch surface \u{2014} a question for the director")),
         "the weather names the task:\n{out}"
     );
     let ready = on_day(&repo, "2026-08-05", None, &["ready"]);
@@ -67,7 +67,7 @@ fn block_owner_question_leads_prime() {
     let json: serde_json::Value =
         serde_json::from_str(&on_day(&repo, "2026-08-05", None, &["prime", "--json"])).unwrap();
     assert_eq!(
-        json["data"]["owner_questions"],
+        json["data"]["director_questions"],
         serde_json::json!([{
             "id": held, "title": "Pick the batch surface",
             "question": "Flag or reserved label?", "since": "2026-08-02", "age_days": 3,
@@ -76,10 +76,10 @@ fn block_owner_question_leads_prime() {
 
     // `show` and `blocked` carry the question; `q` can ask for it.
     let show = on_day(&repo, "2026-08-05", None, &["show", &held]);
-    assert!(show.contains("owner-question: Flag or reserved label?\n"), "{show}");
+    assert!(show.contains("director-question: Flag or reserved label?\n"), "{show}");
     let blocked = on_day(&repo, "2026-08-05", None, &["blocked"]);
-    assert!(blocked.contains("  owner: Flag or reserved label?\n"), "{blocked}");
-    let q = ["q", "SELECT id FROM tasks WHERE owner_question IS NOT NULL"];
+    assert!(blocked.contains("  director: Flag or reserved label?\n"), "{blocked}");
+    let q = ["q", "SELECT id FROM tasks WHERE director_question IS NOT NULL"];
     assert_eq!(on_day(&repo, "2026-08-05", None, &q), format!("id\n{held}\n(1 rows)\n"));
 
     // A plain reopen would release the task with the question unanswered:
@@ -88,7 +88,7 @@ fn block_owner_question_leads_prime() {
     let err = stderr_of(&refused);
     assert!(
         err.contains(&format!(
-            "cannot reopen {held}: it holds a question for the owner \u{2014} put it to them, \
+            "cannot reopen {held}: it holds a question for the director \u{2014} put it to them, \
              then: reopen {held} --answer \"<their words>\""
         )),
         "{err}"
@@ -106,24 +106,24 @@ fn block_owner_question_leads_prime() {
     }
     assert_eq!(file_text(&repo, &held), text);
 
-    // The answer, in the owner's words: a quoted comment by the session
+    // The answer, in the director's words: a quoted comment by the session
     // that heard it, the question gone from the fields, the task open and
     // back at the head of the queue.
-    let answer = ["reopen", &held, "--answer", "the flag, block --owner"];
+    let answer = ["reopen", &held, "--answer", "the flag, block --director"];
     let out = on_day(&repo, "2026-08-06", Some(S2), &answer);
-    assert_eq!(out, format!("{held} blocked\u{2192}open \u{2014} owner answered\n"));
+    assert_eq!(out, format!("{held} blocked\u{2192}open \u{2014} director answered\n"));
     let text = file_text(&repo, &held);
     assert!(text.contains("status: open\n"), "{text}");
-    assert!(!text.contains("owner-question:"), "{text}");
-    assert!(text.contains("blocked\u{2192}open \u{2014} owner answered\n"), "{text}");
+    assert!(!text.contains("director-question:"), "{text}");
+    assert!(text.contains("blocked\u{2192}open \u{2014} director answered\n"), "{text}");
     assert!(
         text.ends_with(&format!(
-            "[{S2}] owner, asked \"Flag or reserved label?\": \"the flag, block --owner\"\n"
+            "[{S2}] director, asked \"Flag or reserved label?\": \"the flag, block --director\"\n"
         )),
         "{text}"
     );
     let out = on_day(&repo, "2026-08-06", Some(S2), &["prime"]);
-    assert!(!out.contains(PUT_TO_OWNER), "answered, so no block:\n{out}");
+    assert!(!out.contains(PUT_TO_DIRECTOR), "answered, so no block:\n{out}");
     assert!(out.contains(&format!("next \u{2192} {held} Pick the batch surface")), "{out}");
 
     // An answer needs a question to answer.
@@ -132,51 +132,51 @@ fn block_owner_question_leads_prime() {
         .args(["reopen", &next, "--answer", "yes"])
         .assert()
         .failure();
-    assert!(stderr_of(&refused).contains("holds no question for the owner"));
+    assert!(stderr_of(&refused).contains("holds no question for the director"));
 }
 
-/// The question moves on like a reason does: a second `block --owner`
+/// The question moves on like a reason does: a second `block --director`
 /// replaces it, a `--reason` beside it is kept as prose, and a task that
 /// leaves `blocked` any other way takes no question with it.
 #[test]
-fn block_owner_question_replaced_and_released() {
+fn block_director_question_replaced_and_released() {
     let (_g, repo) = git_repo("work");
     init_store(&repo);
     let id = add_task(&repo, "Pick the batch surface");
     let run = |args: &[&str]| stdout_of(&meshwork(&repo).args(args).assert().success());
 
     // Both at once: the reason is the prose, the question the state.
-    let out = run(&["block", &id, "--reason", "two designs stand", "--owner", "Flag or label?"]);
-    assert!(out.starts_with(&format!("{id} open\u{2192}blocked \u{2014} a question for the owner\n")));
+    let out = run(&["block", &id, "--reason", "two designs stand", "--director", "Flag or label?"]);
+    assert!(out.starts_with(&format!("{id} open\u{2192}blocked \u{2014} a question for the director\n")));
     let text = file_text(&repo, &id);
     assert!(text.contains("blocked-reason: two designs stand\n"), "{text}");
-    assert!(text.contains("owner-question: Flag or label?\n"), "{text}");
+    assert!(text.contains("director-question: Flag or label?\n"), "{text}");
     assert!(
-        text.contains("\u{2014} two designs stand \u{2014} a question for the owner: Flag or label?\n"),
+        text.contains("\u{2014} two designs stand \u{2014} a question for the director: Flag or label?\n"),
         "{text}"
     );
 
-    // A second `--owner` is the question moving on; the reason stands.
-    let out = run(&["block", &id, "--owner", "Flag, label, or both?"]);
-    assert_eq!(out, format!("{id} blocked \u{2014} question for the owner replaced\n"));
+    // A second `--director` is the question moving on; the reason stands.
+    let out = run(&["block", &id, "--director", "Flag, label, or both?"]);
+    assert_eq!(out, format!("{id} blocked \u{2014} question for the director replaced\n"));
     let text = file_text(&repo, &id);
-    assert!(text.contains("owner-question: \"Flag, label, or both?\"\n"), "{text}");
+    assert!(text.contains("director-question: \"Flag, label, or both?\"\n"), "{text}");
     assert!(text.contains("blocked-reason: two designs stand\n"), "{text}");
     assert!(
-        text.ends_with(" question for the owner replaced \u{2014} Flag, label, or both?\n"),
+        text.ends_with(" question for the director replaced \u{2014} Flag, label, or both?\n"),
         "{text}"
     );
-    let out = run(&["block", &id, "--owner", "Flag, label, or both?"]);
-    assert_eq!(out, format!("{id} already holds that question for the owner; nothing changed\n"));
+    let out = run(&["block", &id, "--director", "Flag, label, or both?"]);
+    assert_eq!(out, format!("{id} already holds that question for the director; nothing changed\n"));
 
     // `--json` carries the question on both paths.
-    let out = run(&["block", &id, "--owner", "Which?", "--json"]);
+    let out = run(&["block", &id, "--director", "Which?", "--json"]);
     let json: serde_json::Value = serde_json::from_str(&out).unwrap();
-    assert_eq!(json["data"]["owner_question"], "Which?");
+    assert_eq!(json["data"]["director_question"], "Which?");
 
     // Dropped, the task takes no question to the archive.
     run(&["drop", &id, "--reason", "superseded"]);
-    assert!(!file_text(&repo, &id).contains("owner-question:"));
+    assert!(!file_text(&repo, &id).contains("director-question:"));
 
     // `block` still wants one of the two.
     let other = add_task(&repo, "Another");

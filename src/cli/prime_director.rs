@@ -1,6 +1,6 @@
-//! The questions held for the owner, as `prime` leads with them: every
-//! task blocked with `block --owner`, oldest first, under one line that
-//! says what to do — put them to the owner before any other work — and
+//! The questions held for the director, as `prime` leads with them: every
+//! task blocked with `block --director`, oldest first, under one line that
+//! says what to do — put them to the director before any other work — and
 //! the call that records the reply. The weather names the same tasks as
 //! blocked; this block is the instruction, ahead of the inbox and
 //! `next →`. Nothing here reads the store or prints.
@@ -12,7 +12,7 @@ use crate::write::clamp_bytes;
 /// Rows shown before the rest becomes a count and the verb that lists them.
 const ROWS: usize = 5;
 
-/// A task blocked on a question for the owner.
+/// A task blocked on a question for the director.
 pub(super) struct Held<'a> {
     id: &'a str,
     title: &'a str,
@@ -37,7 +37,7 @@ pub(super) fn held<'a>(tasks: &[&'a Task], today: &str) -> Vec<Held<'a>> {
         .iter()
         .filter(|t| t.status == Status::Blocked)
         .filter_map(|t| {
-            let question = t.owner_question.as_deref()?;
+            let question = t.director_question.as_deref()?;
             let since = blocked_date(t);
             let age_days = since
                 .as_deref()
@@ -72,7 +72,7 @@ pub(super) fn lines(rows: &[Held]) -> Vec<String> {
         return Vec::new();
     }
     let mut out = vec![format!(
-        "questions to put to the owner before any other work ({}) \u{2014} reopen <id> \
+        "questions to put to the director before any other work ({}) \u{2014} reopen <id> \
          --answer \"<their words>\" records the reply:",
         rows.len()
     )];
