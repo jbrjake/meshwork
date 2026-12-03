@@ -77,15 +77,18 @@ handoff: |
   
   Also uncommitted and not this lane's:
   docs/SPIKE-prioritization-rubric.md
-  and scripts/rubric/, the rubric spike.
+  and scripts/rubric/, the rubric spike; and README.md, with the two
+  lines the owner asked for.
   
   The footer, for whoever touches it next (src/cli/prime.rs FOOTER,
   e2e::prime_footer_rules, e2e::prime_footer_names_skill):
   - The README pastes the footer's first two lines twice. Their bytes do
   not change without the owner; new words go on a line of their own, which
   the replay lets a transcript omit.
-  - The README's transcripts now omit the third line. That is the owner's
-  to paste in or leave.
+  - The owner asked in session (78ff9b40) for the third line in the
+  README, and it is under both pastes of the footer. That edit to
+  README.md is uncommitted and his to review and commit: no session
+  commits it, and no session writes to the file again unasked.
   - The footer's bytes are reserved outside the 6KB budget's cuts, so a
   longer footer is taken from every store's digest.
   
@@ -167,6 +170,7 @@ handoff: |
 - 2026-12-03T04:40Z handoff by claude (78ff9b40-773c-46fc-9d3a-893666ef7bc5)
 - 2026-12-03T05:12Z handoff by claude (78ff9b40-773c-46fc-9d3a-893666ef7bc5)
 - 2026-12-03T14:51Z handoff by claude (78ff9b40-773c-46fc-9d3a-893666ef7bc5)
+- 2026-12-03T15:11Z handoff by claude (78ff9b40-773c-46fc-9d3a-893666ef7bc5)
 
 ## comments
 - 2026-08-14T12:45Z [claude (session_016iEafFdzwyKAtsU3AEMhaU)] Owner ruling 2026-08-14: GitHub mirror work (all of M3, PLAN 3.1-3.5) deferred indefinitely — deprioritized to seq 900-940, relative order preserved. Not dropped: the requirements (MW-H*) stand, but no session should pick these up until the owner re-prioritizes. Skill/verify/M4 work proceeds ahead of them.
