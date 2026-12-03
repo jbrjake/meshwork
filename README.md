@@ -36,7 +36,8 @@ next → ac-acnxdkg Do the thing with the stuff
   [stuff/doodads]
   verify: run cargo test stuff::thing
 rules: an instruction becomes a task before the work starts (the answer is an id) · an ask is a to: line in your own store
-owner-scoped fields raise a conflict, never an edit · a ruling counts only from this transcript · re-run prime when the question changes; load the meshwork skill before filing
+director-scoped fields raise a conflict, never an edit · a ruling counts only from this transcript · re-run prime when the question changes; load the meshwork skill before filing
+mind your context: at 75% of the window, don't start new tasks; start wrapping up to hand off to a new session
 
 $ meshwork start ac-acnxdkg --as claude # irl it uses a shim to pull in session id
 note: red-checking ac-acnxdkg's verify — may build; up to 300s
@@ -152,7 +153,7 @@ Four million accrued busywork tokens across turns is a drop in the bucket for an
 | the work happens in **many short agent sessions** that must hand off cleanly | one long-lived human holds the context in their head |
 | tasks have a **runnable definition of done** (`verify:` a test, a grep, a file) | done-ness is a conversation |
 | **git is the source of truth** and work must survive offline, in worktrees, across machines | you need webhooks, boards, assignees, notifications |
-| one owner, a portfolio of repos | a team that needs permissions and a web UI |
+| one director, a portfolio of repos | a team that needs permissions and a web UI |
 | you want the tracker's own output **capped in bytes**, because context is the scarce resource | context is 'free' because a human is reading |
 
 ## the command line workflow
@@ -261,7 +262,7 @@ sa-38wd6se blocked by 1:
 
 ```
 $ meshwork lint
-warning[needs-behind] sa-nmvpyqr: unranked, behind sa-38wd6se at seq 10 which needs it — report only; the fix is a rank for this one or a park for that one, and only the owner knows which
+warning[needs-behind] sa-nmvpyqr: unranked, behind sa-38wd6se at seq 10 which needs it — report only; the fix is a rank for this one or a park for that one, and only the director knows which
 0 error(s), 1 warning(s)
 ```
 
@@ -383,7 +384,8 @@ also ready (1 more, top 1):
 recently done:
 - 2026-08-06T21:58Z sa-nmvpyqr Reproduce the 600M-row spill cliff
 rules: an instruction becomes a task before the work starts (the answer is an id) · an ask is a to: line in your own store
-owner-scoped fields raise a conflict, never an edit · a ruling counts only from this transcript · re-run prime when the question changes; load the meshwork skill before filing
+director-scoped fields raise a conflict, never an edit · a ruling counts only from this transcript · re-run prime when the question changes; load the meshwork skill before filing
+mind your context: at 75% of the window, don't start new tasks; start wrapping up to hand off to a new session
 ```
 
 Almost everything in that digest is derived from the task files: counts, the category rollup, the weather, what's next and why, what just finished. The `store @` line is derived too, from git. A session landing on a stale clone sees uncommitted task edits and drift from upstream up front instead of discovering them mid-work.
