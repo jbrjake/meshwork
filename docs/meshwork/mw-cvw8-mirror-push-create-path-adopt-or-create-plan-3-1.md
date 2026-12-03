@@ -27,32 +27,39 @@ handoff: |
   `no tasks` for a store that holds none (0a4161d). `search "refused
   subquery"` and `search "headline words"` find their tasks.
   
-  After those (78ff9b40), the owner read the draft notes' sentence that
-  the boundary line is 750,000 tokens for every project, called it bad,
-  and said in session to make it a per-project setting in the .toml. The
-  first cut (7b7d893) had the hook read the key with sed. The owner
-  rejected it in session as unacceptable: it ignored every TOML spelling
-  but one, and said nothing when it did. 46ea067 replaced it on a green
-  gate. The binary is the one reader of
-  `[session] handoff_above_tokens` and parses it as TOML; a value that is
-  no count of tokens stops the store loading; a line written where nothing
-  reads it is the lint error `config-unknown-key`; `ready --json` carries
-  the line (`data.session`), and the hook asks the project's shim for it
-  and says so when it gets no answer. A store that names no line draws
-  750,000. `search handoff_above_tokens` finds both tasks, and the second
-  one's comment lists what the work found.
+  After those (78ff9b40), the session boundary was dropped. The owner
+  read the draft notes' sentence that the line is 750,000 tokens for every
+  project and asked for a per-project setting. Two cuts landed and he
+  rejected each in session: 7b7d893 read the key with sed in the hook,
+  46ea067 had the binary parse it and the hook ask the shim. Then he
+  ruled out the ground under both: the transcript is not to be relied on,
+  nothing in meshwork may depend on Claude Code, and a command run in a
+  session's shell is handed no context size (the harness's raw docs were
+  searched: only the status line command, two hook events that do not
+  fire at a close or a start, and an SDK host are told it). His words:
+  "drop the feature entirely." The four commits that made the feature
+  (d77cb27, e07fc06, 7b7d893, 46ea067; none in a release) are reverted.
+  There is no boundary hook, no landing checklist, no `[session]` table,
+  and no `session` object in `ready --json`.
+  
+  He kept the rule, told and not enforced: "agents need to be mindful on
+  their own of context limits … and start wrapping up when they hit
+  75%".
+  `prime`'s footer ends on a third line that says so, the skill's rules
+  end on the same, and CLAUDE.md's session ritual has it as step 5.
+  `search "keep its rule"` finds the task; its body carries his words.
+  Do not build or propose anything that measures a session's context: the
+  case study's items 19 and 20 still read as open ideas and are not.
   
   The owner asked session 408f420b for release notes, drafted and left
   uncommitted: docs/release-notes/RELEASE-NOTES-v0.6.0.md is that draft,
   his to revise and to commit. Every sample in it is pasted from a scratch
-  run, and its fixes list names both fixes above. Its sentence on the
-  line ("750,000 tokens for every project, so it only comes up on a
-  1M-context model") is no longer true of HEAD, and the owner said in
-  session (78ff9b40) that he updates the draft himself: no session edits
-  it. It says nothing yet of the config key, the refusal, the lint error
-  or what the hook says of a line it cannot read. The version in its name
-  is the drafting session's guess. The number and the cut are the
-  owner's.
+  run, and its fixes list names both fixes above. Its section on the
+  session boundary describes a hook that no longer exists, and it says
+  nothing of `prime`'s third footer line. The owner said in session
+  (78ff9b40) that he updates the draft himself: no session edits it. The
+  version in its name is the drafting session's guess. The number and the
+  cut are the owner's.
   
   Nothing is pushed. meshwork's main is ahead of origin, and
   meshwork-demo-notes-portfolio's main is five ahead of origin (f1a60cf,
@@ -72,43 +79,33 @@ handoff: |
   docs/SPIKE-prioritization-rubric.md
   and scripts/rubric/, the rubric spike.
   
-  The hook, for whoever touches it next (hooks/session-boundary.sh,
-  e2e::plugin_hook_session_boundary_*,
-  e2e::plugin_hook_landing_checklist_*):
-  - It is not live in this repo's sessions until a release: the installed
-  plugin is the released tree, and that tree draws 750,000 whatever a
-  config says. A plugin older than the key is the one case nothing can
-  call out.
-  - The gate cannot run Claude Code. CLAUDE.md has the recipe for checking
-  what the harness sends and honors: a scratch copy of the plugin,
-  `claude -p --plugin-dir`, in a scratch store whose shim runs the build
-  under test and whose config.toml sets the line low; about fifty cents a
-  run. The recipe has not been run since the line moved into the config;
-  the tests hold what the script reads and says.
-  - It has not run on Linux. macOS /bin/sh, dash and bash with BSD tools
-  only. This machine has no GNU sed or grep, and its Docker daemon was
-  down.
-  - The hook never opens the config and never runs `prime`: prime's
-  upstream look moves a bookmark (src/upstream.rs write_seen), so a hook
-  that ran it would spend a session's look. It runs `ready --json` once
-  at every close and start that has a usage record, which is about half a
-  second on this repo's debug build and tens of milliseconds on a release
-  binary.
-  - A table and its key both misspelled (`[sesion] handoff_above_token`)
-  is caught by nothing: no reader may fail on a key it does not know, and
-  an error on a guess at intent is one some store could not clear.
-  - `fixtures/golden/ready-alpha.json` pins `ready --json` byte for byte:
-  a field added there fails e2e::ready_golden until
-  `MESHWORK_BLESS=1 cargo test e2e::ready_golden` and a read of the diff.
+  The footer, for whoever touches it next (src/cli/prime.rs FOOTER,
+  e2e::prime_footer_rules, e2e::prime_footer_names_skill):
+  - The README pastes the footer's first two lines twice. Their bytes do
+  not change without the owner; new words go on a line of their own, which
+  the replay lets a transcript omit.
+  - The README's transcripts now omit the third line. That is the owner's
+  to paste in or leave.
+  - The footer's bytes are reserved outside the 6KB budget's cuts, so a
+  longer footer is taken from every store's digest.
   
   Rules sessions dc0fa9eb, 408f420b and 78ff9b40 paid for:
   - A setting in a structured file is read by that format's parser, and
   every way it can fail to take effect is refused or said before the work
   is reported. A limit written into the summary ("ignored without a
   warning", "a guard would catch that") is the defect, not a disclosure.
-  - Before a hook calls a verb, read whether the verb writes: grep the
-  verb's path for fs::write. CLAUDE.md said ready and q are reads; nothing
-  said prime was not.
+  - The binary reads nothing of the harness that runs it: no environment
+  variable of Claude Code's, no path under its config directory, no
+  transcript. Ask before designing anything that needs a fact only the
+  harness has.
+  - Before anything calls a verb as a read, check that it is one: `prime`
+  moves the upstream bookmark (src/upstream.rs write_seen); `ready` and
+  `q` write nothing.
+  - `git revert --no-commit <newest> … <oldest>` then `git revert
+  --quit`
+  removes a feature that came in over several commits and leaves what
+  other commits did to the same files; `git diff <first>^ -- <files>`
+  shows what is left.
   - The Claude shell's `grep` is ugrep. A script that passes when typed
   can fail under /bin/sh with /usr/bin/grep (BSD caps an interval at
   255). Trust the Rust tests, which spawn the script, not a pasted
@@ -169,6 +166,7 @@ handoff: |
 - 2026-12-03T04:05Z handoff by claude (408f420b-f6c8-49ec-91c7-7fc6aa6bed40)
 - 2026-12-03T04:40Z handoff by claude (78ff9b40-773c-46fc-9d3a-893666ef7bc5)
 - 2026-12-03T05:12Z handoff by claude (78ff9b40-773c-46fc-9d3a-893666ef7bc5)
+- 2026-12-03T14:51Z handoff by claude (78ff9b40-773c-46fc-9d3a-893666ef7bc5)
 
 ## comments
 - 2026-08-14T12:45Z [claude (session_016iEafFdzwyKAtsU3AEMhaU)] Owner ruling 2026-08-14: GitHub mirror work (all of M3, PLAN 3.1-3.5) deferred indefinitely — deprioritized to seq 900-940, relative order preserved. Not dropped: the requirements (MW-H*) stand, but no session should pick these up until the owner re-prioritizes. Skill/verify/M4 work proceeds ahead of them.
