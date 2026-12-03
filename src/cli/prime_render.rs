@@ -465,6 +465,11 @@ pub(super) fn counts_line(counts: &BTreeMap<&str, usize>, invalid: usize, repo: 
     if invalid > 0 {
         parts.push(format!("{invalid} invalid"));
     }
+    // A store that holds nothing has no count, and the line still has to
+    // say something after the dash: the asks tail follows it.
+    if parts.is_empty() {
+        parts.push("no tasks".to_string());
+    }
     format!("{repo} — {}", parts.join(", "))
 }
 

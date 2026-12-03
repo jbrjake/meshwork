@@ -374,3 +374,41 @@ fn prime_footer_rules() {
     assert!(joined.len() <= 320, "two tight lines: {} bytes", joined.len());
     assert!(out.len() <= 6144, "budget: {} bytes", out.len());
 }
+
+/// A store with no task has no count to put after the dash: the headline
+/// says so in words, alone and ahead of the asks tail. A store with a task
+/// prints the counts alone, and `--json` keeps its empty `counts`.
+#[test]
+fn prime_headline_says_a_store_has_no_tasks() {
+    let headline = |out: &str| out.lines().next().unwrap_or_default().to_string();
+
+    let (_g, repo) = git_repo("work");
+    init_store(&repo);
+    let out = stdout_of(&meshwork(&repo).arg("prime").assert().success());
+    assert_eq!(headline(&out), "work \u{2014} no tasks", "{out}");
+    let json = stdout_of(&meshwork(&repo).args(["prime", "--json"]).assert().success());
+    let v: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert_eq!(v["data"]["counts"], serde_json::json!({}), "{json}");
+
+    add_task(&repo, "One");
+    let out = stdout_of(&meshwork(&repo).arg("prime").assert().success());
+    assert_eq!(headline(&out), "work \u{2014} 1 open", "{out}");
+
+    // Another repo's ask to a store that holds nothing of its own: the tail
+    // follows the words.
+    let (dir, portfolio) = portfolio_fixture();
+    let (alpha, beta) = (dir.path().join("alpha"), dir.path().join("beta"));
+    for entry in std::fs::read_dir(beta.join("docs/meshwork")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|e| e == "md") {
+            std::fs::remove_file(path).unwrap();
+        }
+    }
+    write_ask(&alpha, "az-a5k020", "beta", "2026-08-17");
+    let out = at(&beta, &portfolio, &["prime"]);
+    assert_eq!(
+        headline(&out),
+        "beta \u{2014} no tasks \u{b7} 1 ask unanswered, oldest 21d",
+        "{out}"
+    );
+}
