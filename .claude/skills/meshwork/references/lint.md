@@ -1,7 +1,7 @@
 # Lint codes that want a hand, and hand-edits
 
 Read this when `lint` reports something `lint --fix` did not mend, or before
-you edit a task file by hand.
+you edit a task file or `config.toml` by hand.
 
 ## One task, or this session's
 
@@ -68,6 +68,11 @@ is wrong; these are the ones no `--fix` settles:
   task cannot close until it does. If the file moved, re-point the verify.
 - `verify-shell` — a verify is legacy shell, behind the per-clone approval
   gate. Rewrite it as a predicate when one fits: `references/verifies.md`.
+- `config-unknown-key` — an error: `config.toml` holds a handoff line where
+  nothing reads it. Either a key under `[session]` is not
+  `handoff_above_tokens` (most likely that key misspelled), or that key sits
+  under another table or under none. Move or correct it: until then the
+  store's handoff line is not in force.
 
 ## Hand-edits
 
@@ -78,3 +83,19 @@ Prefer the verbs. When you do edit a task file:
 - `## log` and `## comments` stay the tail of the file. Body text goes above
   them.
 - Run `lint` afterwards.
+
+`config.toml` is edited by hand; no verb writes its settings. The one a
+session meets is the handoff line. Past it, the plugin's boundary hook tells
+the session at `close` to write the handoff and stop, and refuses the next
+`start` once. The line is 750,000 tokens of context unless the store names
+its own:
+
+```toml
+[session]
+handoff_above_tokens = 400000
+```
+
+Any way TOML has of writing the key is the same setting. A value that is not
+a whole number of tokens, 1 or more, stops the store loading, and the
+refusal names the key and the value it found. Run `lint` afterwards: a key
+or a table misspelled is `config-unknown-key`.

@@ -24,10 +24,19 @@ fn boundary_commit(repo: &Path, message: &str) {
     git(repo, &[&who[..], &commit[..]].concat());
 }
 
-/// The alpha store as a session finds it: committed, and with no shim, so
-/// the hook has only git to ask about it.
+/// A shim that answers the one question the hook's line needs, the way the
+/// binary does for a store that names none and has nothing ready, and no
+/// other: the landing checklist has only git to ask.
+const BOUNDARY_LINE_ONLY_SHIM: &str = "#!/bin/sh\n\
+    [ \"$1 $2\" = 'ready --json' ] || exit 1\n\
+    echo '{\"meshwork\":{\"version\":\"0.0.0\",\"schema\":2},\"verb\":\"ready\",\
+    \"data\":{\"rows\":[],\"session\":{\"handoff_above_tokens\":null},\"total\":0}}'\n";
+
+/// The alpha store as a session finds it: committed, behind the shim that
+/// answers for its line alone.
 fn boundary_project() -> (tempfile::TempDir, std::path::PathBuf) {
     let (dir, repo) = fixture_repo("alpha");
+    checklist_shim(&repo, BOUNDARY_LINE_ONLY_SHIM);
     boundary_commit(&repo, "the store as the session found it");
     (dir, repo)
 }

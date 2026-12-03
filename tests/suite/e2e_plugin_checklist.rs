@@ -174,11 +174,11 @@ fn plugin_hook_landing_checklist_prints_only_what_it_knows() {
     );
 
     boundary_commit(&repo, "the store, committed");
-    checklist_shim(&repo, "#!/bin/sh\nexit 1\n");
+    checklist_shim(&repo, BOUNDARY_LINE_ONLY_SHIM);
     assert_eq!(
         checklist_lines(&repo, &past),
         ["- 1 path under docs/meshwork is uncommitted"],
-        "a shim that cannot answer leaves git's line alone"
+        "a shim that cannot answer for the queue leaves git's line alone"
     );
 
     std::fs::remove_dir_all(repo.join(".git")).unwrap();

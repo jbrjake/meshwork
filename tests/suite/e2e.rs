@@ -129,6 +129,7 @@ include!("e2e_plugin_upgrade.rs");
 include!("e2e_portfolio.rs");
 include!("e2e_prime.rs");
 include!("e2e_prime_doing.rs");
+include!("e2e_session_line.rs");
 include!("e2e_prime_provenance.rs");
 include!("e2e_pulse.rs");
 include!("e2e_query.rs");

@@ -24,7 +24,8 @@
 # cache of the session's own store and nowhere else; a session whose project
 # has no store, working another repo's, gets the sentence at `start` too and
 # no refusal. Exit 0 always, and silence wherever the hook cannot know: a
-# subagent, no transcript, no usage record.
+# subagent, no transcript, no usage record. The one thing it cannot know and
+# says anyway is a store's line it could not read.
 set -u
 
 verb=${1:-}
@@ -84,29 +85,63 @@ tokens() {
   echo "${rest:-0}"
 }
 context=$(($(tokens input_tokens) + $(tokens cache_creation_input_tokens) + $(tokens cache_read_input_tokens)))
+[ "$context" -gt 0 ] || exit 0
 
-# The line is the store's own when its config names one: the key
-# `handoff_above_tokens` on a line of its own under a `[session]` header, a
-# whole number of tokens of at least 1, with underscores between its digits
-# and a comment after it allowed. The table runs from its header to the next
-# header. A store that names no line, or anything that is not such a number,
-# gets 750,000, and so does a project with no store. A number too large to
-# compare is a line no session reaches.
-line=750000
-sp='[[:space:]]*'
-own=$(sed -En "/^$sp\[${sp}session$sp\]$sp(#.*)?\$/,/^$sp\[/s/^${sp}handoff_above_tokens$sp=$sp([1-9][0-9_]*)$sp(#.*)?\$/\1/p" \
-  "$store/config.toml" 2>/dev/null | head -n 1 | tr -d _)
-[ -z "$own" ] || line=$own
-[ "$context" -gt "$line" ] 2>/dev/null || exit 0
+# The line. A store's config names its own, `[session] handoff_above_tokens`,
+# and the store's binary is the one reader of that key: this script never
+# opens the config, so no way of writing the key can mean one thing to the
+# binary and another here. It asks the project's shim for the queue, a read,
+# whose JSON carries the store's line, or null for a store that names none.
+# The same answer serves the landing checklist below. A store that names
+# none gets the plugin's line, and so does a project with no store, where
+# there is nothing to ask. A store whose shim gives neither answer has a
+# line this script could not read, and that is said, never taken for a store
+# that names none: there is no shim, or its binary is older than the key, or
+# the binary refuses the config. The same goes for a config the binary says
+# holds a line where nothing reads it.
+plugin=750000
+line=$plugin
+queue=
+unread=
+if [ -d "$store" ]; then
+  queue=$(cd "$project" && "$store/meshwork" ready --json 2>/dev/null)
+  own=$(printf '%s\n' "$queue" \
+    | sed -En 's/.*"session":\{[^{}]*"handoff_above_tokens":(null|[1-9][0-9]*)[,}].*/\1/p' \
+    | head -n 1)
+  case $own in
+    null)
+      # No line in force, and the binary says whether one was written where
+      # nothing reads it: a key or its table misspelled, a header left out.
+      if printf '%s\n' "$queue" | grep -Eq '"session":\{[^{}]*"handoff_line_misplaced":true'; then
+        unread='its config holds a handoff line where nothing reads it, and `docs/meshwork/meshwork lint` names it'
+      fi
+      ;;
+    '') unread='`docs/meshwork/meshwork ready --json` named none (no shim, a binary older than the plugin, or a config it refuses)' ;;
+    *) line=$own ;;
+  esac
+fi
 
-said="meshwork: context is $((context / 1000))K tokens; this store hands off above $((line / 1000))K — write the handoff on the next task and stop; do not start another."
+if [ "$context" -gt "$line" ]; then
+  said="meshwork: context is $((context / 1000))K tokens; this store hands off above $((line / 1000))K — write the handoff on the next task and stop; do not start another."
+  [ -z "$unread" ] || said="$said The store's own line could not be read: $unread; $((plugin / 1000))K is the plugin's."
+elif [ -n "$unread" ] && [ "$verb" = close ]; then
+  # Under the plugin's line a line of the store's own may already be behind
+  # the session. The hook cannot know, so it says what it could not read and
+  # asks for nothing; a start is refused only past a line it knows.
+  printf '{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"%s"}}\n' \
+    "meshwork: context is $((context / 1000))K tokens, and this store's handoff line could not be read: $unread. The plugin's $((plugin / 1000))K stands until it can be."
+  exit 0
+else
+  exit 0
+fi
 
 # The landing checklist: what a session that stopped here would leave behind,
 # a line each, and only the lines there is something to say on. Git answers
-# for the store's uncommitted paths. The project's own shim answers for the
-# tasks this session claimed and left in `doing` (the shim's session author
-# is `claude (<session id>)`), and for the next ready task and whether a
-# handoff waits on it; both are reads. Whatever cannot be asked is left out:
+# for the store's uncommitted paths. The queue asked above names the next
+# ready task, and one query of the project's shim answers for the tasks this
+# session claimed and left in `doing` (the shim's session author is
+# `claude (<session id>)`) and for whether a handoff waits on the next; both
+# are reads. Whatever cannot be asked is left out:
 # no store, no git, no shim, a binary that refuses the query. Every value
 # printed is a count or an id, so a line needs no JSON escaping, and its
 # line break is written as the JSON escape \n. The session id goes into the
@@ -119,7 +154,7 @@ checklist() {
     *) printf '%s' "\\n- $paths paths under docs/meshwork are uncommitted" ;;
   esac
 
-  next=$(cd "$project" && "$store/meshwork" ready --json 2>/dev/null \
+  next=$(printf '%s\n' "$queue" \
     | sed -n 's/.*"rows":\[{[^}]*"id":"\([A-Za-z0-9_-]*\)".*/\1/p' \
     | head -n 1)
   session=$(field session_id | tr -cd 'A-Za-z0-9_-')
