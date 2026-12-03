@@ -10,6 +10,59 @@ docs:
   - CLAUDE.md#the-rest-of-the-tree
 status: open
 created: 2026-12-03T16:27Z
+handoff: |
+  The tool half of the rename is done (the closed sibling under this
+  task's
+  parent; `tree` shows it): the binary, its tests,
+  the skill, FORMAT.md, DESIGN, REQUIREMENTS, TRACE and CLAUDE.md say
+  director. This task is what that one did not reach.
+  
+  How the first half was done, and it works here too: a read-only script
+  printed every occurrence with its context so each could be judged by
+  sense, then `scripts/batch_edit.py` applied five ordered literal rules
+  ("an owner" → "a director", "An owner", "OWNER", "Owner", "owner").
+  Judge
+  before substituting: the word has other senses that stay.
+  
+  Files, with counts of the word as of the tool commit:
+  
+  - `scripts/cut-release.sh` 2, `scripts/mine_telemetry.py` 9,
+  `scripts/mine_sessions.py` 7, `scripts/mine_cost.py` 1,
+  `scripts/survey/` 22 across five files.
+  - `docs/PLAN-meshwork-build.md` 5, `docs/PLAN-demo-notes.md` 3,
+  `docs/reveal-prep.md` 7, `docs/cost-baseline.md` 1,
+  `docs/release-notes/TEMPLATE.md` 1.
+  
+  What needs judgment, not substitution:
+  
+  - The mining and survey scripts read transcripts and the binary's
+  output.
+  The archive holds what earlier builds printed (`--owner`,
+  `owner_questions`, "questions to put to the owner"), so a pattern there
+  matches both words, as `WORDS` in `src/lint_prose.rs` does for lint.
+  - Live task text that `prime` prints still says owner: the title of
+  mw-60rm0vb, and the `handoff:` on mw-cvw8. Retitle with `set --title`;
+  the handoff is another session's and is stale by prime's own warning.
+  
+  Not this task's to edit, and worth raising in session:
+  
+  - `docs/release-notes/RELEASE-NOTES-v0.6.0.md` is an untracked draft in
+  the
+  director's voice. Eight lines name `--owner`, `owner-question:`,
+  `tasks.owner_question`, `owner-gate-in-prose` and "questions for the
+  owner", and line 33 says older binaries read the key with a warning. The
+  release it describes ships the new names. Propose the changes; do not
+  make them unasked.
+  - `scripts/rubric/` and `docs/SPIKE-prioritization-rubric.md` are the
+  director's uncommitted work.
+  - `README.md` carries the four renamed lines uncommitted, beside edits
+  of
+  the director's own. A clean checkout fails the README replay until that
+  file is committed, which is theirs to do.
+  - `src/lint.rs:506` prints "in-flight work needs an owner" for a `doing`
+  task nobody claimed. That is the claimant sense; whether the word goes
+  there too was not asked.
+relates: [mw-60rm0vb, mw-cvw8]
 ---
 The working documents and scripts the tool task does not reach:
 `scripts/cut-release.sh`, `scripts/mine_*.py`, `scripts/survey/`,
@@ -26,3 +79,5 @@ notes for shipped releases.
 
 ## log
 - 2026-12-03T16:27Z created
+- 2026-12-03T16:42Z handoff by claude (8ca3d4bd-dd77-4370-be28-b6deced49127)
+- 2026-12-03T16:42Z handoff by claude (8ca3d4bd-dd77-4370-be28-b6deced49127)

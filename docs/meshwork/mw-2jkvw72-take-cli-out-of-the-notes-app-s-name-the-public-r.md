@@ -9,8 +9,8 @@ docs:
   - docs/PLAN-demo-notes.md#repo-meshwork-demo-notes-cli
 seq: 185
 created: 2026-12-02T22:36Z
-blocked-reason: a question for the owner
-owner-question: "The notes app's public repo is meshwork-demo-notes-cli, a name you picked on 2026-10-02. The story now says app wherever it speaks. Rename the repo, and to what? With it go the crate's description, its README, the cli task category and the patch names; day 0 is tagged history, so those change by follow-up commits or a rebuilt day 0."
+blocked-reason: a question for the director
+director-question: "The notes app's public repo is meshwork-demo-notes-cli, a name you picked on 2026-10-02. The story now says app wherever it speaks. Rename the repo, and to what? With it go the crate's description, its README, the cli task category and the patch names; day 0 is tagged history, so those change by follow-up commits or a rebuilt day 0."
 ---
 
 The owner, 2026-12-02, in jbrubin-net's session, quoted in jbrubin-net#jb-wna00eq: "request they update things so instead of 'cli' it's 'ui' or 'frontend' or 'app' or something, because it makes no sense for someone to be using a cli on their phone."

@@ -61,8 +61,8 @@ handoff: |
   - The README is the owner's. A change to it is drafted in the tree, left
   uncommitted with its patch attached to the task, and committed on his
   word.
-blocked-reason: a question for the owner
-owner-question: "Bands were rejected on 2026-09-20. Which rubric replaces them? docs/SPIKE-prioritization-rubric.md proposes one, and it was walked through with the owner on 2026-12-02. This task, mw-3qvv4ar and mw-2dp07vg are rewritten to that ruling before any build."
+blocked-reason: a question for the director
+director-question: "Bands were rejected on 2026-09-20. Which rubric replaces them? docs/SPIKE-prioritization-rubric.md proposes one, and it was walked through with the director on 2026-12-02. This task, mw-3qvv4ar and mw-2dp07vg are rewritten to that ruling before any build."
 ---
 `[bands]` in `config.toml`: category-prefix → band, `default`, one-line `reason`, resolved by
 whole-segment nearest ancestor (`category_matches`). `place(t)` = `seq` else band else

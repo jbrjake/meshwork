@@ -10,8 +10,8 @@ docs:
   - docs/PROPOSAL-analytics.md#§-4-10-flow
 status: blocked
 created: 2026-09-07T16:32Z
-blocked-reason: a question for the owner
-owner-question: "What survives of decay and WIP once the rubric is ruled? [decay] triage_days already shipped on 2026-11-18 (mw-4tkwvdh). The WIP cap and exempt_labels would add more per-repo config, which the owner objected to on 2026-09-20."
+blocked-reason: a question for the director
+director-question: "What survives of decay and WIP once the rubric is ruled? [decay] triage_days already shipped on 2026-11-18 (mw-4tkwvdh). The WIP cap and exempt_labels would add more per-repo config, which the director objected to on 2026-09-20."
 ---
 `[decay] triage_days` (14) and `exempt_labels` (`owner`); `[wip] cap`. The pulse's queue line
 reads them; the headline's first line reads `doing 10 (cap 3 — OVER)` when capped; `lint` warns
