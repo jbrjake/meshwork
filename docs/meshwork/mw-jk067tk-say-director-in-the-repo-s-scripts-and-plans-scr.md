@@ -54,13 +54,13 @@ handoff: |
   rest.
   - `scripts/rubric/` and `docs/SPIKE-prioritization-rubric.md` are the
   director's uncommitted work.
-  - `README.md` carries the four renamed lines uncommitted, beside edits
-  of
-  the director's own. A clean checkout fails the README replay until that
-  file is committed, which is theirs to do.
   - `src/lint.rs:506` prints "in-flight work needs an owner" for a `doing`
-  task nobody claimed. That is the claimant sense; whether the word goes
-  there too was not asked.
+  task nobody claimed. Leave it: that is someone holding a task, not the
+  person a session answers to. The director read it the same way in
+  session ("claimant is talking about owning a task no?").
+  
+  The README is committed with its four renamed lines, on the director's
+  word in session ("good to commit the readme").
 relates: [mw-60rm0vb, mw-cvw8]
 ---
 The working documents and scripts the tool task does not reach:
@@ -81,3 +81,4 @@ notes for shipped releases.
 - 2026-12-03T16:42Z handoff by claude (8ca3d4bd-dd77-4370-be28-b6deced49127)
 - 2026-12-03T16:42Z handoff by claude (8ca3d4bd-dd77-4370-be28-b6deced49127)
 - 2026-12-03T16:58Z handoff by claude (8ca3d4bd-dd77-4370-be28-b6deced49127)
+- 2026-12-03T17:05Z handoff by claude (8ca3d4bd-dd77-4370-be28-b6deced49127)
