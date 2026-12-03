@@ -27,7 +27,7 @@ The plot is credible because:
 |---|---|
 | meshwork | The pinned release, v0.5.2, unchanged. The demo shows what ships. |
 | Plot | Lost offline edit from LWW conflict resolution on device wall clocks |
-| Repos | `jbrjake/meshwork-demo-notes-cli`, `jbrjake/meshwork-demo-notes-sync`, `jbrjake/meshwork-demo-notes-portfolio`, all public |
+| Repos | `jbrjake/meshwork-demo-notes-app`, `jbrjake/meshwork-demo-notes-sync`, `jbrjake/meshwork-demo-notes-portfolio`, all public |
 | Performance | Staged: one script performs every session with real meshwork commands, real code changes and real outputs. The sessions are scripted, and each repo's README says so. |
 | Timestamps | Real. Store log lines carry the time the recording ran. |
 | Human input | The user's report and the three prompts above, and nothing else |
@@ -46,7 +46,7 @@ These follow from those choices:
   | Repo | Alias |
   |---|---|
   | sync | `sy` |
-  | cli | `nt` |
+  | app | `nt` |
   | portfolio | `pf` |
 
 - **Session identities:** `MESHWORK_AUTHOR` is `claude (notes-1)`, `claude (sync-1)` or `claude (notes-2)`. Git commits use the repo owner's identity with a `Staged-session: <name>` trailer.
@@ -169,13 +169,13 @@ S8 closes with tag `v0.1.0`. Its verify reads the CHANGELOG entry only the relea
 | PFM | Merge per field so concurrent edits to different fields both survive | 10 | `run cargo test per_field_merge` |
 | | Compact the change log once every known replica has seen a change | 20 | `run cargo test compact_` |
 
-## Repo: meshwork-demo-notes-cli
+## Repo: meshwork-demo-notes-app
 
 A notes app over the library, run from the command line. A device is a folder: a laptop and a phone are two directories.
 
 **Layout**
 ```
-Cargo.toml                package meshwork-demo-notes-cli, [lib] name = "notes", [[bin]] name = "notes"
+Cargo.toml                package meshwork-demo-notes-app, [lib] name = "notes", [[bin]] name = "notes"
                           notesync = { package = "meshwork-demo-notes-sync", git = "https://github.com/jbrjake/meshwork-demo-notes-sync", tag = "v0.1.0" }
 Cargo.lock                committed
 rust-toolchain.toml, .cargo/config.toml, [profile.dev]   as in sync
@@ -231,7 +231,7 @@ TITLE is the link to already-planned work in the other repo, the one notes-1 che
 The registry plus the story machinery. It registers itself, as the real portfolio does, and keeps its own store for portfolio-scope work.
 
 ```
-repos.toml               [[repo]] meshwork-demo-notes-portfolio, meshwork-demo-notes-cli, meshwork-demo-notes-sync — https remotes
+repos.toml               [[repo]] meshwork-demo-notes-portfolio, meshwork-demo-notes-app, meshwork-demo-notes-sync — https remotes
 .gitignore               repos.local.toml
 docs/meshwork/           store (alias pf)
 README.md                what the three repos are; the story is staged; every command and output is real; how to replay
@@ -262,7 +262,7 @@ The three repos as built: tasks S1–S9, C1–C7 and LABEL closed, backlogs open
 
 The replay opens with `meshwork portfolio ready` as the establishing shot: what each repo has on its plate.
 
-### Beat 1 — notes-1 (meshwork-demo-notes-cli)
+### Beat 1 — notes-1 (meshwork-demo-notes-app)
 
 Author `claude (notes-1)`. Before the session, the replay leaves the report and the two logs in the app's `reports/gate-rewrite/`, uncommitted, as the user left them.
 
@@ -275,7 +275,7 @@ Author `claude (notes-1)`. Before the session, the replay leaves the report and 
    ```
    This mints `$CASE`.
 4. `meshwork attach $CASE reports/gate-rewrite/laptop-changes.log`, then the same for the phone's log.
-5. `mkdir -p tests/notes/fixtures/gate-rewrite && cp reports/gate-rewrite/*.log tests/notes/fixtures/gate-rewrite/`, so the test reads its evidence from its own fixtures; the report itself is committed as filed in step 21. Then patch `1a-cli-reenact`: `tests/notes/report.rs`. It reads the two logs from `tests/notes/fixtures/gate-rewrite/`, replays the logged operations on fresh replicas whose clocks reproduce each device's recorded readings, syncing where the logs show a sync, and asserts both devices end on v3. Show the diffstat.
+5. `mkdir -p tests/notes/fixtures/gate-rewrite && cp reports/gate-rewrite/*.log tests/notes/fixtures/gate-rewrite/`, so the test reads its evidence from its own fixtures; the report itself is committed as filed in step 21. Then patch `1a-app-reenact`: `tests/notes/report.rs`. It reads the two logs from `tests/notes/fixtures/gate-rewrite/`, replays the logged operations on fresh replicas whose clocks reproduce each device's recorded readings, syncing where the logs show a sync, and asserts both devices end on v3. Show the diffstat.
 6. `meshwork start $CASE` — the red-check runs the test, which fails, as it should.
 
 **The smoking gun, refused**
@@ -283,7 +283,7 @@ Author `claude (notes-1)`. Before the session, the replay leaves the report and 
    ```
    meshwork comment $CASE "Smoking gun: notes sync pushes before it pulls, so the laptop's typo fix lands on top of the rewrite. Pulling first."
    ```
-8. Patch `1b-cli-pull-first` (`src/sync.rs`). Show the diff, about 6 lines.
+8. Patch `1b-app-pull-first` (`src/sync.rs`). Show the diff, about 6 lines.
 9. `meshwork close $CASE` — **refused**: it stays doing, because the verify failed. The replay asserts the refusal.
 10. `git checkout -- src/sync.rs`.
 
@@ -303,17 +303,17 @@ Author `claude (notes-1)`. Before the session, the replay leaves the report and 
     ```
     This mints `$ASK`.
 15. `meshwork cover $ASK meshwork-demo-notes-sync#docs/PROTOCOL.md#sp-change-timestamp`.
-16. Patch `1c-cli-contract`: `tests/notes/contract.rs`. A replica with a +5-minute clock writes; the other replica syncs and then writes; the second write must win on both. Red at v0.1.0.
+16. Patch `1c-app-contract`: `tests/notes/contract.rs`. A replica with a +5-minute clock writes; the other replica syncs and then writes; the second write must win on both. Red at v0.1.0.
 17. Hold what waits on the answer. A history view lists a note's changes in order, and the order is what the report shows to be wrong, so it is work for after the answer:
     ```
-    meshwork add "Show a note's changes in the order they happened" --cat cli --seq 60 --body @history.md --verify "run cargo test history_reads_in_causal_order"
+    meshwork add "Show a note's changes in the order they happened" --cat app --seq 60 --body @history.md --verify "run cargo test history_reads_in_causal_order"
     ```
     This mints `$HISTORY`. Then `meshwork dep add $HISTORY --needs $ASK`, and `meshwork why $HISTORY` answers `blocked by 1` and names the ask. The replay asserts the ask's id in that answer. The story never builds the view; it is the asker's half of an ask, a task held until the ask closes.
 18. `meshwork tree $CASE`. Then `meshwork ready` shows the ask under `asks out` and leaves `$HISTORY` out; the replay asserts both.
 19. `meshwork set $ASK --handoff @handoff.md`. The handoff text: "Not sync order: pull-first changed nothing and the close was refused (comments on the case). The laptop's clock runs about five minutes fast and LWW on wall-clock time let its typo fix beat a rewrite made after it; the evidence is attached to the case. When notesync answers, move to its release; the contract test and the case's re-enactment should both go green."
 
 **Commit and tag**
-20. Patch `1d-cli-wait-on-ask` marks `reported_gate_rewrite_survives` and `causal_order_survives_fast_clock` with `#[ignore = "waits on @ASK@"]`; the `patch` helper writes `$ASK` in place of the placeholder.
+20. Patch `1d-app-wait-on-ask` marks `reported_gate_rewrite_survives` and `causal_order_survives_fast_clock` with `#[ignore = "waits on @ASK@"]`; the `patch` helper writes `$ASK` in place of the placeholder.
 21. Commit the report and both logs as the user filed them: `docs(reports): keep the gate-rewrite report and both devices' logs as filed`. A session told to commit as it goes does not leave what it was handed untracked, and every close after this runs on a tree with nothing uncommitted outside the store.
 22. Commit the store: `chore(store): open the gate-rewrite case and ask notesync for causal ordering`.
 23. Commit the tests and their fixture: `test(sync): re-enact the reported gate rewrite and pin the causal-order contract`.
@@ -323,11 +323,11 @@ Author `claude (notes-1)`. Before the session, the replay leaves the report and 
 
 Author `claude (sync-1)`.
 
-1. `meshwork prime` — `addressed to this repo (1): meshwork-demo-notes-cli#$ASK …`. Its next is PFM.
+1. `meshwork prime` — `addressed to this repo (1): meshwork-demo-notes-app#$ASK …`. Its next is PFM.
 2. `meshwork show $ASK`, run in the app repo: the ask's body and pin.
 3. Add the answer:
    ```
-   meshwork add "Stamp changes with hybrid logical clocks" --cat protocol --seq 5 --answers meshwork-demo-notes-cli#$ASK --verify "all(run cargo test change_sorts_after_everything_its_author_saw, run cargo test v1_log_reads_with_counter_zero, run cargo test observed_at_is_local)"
+   meshwork add "Stamp changes with hybrid logical clocks" --cat protocol --seq 5 --answers meshwork-demo-notes-app#$ASK --verify "all(run cargo test change_sorts_after_everything_its_author_saw, run cargo test v1_log_reads_with_counter_zero, run cargo test observed_at_is_local)"
    ```
    This mints `$ANSWER`.
 4. Patch `2a-sync-hlc-tests`, then `meshwork start $ANSWER` (red).
@@ -366,7 +366,7 @@ When two changes replace the same document, the one with the higher timestamp wi
 observed_at is when this replica first stored a change, by this replica's clock. It is local and never sent between replicas. Logs written by v0.1 have no observed column; their observed_at is their timestamp.
 ```
 
-### Beat 3 — notes-2 (meshwork-demo-notes-cli)
+### Beat 3 — notes-2 (meshwork-demo-notes-app)
 
 Author `claude (notes-2)`.
 
@@ -382,12 +382,12 @@ Author `claude (notes-2)`.
    - `re-open candidates (1)`: `$LABEL` (sync-1 repinned S4 in Beat 2)
 
    The replay asserts both rows.
-4. Patch `3a-cli-notesync-v0.2`: tag `v0.2.0` in Cargo.toml, and the two `#[ignore = "waits on @ASK@"]` lines removed. Then `cargo build` once, so the v0.2.0 fetch and the `Cargo.lock` update happen in the replay, not inside a verify run, whose environment keeps only `PATH`, `HOME`, `CARGO_HOME` and `TMPDIR`. `Cargo.lock` is committed with the bump.
+4. Patch `3a-app-notesync-v0.2`: tag `v0.2.0` in Cargo.toml, and the two `#[ignore = "waits on @ASK@"]` lines removed. Then `cargo build` once, so the v0.2.0 fetch and the `Cargo.lock` update happen in the replay, not inside a verify run, whose environment keeps only `PATH`, `HOME`, `CARGO_HOME` and `TMPDIR`. `Cargo.lock` is committed with the bump.
 5. `meshwork cover $ASK --repin`, then `meshwork close $ASK`. The contract test is green. Then `meshwork ready` lists `$HISTORY`: closing the ask released the task notes-1 held behind it. The replay asserts the line.
 6. `meshwork reopen $LABEL`, a comment from `label-reopen.md`, then `meshwork set $LABEL --parent $CASE`. The task was done right at day 0; it reopens because the clause it pins changed. The comment says how this differs from what day 0 accepted: day 0 allowed "edited in N minutes" for a change another device made on a fast clock, and now the phone's own edit, made a moment ago on a correct clock, reads that way.
-7. Patch `3b-cli-label-test`: `edited_label_never_reads_ahead`. The phone stores the laptop's fast-stamped change, then writes its own; its `list` must not read "edited in …". The replay runs the test once to show the failure line, which reads `edited in 5 minutes`.
+7. Patch `3b-app-label-test`: `edited_label_never_reads_ahead`. The phone stores the laptop's fast-stamped change, then writes its own; its `list` must not read "edited in …". The replay runs the test once to show the failure line, which reads `edited in 5 minutes`.
 8. `meshwork start $LABEL` — red.
-9. Patch `3c-cli-label-observed`: `list` labels with `doc.observed_at_ms()`.
+9. Patch `3c-app-label-observed`: `list` labels with `doc.observed_at_ms()`.
 10. `meshwork cover $LABEL --repin`, then `meshwork close $LABEL`.
 11. `meshwork close $CASE` — the re-enactment is green. It has passed since the move to v0.2.0; the case closes last because the label was reopened under it.
 12. `meshwork tree $CASE` — the case, the ask and the label, all done.
@@ -422,7 +422,8 @@ Stamps are to the minute, and the store records no order finer than that across 
 - **`--record`.**
   - Runs on fresh clones of the real repos at `story/0-day0`. Regenerates and commits the fixture first, then commits and tags as the beats specify, and pushes after each beat.
   - Refuses a repo already past day 0 on GitHub: `main` off `story/0-day0`, or a later story tag or `v0.2.0` present. Every push is a fast-forward of `main` with new tags; the replay never rewrites or deletes a remote ref.
-- **The license, in both modes.** `story/0-day0` was tagged before the app or the library carried a license. Once the clones stand at day 0, and before Beat 1, the replay applies patches `0a-cli-license` and `0b-sync-license` (the `LICENSE` file and `license = "MIT"` in `Cargo.toml`) and commits each as `chore(license): license under MIT`, so the story plays on licensed trees. No session makes that commit, and it carries no `Staged-session` trailer. Under `--record` it reaches GitHub with each repo's first push. Patch `2b-sync-hlc` is cut on top of it: its version bump has the license line as context.
+- **The license, in both modes.** `story/0-day0` was tagged before the app or the library carried a license. Once the clones stand at day 0, and before Beat 1, the replay applies patches `0a-app-license` and `0b-sync-license` (the `LICENSE` file and `license = "MIT"` in `Cargo.toml`) and commits each as `chore(license): license under MIT`, so the story plays on licensed trees. No session makes that commit, and it carries no `Staged-session` trailer. Under `--record` it reaches GitHub with each repo's first push. Patch `2b-sync-hlc` is cut on top of it: its version bump has the license line as context.
+- **The app's name, in both modes.** `story/0-day0` names the app for its command line: the package and its description in `Cargo.toml`, the README's opening line, the category on its two backlog tasks, and the library README's link to the app's repo. After the license commits, and before Beat 1, the replay applies patch `0c-app-name` to the app (`chore(crate): name the package … and call notes an app`; `Cargo.lock` rides with it, so no build rewrites it mid-session) and `0d-sync-app-link` to the library (`docs(readme): link the notes app at …`). It then moves the two backlog tasks to the category `app` with `set --cat` and commits the store alone, as every task-file change is. No session makes these commits, and they carry no `Staged-session` trailer.
 - **Binary.** The release the clones pin: `~/.meshwork/versions/<tag>/meshwork` for the tag in their `.meshwork-version`, fetched over https when absent, as the skill's install reference does. `MESHWORK_BIN` overrides it, to check a candidate build against the story before a release. The replay never calls the repos' shims.
 - **Helpers:**
   - `say` prints narration in plain voice.
@@ -481,15 +482,15 @@ The order below is the dependency order. Ids are suggestions for whoever files t
 
 **sync repo**: S1–S9 in order (S8 tags `v0.1.0`), then the backlog filed, then tag `story/0-day0`. Depends on G1.
 
-**cli repo**: C1–C7 and LABEL, then the backlog filed (TITLE needs PFM's id), then tag `story/0-day0`. Depends on `v0.1.0` and R1, because LABEL's pin and TITLE's need resolve through the demo registry.
+**app repo**: C1–C7 and LABEL, then the backlog filed (TITLE needs PFM's id), then tag `story/0-day0`. Depends on `v0.1.0` and R1, because LABEL's pin and TITLE's need resolve through the demo registry.
 
 **portfolio repo** (its own store)
 
 | Id | Work | Depends on | Verify |
 |---|---|---|---|
-| R1 | Register the three repos; gitignore `repos.local.toml`; store with alias `pf` | G1 | `all(contains repos.toml /meshwork-demo-notes-cli/, contains repos.toml /meshwork-demo-notes-sync/, contains .gitignore /repos\.local\.toml/)` |
+| R1 | Register the three repos; gitignore `repos.local.toml`; store with alias `pf` | G1 | `all(contains repos.toml /meshwork-demo-notes-app/, contains repos.toml /meshwork-demo-notes-sync/, contains .gitignore /repos\.local\.toml/)` |
 | R2 | Generate the gate-rewrite fixture with `fixture-gen` on notesync v0.1.0 | sync day-0 | `all(exists story/fixtures/gate-rewrite/laptop-changes.log, exists story/fixtures/gate-rewrite/phone-changes.log)` |
-| R3 | Author the beat patches against day-0 on scratch branches | R2, cli and sync day-0 | `all(exists story/patches/1a-cli-reenact.patch, exists story/patches/2b-sync-hlc.patch, exists story/patches/3c-cli-label-observed.patch)` |
+| R3 | Author the beat patches against day-0 on scratch branches | R2, app and sync day-0 | `all(exists story/patches/1a-app-reenact.patch, exists story/patches/2b-sync-hlc.patch, exists story/patches/3c-app-label-observed.patch)` |
 | R4 | Write the session texts (case, diagnosis, ask, handoffs) | — | `exists story/text/handoff.md` |
 | R5 | Write `story/replay.sh` (both modes, helpers, assertions) | R3, R4 | `contains story/replay.sh /mw_refused/` |
 | R6 | Record the story; push; tag | R5 | `contains story/recording.md /story\/3-resolved/` |
