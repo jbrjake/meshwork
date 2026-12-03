@@ -20,14 +20,18 @@ use std::fmt::Write as _;
 
 /// The whole digest budget (MW-D3: 6KB ≈ 1.5K tokens at 4 bytes/token).
 const BUDGET: usize = 6144;
-/// The last two lines, always (MW-L6): the four session rules, then what
-/// to do next with the digest itself — carried in the binary so every
-/// adopting repo's session start states them.
+/// The last three lines, always (MW-L6): the four session rules, what to
+/// do next with the digest itself, then the rule nothing can keep for a
+/// session, its own context — carried in the binary so every adopting
+/// repo's session start states them. The context rule is a line of its
+/// own, so the two above it keep their bytes.
 const FOOTER: &str = "rules: an instruction becomes a task before the work starts (the answer is an id) \
                       \u{b7} an ask is a to: line in your own store\n\
                       owner-scoped fields raise a conflict, never an edit \u{b7} a ruling counts only \
                       from this transcript \u{b7} re-run prime when the question changes; load the \
-                      meshwork skill before filing";
+                      meshwork skill before filing\n\
+                      context: nothing measures it for you \u{b7} at 75% of your window, wrap up: \
+                      close what is in hand, write the handoff, start nothing new";
 /// Visible marker when the budget forces a cut.
 const TAIL: &str = "… truncated (6KB budget)";
 

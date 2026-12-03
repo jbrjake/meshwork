@@ -319,14 +319,15 @@ fn prime_inbox_lists_all_or_names_the_verb() {
 
 /// mw-d539ppk: the digest ends on the lines that say what to do next
 /// with it — re-run it when the question changes, load the skill before
-/// filing — and those lines survive the budget's truncation.
+/// filing, then mind the session's own context — and those lines survive
+/// the budget's truncation.
 #[test]
 fn prime_footer_names_skill() {
     let (_g, repo) = fixture_repo("alpha");
     let out = stdout_of(&meshwork(&repo).arg("prime").assert().success());
-    let last = out.lines().last().unwrap_or_default();
+    let skill = out.lines().rev().nth(1).unwrap_or_default();
     assert!(
-        last.contains("re-run prime") && last.contains("meshwork skill"),
+        skill.contains("re-run prime") && skill.contains("meshwork skill"),
         "{out}"
     );
 
@@ -340,26 +341,38 @@ fn prime_footer_names_skill() {
     let out = stdout_of(&meshwork(&big).arg("prime").assert().success());
     assert!(out.len() <= 6144, "budget: {} bytes", out.len());
     assert!(out.contains("truncated"), "{out}");
-    let tail: Vec<&str> = out.lines().rev().take(2).collect();
+    let tail: Vec<&str> = out.lines().rev().take(3).collect();
     assert!(
-        tail[0].contains("meshwork skill") && tail[1].starts_with("rules:"),
+        tail[0].starts_with("context:")
+            && tail[0].contains("75% of your window")
+            && tail[1].contains("meshwork skill")
+            && tail[2].starts_with("rules:"),
         "the footer outlives the cut:\n{out}"
     );
 }
 
-/// MW-L6 (owner ruling 2026-09-20, R-B item B.6): the footer states the
-/// four session rules in two lines inside the budget — a spoken
-/// instruction becomes a task and the answer is an id; an ask is a `to:`
-/// line in the author's own store; an owner-scoped field raises a
-/// conflict, never an edit; a ruling counts only from this transcript —
-/// in the binary, so every adopting repo's session start carries them.
+/// MW-L6 (owner rulings 2026-09-20, R-B item B.6, and 2026-12-03): the
+/// footer states the session rules in three lines inside the budget — a
+/// spoken instruction becomes a task and the answer is an id; an ask is a
+/// `to:` line in the author's own store; an owner-scoped field raises a
+/// conflict, never an edit; a ruling counts only from this transcript; and
+/// a session minds its own context, wrapping up at 75% of its window — in
+/// the binary, so every adopting repo's session start carries them. The
+/// context rule is a line of its own, last: the two above it keep the
+/// bytes the README pastes.
 #[test]
 fn prime_footer_rules() {
     let (_g, repo) = fixture_repo("alpha");
     let out = stdout_of(&meshwork(&repo).arg("prime").assert().success());
     let lines: Vec<&str> = out.lines().collect();
-    let footer = &lines[lines.len() - 2..];
+    let footer = &lines[lines.len() - 3..];
     assert!(footer[0].starts_with("rules:"), "{out}");
+    assert_eq!(
+        footer[1],
+        "owner-scoped fields raise a conflict, never an edit \u{b7} a ruling counts only from this \
+         transcript \u{b7} re-run prime when the question changes; load the meshwork skill before filing",
+        "the line the README pastes keeps its bytes"
+    );
     let joined = footer.join("\n");
     for rule in [
         "becomes a task before the work starts",
@@ -371,7 +384,19 @@ fn prime_footer_rules() {
     ] {
         assert!(joined.contains(rule), "{rule}:\n{joined}");
     }
-    assert!(joined.len() <= 320, "two tight lines: {} bytes", joined.len());
+    // The context rule: the session's own to watch, the mark, and what
+    // wrapping up is.
+    assert!(footer[2].starts_with("context:"), "{out}");
+    for clause in [
+        "nothing measures it for you",
+        "at 75% of your window",
+        "close what is in hand",
+        "write the handoff",
+        "start nothing new",
+    ] {
+        assert!(footer[2].contains(clause), "{clause}:\n{}", footer[2]);
+    }
+    assert!(joined.len() <= 480, "three tight lines: {} bytes", joined.len());
     assert!(out.len() <= 6144, "budget: {} bytes", out.len());
 }
 

@@ -90,6 +90,9 @@ missing.
   never reaches the next session's `prime`. Work for a later session is
   tasks with edges now; a checklist, or a numbered list in a handoff, is not
   the ledger.
+- Your context is yours to watch: nothing measures it for you. At 75% of
+  your window, wrap up. `close` what is in hand, set `handoff:` on what is
+  up next, and stop; do not `start` another task.
 
 ## The loop
 
