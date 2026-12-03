@@ -1,7 +1,7 @@
 ---
 id: mw-pgdgnfm
 title: "Land what is due before the next meshwork release — five bug fixes, the docs and the README's lint example in line with the code, cross-repo show, the session-boundary hook with its checklist, and the notes demo the project site plays"
-status: open
+status: done
 category: meta/release
 verify: children done
 docs:
@@ -37,3 +37,4 @@ This task closes when no child is live.
 
 ## log
 - 2026-12-02T19:33Z created
+- 2026-12-03T03:19Z open→done — verify exit 0 @ bb7b758+12

@@ -12,19 +12,16 @@ docs:
 created: 2026-08-05
 handoff: |
   Where the pre-release umbrella stands after the session of 2026-12-02
-  (dc0fa9eb): thirteen of its fourteen children are closed, each on a
-  green gate (`search "Land what is due"` finds it, `tree` lists them).
-  This session closed the session-boundary hook, its landing checklist,
-  and the notes demo's three: the license step, the held task, the
-  once-over. The one child left is the README task, which `blocked` lists
-  with the question it carries. It is not yours to move: README.md is
-  modified and uncommitted, and stays so until its reviewer commits it.
-  Do not commit it, do not discard it, and commit with pathspecs so it
-  never rides along. Once it is committed: reopen, close, then the
-  umbrella.
+  (89875b2a): closed, with all fourteen of its children, each on a green
+  gate (`search "Land what is due"` finds it, `tree` lists them). The
+  last child was the README task. The owner reviewed the draft, rewrote
+  the sentence under the lint fence, and said in session to close it
+  out; README.md is committed as bb7b758 and the gate ran over that
+  commit.
   
-  Nothing was pushed in any repo. meshwork-demo-notes-portfolio's main is
-  five ahead of origin (f1a60cf, 23e0b28, e94bd04 are this session's).
+  Nothing is pushed. meshwork's main is ahead of origin, and
+  meshwork-demo-notes-portfolio's main is five ahead of origin (f1a60cf,
+  23e0b28, e94bd04 are session dc0fa9eb's).
   The public story changes only when it is recorded again and pushed, and
   that is the owner's: never propose a force push or a re-record. Two
   asks from jbrubin-net close on its side once it reads or captures the
@@ -48,7 +45,7 @@ handoff: |
   `line` lowered, `claude -p --plugin-dir`, about fifty cents a run.
   - It has not run on Linux. macOS /bin/sh and dash with BSD tools only.
   
-  Rules this session paid for:
+  Rules session dc0fa9eb paid for:
   - The Claude shell's `grep` is ugrep. A script that passes when typed
   can fail under /bin/sh with /usr/bin/grep (BSD caps an interval at
   255). Trust the Rust tests, which spawn the script, not a pasted
@@ -67,6 +64,8 @@ handoff: |
   - Carried: one gate per task and close on it; edit no source and write
   no store file while the gate runs; `git commit -F <file>` with
   explicit pathspecs; clippy holds every function to 100 lines.
+  - A task blocked with --reason holds no question, so `reopen --answer`
+  refuses it: plain `reopen`, then a comment quoting the owner.
   
   For this task, nothing was done this session. Its own brief, carried as
   it was written when M3 opened:
@@ -97,6 +96,7 @@ handoff: |
 - 2026-12-02T22:40Z handoff by claude (dc0fa9eb-610a-4519-b301-0007913eee60)
 - 2026-12-02T22:41Z handoff by claude (dc0fa9eb-610a-4519-b301-0007913eee60)
 - 2026-12-02T22:41Z handoff by claude (dc0fa9eb-610a-4519-b301-0007913eee60)
+- 2026-12-03T03:19Z handoff by claude (89875b2a-a162-4afc-a61f-27df22b24db1)
 
 ## comments
 - 2026-08-14T12:45Z [claude (session_016iEafFdzwyKAtsU3AEMhaU)] Owner ruling 2026-08-14: GitHub mirror work (all of M3, PLAN 3.1-3.5) deferred indefinitely — deprioritized to seq 900-940, relative order preserved. Not dropped: the requirements (MW-H*) stand, but no session should pick these up until the owner re-prioritizes. Skill/verify/M4 work proceeds ahead of them.
