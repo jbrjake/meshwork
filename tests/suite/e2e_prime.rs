@@ -343,8 +343,8 @@ fn prime_footer_names_skill() {
     assert!(out.contains("truncated"), "{out}");
     let tail: Vec<&str> = out.lines().rev().take(3).collect();
     assert!(
-        tail[0].starts_with("context:")
-            && tail[0].contains("75% of your window")
+        tail[0].starts_with("mind your context:")
+            && tail[0].contains("75% of the window")
             && tail[1].contains("meshwork skill")
             && tail[2].starts_with("rules:"),
         "the footer outlives the cut:\n{out}"
@@ -356,7 +356,8 @@ fn prime_footer_names_skill() {
 /// spoken instruction becomes a task and the answer is an id; an ask is a
 /// `to:` line in the author's own store; an owner-scoped field raises a
 /// conflict, never an edit; a ruling counts only from this transcript; and
-/// a session minds its own context, wrapping up at 75% of its window — in
+/// a session minds its context, starting no new task at 75% of the window
+/// and wrapping up to hand off — in
 /// the binary, so every adopting repo's session start carries them. The
 /// context rule is a line of its own, last: the two above it keep the
 /// bytes the README pastes.
@@ -384,18 +385,17 @@ fn prime_footer_rules() {
     ] {
         assert!(joined.contains(rule), "{rule}:\n{joined}");
     }
-    // The context rule: the session's own to watch, the mark, and what
-    // wrapping up is.
-    assert!(footer[2].starts_with("context:"), "{out}");
-    for clause in [
-        "nothing measures it for you",
-        "at 75% of your window",
-        "close what is in hand",
-        "write the handoff",
-        "start nothing new",
-    ] {
-        assert!(footer[2].contains(clause), "{clause}:\n{}", footer[2]);
-    }
+    // The context rule, in the owner's words. It names the mark and what
+    // stops there, and is loose about the rest on purpose: a line that
+    // told a session to close what it holds would be an excuse to close a
+    // task before it is done.
+    assert_eq!(
+        footer[2],
+        "mind your context: at 75% of the window, don't start new tasks; start wrapping up to hand \
+         off to a new session",
+        "{out}"
+    );
+    assert!(!footer[2].contains("close"), "the context rule never says to close: {}", footer[2]);
     assert!(joined.len() <= 480, "three tight lines: {} bytes", joined.len());
     assert!(out.len() <= 6144, "budget: {} bytes", out.len());
 }

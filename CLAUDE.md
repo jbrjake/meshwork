@@ -47,7 +47,7 @@ Task graph as markdown-with-frontmatter files in git, queried with DataFusion SQ
 2. Red first: the item's test precedes its code. Golden files change only via `--bless` + a reviewed diff.
 3. An item closes only on its `verify:` exit 0 AND a green `./verify_meshwork.sh` — observed, not predicted. Close via `meshwork close <id>` (it runs the verify).
 4. Same commit: flip the item's docs/TRACE.md rows `planned`→`done`, advance the Position line. Session end: refresh `handoff:` on whatever task is up next (DESIGN §7b) — there is no HANDOFF.md; prime is the handoff.
-5. Mind your own context; nothing measures it for a session. At 75% of the window, wrap up: close what is in hand on its green gate, refresh the handoff and stop, and never `start` another task past it. `prime`'s footer and the skill's rules tell every adopter's session the same (owner ruling 2026-12-03). The rule is told, never enforced: the binary reads nothing of the harness that runs it, and no hook measures a session.
+5. Mind your context: at 75% of the window, don't start new tasks; start wrapping up to hand off to a new session. `prime`'s footer and the skill's rules tell every adopter's session the same, in these words (owner ruling 2026-12-03). The wording is loose about what wrapping up is, on purpose: the mark is never a reason to close a task before it is done. The rule is told, never enforced: the binary reads nothing of the harness that runs it, and no hook measures a session.
 
 ## Hard boundaries
 

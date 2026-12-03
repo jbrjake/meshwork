@@ -24,14 +24,16 @@ const BUDGET: usize = 6144;
 /// do next with the digest itself, then the rule nothing can keep for a
 /// session, its own context — carried in the binary so every adopting
 /// repo's session start states them. The context rule is a line of its
-/// own, so the two above it keep their bytes.
+/// own, so the two above it keep their bytes. It is loose about what
+/// wrapping up is, on purpose: told to close what it holds, a session
+/// would have an excuse to close a task before it is done.
 const FOOTER: &str = "rules: an instruction becomes a task before the work starts (the answer is an id) \
                       \u{b7} an ask is a to: line in your own store\n\
                       owner-scoped fields raise a conflict, never an edit \u{b7} a ruling counts only \
                       from this transcript \u{b7} re-run prime when the question changes; load the \
                       meshwork skill before filing\n\
-                      context: nothing measures it for you \u{b7} at 75% of your window, wrap up: \
-                      close what is in hand, write the handoff, start nothing new";
+                      mind your context: at 75% of the window, don't start new tasks; start \
+                      wrapping up to hand off to a new session";
 /// Visible marker when the budget forces a cut.
 const TAIL: &str = "… truncated (6KB budget)";
 
