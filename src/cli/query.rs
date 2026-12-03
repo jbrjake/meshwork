@@ -179,8 +179,10 @@ async fn execute(ctx: &SessionContext, sql: &str) -> datafusion::error::Result<Q
         .iter()
         .map(|f| f.name().clone())
         .collect();
-    let batches = df.collect().await?;
-    Ok((columns, batches))
+    match df.collect().await {
+        Ok(batches) => Ok((columns, batches)),
+        Err(e) => Err(super::query_hints::outer_read(ctx, sql, e).await),
+    }
 }
 
 fn block_on<T>(
@@ -233,8 +235,14 @@ pub(crate) fn run_typed_query(ctx: &SessionContext, sql: &str) -> Result<QueryRo
         match execute(ctx, sql).await {
             // With the names in scope the query broke some other way —
             // an ambiguity they introduced, say. The projection's own
-            // refusal is the true one.
-            Err(e) if !crate::reached_for::still_unknown(&e) => Err(refused),
+            // refusal is the true one, unless what broke is a name a
+            // subquery read from outside itself: that one was always there.
+            Err(e)
+                if !crate::reached_for::still_unknown(&e)
+                    && !super::query_hints::is_outer_read(&e) =>
+            {
+                Err(refused)
+            }
             settled => settled,
         }
     })

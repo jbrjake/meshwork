@@ -94,7 +94,8 @@ fn q_resolves_reached_for_names() {
     let out = q_text(&repo, "SELECT id FROM covers");
     assert_eq!(out, "id\n(0 rows)\n");
     // Inside a subquery the inner `id` is the side table's own. Without the
-    // column it bound to the enclosing `tasks.id` and matched every task.
+    // column the name is read from the enclosing `tasks.id`, and the query
+    // is refused.
     let out = q_text(
         &repo,
         "SELECT title FROM tasks WHERE id IN (SELECT id FROM labels WHERE label = 'hinge')",
@@ -292,4 +293,79 @@ fn q_refusal_names_the_relation_that_has_it() {
             .failure(),
     );
     assert!(err.contains("facts.done_at"), "{err}");
+}
+
+/// A subquery that names a column its own relation lacks reads the name from
+/// the query around it, and the engine cannot run what that makes. The
+/// refusal says which name, which relation it is no column of and where it
+/// was read from, then the columns that relation has, in place of the
+/// engine's dump of the expression.
+#[test]
+fn q_refused_subquery_says_what_it_read_from_the_outer_query() {
+    let (_g, repo, _) = names_store();
+    let refusal = |sql: &str| stderr_of(&meshwork(&repo).args(["q", sql]).assert().failure());
+
+    for sql in [
+        "SELECT id FROM tasks WHERE id IN (SELECT id FROM edges WHERE kind = 'needs')",
+        "SELECT id FROM tasks WHERE id NOT IN (SELECT id FROM edges WHERE kind = 'needs')",
+        // An alias on the relation changes nothing it is called.
+        "SELECT id FROM tasks WHERE id IN (SELECT id FROM edges e WHERE e.kind = 'needs')",
+    ] {
+        let err = refusal(sql);
+        assert!(
+            err.contains(
+                "id is not a column of edges, so the subquery read tasks.id from the query \
+                 around it, which the engine cannot run\n  \
+                 edges has src_gid, dst_gid, kind, resolved: name one of them, or qualify the \
+                 column meant\n  queryable tables:"
+            ),
+            "`{sql}`: {err}"
+        );
+        assert!(!err.contains("InSubquery"), "`{sql}`: {err}");
+        assert!(!err.contains("Column {"), "`{sql}`: {err}");
+    }
+
+    // Whatever the name and the relation, a view included.
+    let err = refusal("SELECT id FROM tasks WHERE status IN (SELECT status FROM labels)");
+    assert!(
+        err.contains("status is not a column of labels, so the subquery read tasks.status"),
+        "{err}"
+    );
+    assert!(err.contains("\n  labels has gid, label, id: "), "{err}");
+    let err = refusal("SELECT id FROM tasks WHERE title IN (SELECT title FROM graph)");
+    assert!(err.contains("title is not a column of graph, so"), "{err}");
+
+    // A name answered on refusal elsewhere in the subquery does not hide it:
+    // the refusal is about `id`, never about `src`.
+    let err = refusal("SELECT id FROM tasks WHERE id IN (SELECT id FROM edges WHERE src = 'x')");
+    assert!(err.contains("id is not a column of edges, so"), "{err}");
+    assert!(!err.contains("No field named src"), "{err}");
+
+    // The side tables carry `id`, and a subquery tied to the outer query on
+    // purpose is one the engine runs: both answer as they did.
+    let out = q_text(
+        &repo,
+        "SELECT title FROM tasks WHERE id IN (SELECT id FROM comments)",
+    );
+    assert_eq!(out, "title\nChild\n(1 rows)\n");
+    let out = q_text(
+        &repo,
+        "SELECT t.title FROM tasks t WHERE EXISTS (SELECT 1 FROM labels l WHERE l.gid = t.gid)",
+    );
+    assert_eq!(out, "title\nChild\n(1 rows)\n");
+
+    // `portfolio q` says the same.
+    let (dir, portfolio) = portfolio_fixture();
+    let err = stderr_of(
+        &meshwork(dir.path())
+            .env("MESHWORK_PORTFOLIO", &portfolio)
+            .args([
+                "portfolio",
+                "q",
+                "SELECT id FROM tasks WHERE id IN (SELECT id FROM edges)",
+            ])
+            .assert()
+            .failure(),
+    );
+    assert!(err.contains("id is not a column of edges, so"), "{err}");
 }

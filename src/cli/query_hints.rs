@@ -3,8 +3,117 @@
 //! an edge kind, a view's column or a table of its own. One line per
 //! refused name, naming tables, views and columns — the names here are the
 //! ones queries were refused for, not a thesaurus.
+//!
+//! One refusal is not about a name the engine missed. A subquery that names
+//! a column its own relation lacks is planned without complaint: SQL reads
+//! the name from the query around the subquery. When the engine then cannot
+//! run what that made, its message is a dump of the expression, so the
+//! refusal is rebuilt here from the plan: the name, the relation it is no
+//! column of, where it was read from, and the columns that relation has.
 
+use datafusion::common::tree_node::{TreeNode, TreeNodeRecursion};
 use datafusion::error::DataFusionError;
+use datafusion::logical_expr::{Expr, LogicalPlan, Subquery};
+use datafusion::prelude::SessionContext;
+
+/// How the engine's refusal of an expression it cannot run reads.
+const UNSUPPORTED: &str = "does not support logical expression";
+
+/// The words only the refusal built by [`outer_read`] carries.
+const OUTER_READ: &str = "from the query around it";
+
+/// The refusal for a subquery the engine could not run because a name in it
+/// is no column of a relation it is over. Any other error comes back as it
+/// was, and so does this one when the plan shows no such name.
+pub(super) async fn outer_read(
+    ctx: &SessionContext,
+    sql: &str,
+    e: DataFusionError,
+) -> DataFusionError {
+    if !e.to_string().contains(UNSUPPORTED) {
+        return e;
+    }
+    let Ok(frame) = ctx.sql(sql).await else {
+        return e;
+    };
+    misread_name(frame.logical_plan()).map_or(e, DataFusionError::Plan)
+}
+
+/// Whether a refusal is the one [`outer_read`] builds.
+pub(super) fn is_outer_read(e: &DataFusionError) -> bool {
+    matches!(e, DataFusionError::Plan(message) if message.contains(OUTER_READ))
+}
+
+/// The refusal's text for the first subquery of the plan, nested ones
+/// included, that reads from outside itself a name none of its own relations
+/// has.
+fn misread_name(plan: &LogicalPlan) -> Option<String> {
+    let mut found = None;
+    let _ = plan.apply_with_subqueries(|node| {
+        node.apply_expressions(|top| {
+            top.apply(|e| {
+                let subquery = match e {
+                    Expr::InSubquery(within) => &within.subquery,
+                    Expr::Exists(exists) => &exists.subquery,
+                    Expr::ScalarSubquery(scalar) => scalar,
+                    _ => return Ok(TreeNodeRecursion::Continue),
+                };
+                found = misread_in(subquery);
+                Ok(if found.is_some() {
+                    TreeNodeRecursion::Stop
+                } else {
+                    TreeNodeRecursion::Continue
+                })
+            })
+        })
+    });
+    found
+}
+
+/// Two lines for one subquery: what it read and from where, then what its
+/// relations have. None when every outer column it reads shares its name
+/// with a column of one of them — a subquery tied to the outer query on
+/// purpose compares the two.
+fn misread_in(subquery: &Subquery) -> Option<String> {
+    let mut relations: Vec<(String, Vec<String>)> = Vec::new();
+    let _ = subquery.subquery.apply(|node| {
+        if let LogicalPlan::TableScan(scan) = node {
+            let name = scan.table_name.table().to_string();
+            if !relations.iter().any(|(known, _)| *known == name) {
+                let columns = scan.source.schema();
+                let columns = columns.fields().iter().map(|f| f.name().clone()).collect();
+                relations.push((name, columns));
+            }
+        }
+        Ok(TreeNodeRecursion::Continue)
+    });
+    if relations.is_empty() {
+        return None;
+    }
+    let read = subquery.outer_ref_columns.iter().find_map(|e| match e {
+        Expr::OuterReferenceColumn(_, column)
+            if !relations
+                .iter()
+                .any(|(_, columns)| columns.contains(&column.name)) =>
+        {
+            Some(column)
+        }
+        _ => None,
+    })?;
+    let names: Vec<&str> = relations.iter().map(|(name, _)| name.as_str()).collect();
+    let has: Vec<String> = relations
+        .iter()
+        .map(|(name, columns)| format!("{name} has {}", columns.join(", ")))
+        .collect();
+    Some(format!(
+        "{} is not a column of {}, so the subquery read {} {OUTER_READ}, which the engine \
+         cannot run\n  {}: name one of them, or qualify the column meant",
+        read.name,
+        names.join(" or "),
+        read.flat_name(),
+        has.join("; "),
+    ))
+}
 
 /// Refused column names, and where what they mean lives.
 const COLUMNS: &[(&[&str], &str)] = &[
