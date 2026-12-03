@@ -1,7 +1,7 @@
 ---
 id: mw-1gmfqsc
 title: "Give prime's headline words for a store with no tasks — the count is empty, and the line reads governor —  · 1 ask unanswered"
-status: open
+status: done
 category: cli/prime
 verify: run cargo test prime_headline_says_a_store_has_no_tasks
 docs:
@@ -27,3 +27,8 @@ fixed."
 
 ## log
 - 2026-12-03T03:53Z created
+- 2026-12-03T04:01Z open→doing — claimed by claude (408f420b-f6c8-49ec-91c7-7fc6aa6bed40)
+- 2026-12-03T04:04Z doing→done — verify exit 0 @ 0a4161d+12
+
+## comments
+- 2026-12-03T04:04Z [claude (408f420b-f6c8-49ec-91c7-7fc6aa6bed40)] `prime_render::counts_line` says `no tasks` when no status has a count and no file is invalid. `e2e::prime_headline_says_a_store_has_no_tasks` was red on `work — ` before the change; it holds the fresh store, the same store after one `add` (`work — 1 open`, the bytes it always printed), `--json`'s empty `counts`, and a registered store with no task and one ask addressed to it (`beta — no tasks · 1 ask unanswered, oldest 21d`). The other listings were checked on a scratch store with no task and one ask in, and already use words: `ready` prints `nothing ready`, `blocked` `nothing blocked`, `asks` `(none)`, `stats` `(nothing counted)`. The v0.5.3 release binary prints the empty count on the same store, so this predates the work since that release.

@@ -11,13 +11,27 @@ docs:
   - docs/DESIGN-meshwork.md#§-8-github-push
 created: 2026-08-05
 handoff: |
-  Where the pre-release umbrella stands after the session of 2026-12-02
-  (89875b2a): closed, with all fourteen of its children, each on a green
-  gate (`search "Land what is due"` finds it, `tree` lists them). The
-  last child was the README task. The owner reviewed the draft, rewrote
-  the sentence under the lint fence, and said in session to close it
-  out; README.md is committed as bb7b758 and the gate ran over that
+  Where the pre-release work stands after the sessions of 2026-12-02.
+  
+  The umbrella (89875b2a) is closed, with all fourteen of its children,
+  each on a green gate (`search "Land what is due"` finds it, `tree` lists
+  them). The last child was the README task. The owner reviewed the draft,
+  rewrote the sentence under the lint fence, and said in session to close
+  it out; README.md is committed as bb7b758 and the gate ran over that
   commit.
+  
+  After it (408f420b), the owner said in session that two defects found
+  while checking the release needed fixing, and both landed, each on its
+  own green gate: `q` rebuilds the refusal of a subquery that reads a
+  name from the query around it (74e5219), and `prime`'s headline says
+  `no tasks` for a store that holds none (0a4161d). `search "refused
+  subquery"` and `search "headline words"` find their tasks.
+  
+  The owner asked that session for release notes, drafted and left
+  uncommitted: docs/release-notes/RELEASE-NOTES-v0.6.0.md is that draft,
+  his to revise and to commit. Every sample in it is pasted from a scratch
+  run, and its fixes list names both fixes above. The version in its name
+  is the drafting session's guess. The number and the cut are the owner's.
   
   Nothing is pushed. meshwork's main is ahead of origin, and
   meshwork-demo-notes-portfolio's main is five ahead of origin (f1a60cf,
@@ -29,7 +43,8 @@ handoff: |
   
   prime leads with three questions for the owner: the rubric that
   replaces bands, what survives of decay and WIP, and the name of the
-  public repo meshwork-demo-notes-cli.
+  public repo meshwork-demo-notes-cli. They were put to him again on
+  2026-12-02 (408f420b) and are not yet answered.
   
   Also uncommitted and not this lane's:
   docs/SPIKE-prioritization-rubric.md
@@ -45,7 +60,7 @@ handoff: |
   `line` lowered, `claude -p --plugin-dir`, about fifty cents a run.
   - It has not run on Linux. macOS /bin/sh and dash with BSD tools only.
   
-  Rules session dc0fa9eb paid for:
+  Rules sessions dc0fa9eb and 408f420b paid for:
   - The Claude shell's `grep` is ugrep. A script that passes when typed
   can fail under /bin/sh with /usr/bin/grep (BSD caps an interval at
   255). Trust the Rust tests, which spawn the script, not a pasted
@@ -66,9 +81,14 @@ handoff: |
   explicit pathspecs; clippy holds every function to 100 lines.
   - A task blocked with --reason holds no question, so `reopen --answer`
   refuses it: plain `reopen`, then a comment quoting the owner.
+  - What a release did wrong is read off the release binary, not a commit
+  message: ~/.meshwork/versions/<tag>/meshwork and the build, the same
+  commands, in a scratch store. One commit said a query "matched every
+  task" where the release refused it. And a defect found that way is
+  fixed or put to the owner as a defect, never listed as an aside.
   
-  For this task, nothing was done this session. Its own brief, carried as
-  it was written when M3 opened:
+  For this task, nothing was done in these sessions. Its own brief,
+  carried as it was written when M3 opened:
   
   M3 opens here; M2 closed 2026-08-13 (portfolio live:
   sazed+leras+meshwork
@@ -97,6 +117,8 @@ handoff: |
 - 2026-12-02T22:41Z handoff by claude (dc0fa9eb-610a-4519-b301-0007913eee60)
 - 2026-12-02T22:41Z handoff by claude (dc0fa9eb-610a-4519-b301-0007913eee60)
 - 2026-12-03T03:19Z handoff by claude (89875b2a-a162-4afc-a61f-27df22b24db1)
+- 2026-12-03T04:04Z handoff by claude (408f420b-f6c8-49ec-91c7-7fc6aa6bed40)
+- 2026-12-03T04:05Z handoff by claude (408f420b-f6c8-49ec-91c7-7fc6aa6bed40)
 
 ## comments
 - 2026-08-14T12:45Z [claude (session_016iEafFdzwyKAtsU3AEMhaU)] Owner ruling 2026-08-14: GitHub mirror work (all of M3, PLAN 3.1-3.5) deferred indefinitely — deprioritized to seq 900-940, relative order preserved. Not dropped: the requirements (MW-H*) stand, but no session should pick these up until the owner re-prioritizes. Skill/verify/M4 work proceeds ahead of them.
