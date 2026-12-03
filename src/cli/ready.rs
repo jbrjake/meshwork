@@ -52,7 +52,7 @@ pub(crate) fn run(args: &ReadyArgs, json: bool) -> Result<(), String> {
     let ages = Ages::read(&store);
     if json {
         let scope = super::scope::json(scope.as_ref(), total, ready_n);
-        let mut data = ready_json(
+        ready_json(
             &rows[..cap],
             total,
             &scope,
@@ -61,15 +61,6 @@ pub(crate) fn run(args: &ReadyArgs, json: bool) -> Result<(), String> {
             &today,
             &ages,
         );
-        // Whether a session takes another task off this queue is the
-        // store's to say: the plugin's boundary hook reads the line here,
-        // null when the config names none, and whether a line was written
-        // where nothing reads it, which is not the same as naming none.
-        data["session"] = serde_json::json!({
-            crate::store::HANDOFF_ABOVE_TOKENS: store.config.handoff_above_tokens(),
-            "handoff_line_misplaced": store.config.handoff_line_misplaced(),
-        });
-        crate::cli::emit_json("ready", &data);
     } else {
         if let Some(scope) = &scope {
             println!("{}", crate::cli::sanitize(&scope.line(total, ready_n)));
@@ -187,7 +178,7 @@ fn ready_json(
     asks_out: &[crate::addressed::Outbound],
     today: &str,
     ages: &Ages,
-) -> serde_json::Value {
+) {
     let shown: Vec<_> = rows
         .iter()
         .map(|r| {
@@ -214,8 +205,11 @@ fn ready_json(
                 "answered_by": answer_json(a.answer.as_ref()) })
         })
         .collect();
-    serde_json::json!({ "total": total, "rows": shown, "scope": scope,
-        "addressed": addressed, "asks_out": out })
+    crate::cli::emit_json(
+        "ready",
+        &serde_json::json!({ "total": total, "rows": shown, "scope": scope,
+            "addressed": addressed, "asks_out": out }),
+    );
 }
 
 /// This repo's own asks — owed elsewhere, listed apart from the worklist

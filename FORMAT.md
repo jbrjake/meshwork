@@ -37,7 +37,6 @@ TOML; unknown keys are ignored (config is not the strict surface task files are)
 | `mirror` | bool — GitHub mirror opt-in; absent = off |
 | `[stats] window_days` | integer — the width of the derived projection's `_w` window (see *Views*); absent = 7 |
 | `[decay] triage_days` | integer ≥ 1 — the triage age in days: how long a task may sit ready before a reader's hygiene checks ask about it; absent = 14 |
-| `[session] handoff_above_tokens` | integer ≥ 1 — the context size, in tokens, above which the plugin's session-boundary hook tells a session to hand off; absent = the plugin's 750000. A line that read as no line would leave sessions running past it, so the reference binary refuses to load a store whose value is anything else, and its lint reports as an error (`config-unknown-key`) any other key under `[session]` and this key under any other table or under none |
 
 ## Task file
 

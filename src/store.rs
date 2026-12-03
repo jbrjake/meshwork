@@ -64,25 +64,7 @@ pub struct Config {
     /// `[decay]` — how long ready work may sit before lint asks about it.
     #[serde(default)]
     pub decay: Option<DecayConfig>,
-    /// `[session]` — what the plugin's hooks act on in a session, held as
-    /// the table TOML read. [`load_config`] refuses a line that is no count
-    /// of tokens; a key nothing reads is lint's to name.
-    #[serde(default)]
-    pub session: Option<toml::Table>,
-    /// The tables other than `[session]` that hold the handoff key, each by
-    /// its dotted path, the file's top level as the empty path. A line
-    /// written there is in force nowhere; [`load_config`] finds them for
-    /// lint.
-    #[serde(skip)]
-    pub stray_handoff_lines: Vec<String>,
 }
-
-/// The one key `[session]` holds: the context size, in tokens, above which
-/// the plugin's boundary hook tells a session to hand off.
-pub const HANDOFF_ABOVE_TOKENS: &str = "handoff_above_tokens";
-
-/// The table the handoff key belongs under.
-const SESSION_TABLE: &str = "session";
 
 /// `[stats]` table (FORMAT.md §config.toml).
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -120,81 +102,6 @@ impl Config {
             .filter(|days| *days >= 1)
             .unwrap_or(crate::facts::TRIAGE_DAYS)
     }
-
-    /// `[session] handoff_above_tokens`, or `None` when the store names no
-    /// line: the hook that acts on it has a line of its own for that. A
-    /// loaded config never holds a value that is not a count.
-    #[must_use]
-    pub fn handoff_above_tokens(&self) -> Option<i64> {
-        match self.session.as_ref()?.get(HANDOFF_ABOVE_TOKENS)? {
-            toml::Value::Integer(tokens) if *tokens >= 1 => Some(*tokens),
-            _ => None,
-        }
-    }
-
-    /// The keys under `[session]` that nothing reads, in the table's order.
-    #[must_use]
-    pub fn unread_session_keys(&self) -> Vec<&str> {
-        self.session
-            .iter()
-            .flat_map(|table| table.keys())
-            .map(String::as_str)
-            .filter(|key| *key != HANDOFF_ABOVE_TOKENS)
-            .collect()
-    }
-
-    /// True when the config shows a handoff line was written and none is in
-    /// force: `[session]` names no line, and either holds a key nothing
-    /// reads or the key sits under another table. Such a store is not one
-    /// that names no line, and whatever acts on the line is told so.
-    #[must_use]
-    pub fn handoff_line_misplaced(&self) -> bool {
-        self.handoff_above_tokens().is_none()
-            && (!self.unread_session_keys().is_empty() || !self.stray_handoff_lines.is_empty())
-    }
-}
-
-/// Why a `[session]` table cannot be acted on, if it cannot: its line is
-/// there and is not a whole number of tokens, 1 or more. A setting that
-/// reads as no setting would leave a session running past a line its owner
-/// drew, so the store does not load with one.
-fn session_refusal(config: &Config) -> Option<String> {
-    let line = config.session.as_ref()?.get(HANDOFF_ABOVE_TOKENS)?;
-    if matches!(line, toml::Value::Integer(tokens) if *tokens >= 1) {
-        return None;
-    }
-    Some(format!(
-        "`[session] {HANDOFF_ABOVE_TOKENS}` is {line}; it is a whole number of tokens, 1 or more"
-    ))
-}
-
-/// Every table but `[session]` that holds the handoff key, by dotted path:
-/// the table's name misspelled, or the header left out. Arrays of tables
-/// are walked too, so no nesting hides one.
-fn stray_handoff_lines(config: &toml::Table) -> Vec<String> {
-    fn walk(table: &toml::Table, path: &mut Vec<String>, found: &mut Vec<String>) {
-        if table.contains_key(HANDOFF_ABOVE_TOKENS) && path.as_slice() != [SESSION_TABLE] {
-            found.push(path.join("."));
-        }
-        for (key, value) in table {
-            let inner: Vec<&toml::Table> = match value {
-                toml::Value::Table(inner) => vec![inner],
-                toml::Value::Array(items) => {
-                    items.iter().filter_map(toml::Value::as_table).collect()
-                }
-                _ => continue,
-            };
-            path.push(key.clone());
-            for table in inner {
-                walk(table, path, found);
-            }
-            path.pop();
-        }
-    }
-    let mut found = Vec::new();
-    walk(config, &mut Vec::new(), &mut found);
-    found.dedup();
-    found
 }
 
 /// `mirror = <bool>` or `[mirror]` — both spellings legal.
@@ -322,15 +229,10 @@ pub fn load_config(root: &Path) -> Result<Config, StoreError> {
         }
         Err(e) => return Err(e.into()),
     };
-    let mut config: Config = toml::from_str(&config_text).map_err(|e| StoreError::BadConfig {
+    let config: Config = toml::from_str(&config_text).map_err(|e| StoreError::BadConfig {
         path: config_path.clone(),
         message: e.to_string(),
     })?;
-    // Text that parsed as a `Config` is TOML; the second read is of the
-    // whole table, where a key the typed read dropped can still be found.
-    if let Ok(table) = config_text.parse::<toml::Table>() {
-        config.stray_handoff_lines = stray_handoff_lines(&table);
-    }
     // Refuse a store from the future, loudly — misreading a newer format
     // silently is the one unrecoverable failure mode (mw-n6nvzpa).
     let format = config.format.unwrap_or(1);
@@ -341,12 +243,6 @@ pub fn load_config(root: &Path) -> Result<Config, StoreError> {
                 "store format {format} is newer than this binary understands \
                  (max {STORE_FORMAT}) — upgrade meshwork"
             ),
-        });
-    }
-    if let Some(message) = session_refusal(&config) {
-        return Err(StoreError::BadConfig {
-            path: config_path,
-            message,
         });
     }
     Ok(config)

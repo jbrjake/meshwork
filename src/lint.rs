@@ -77,7 +77,6 @@ pub fn lint_store(store: &RepoStore) -> Vec<Finding> {
     let ids: Vec<&str> = valid.iter().map(|t| t.id.as_str()).collect();
 
     check_alias(store, &mut out);
-    check_session(store, &mut out);
     check_gitattributes(store, &mut out);
     check_files(store, &mut out);
     check_duplicate_ids(&valid, &mut out);
@@ -204,37 +203,6 @@ fn check_alias(store: &RepoStore, out: &mut Vec<Finding>) {
                  corrupts ID recovery from invalid files"
             ),
         ));
-    }
-}
-
-/// A handoff line written where nothing reads it: a key under `[session]`
-/// that is not the one read (most likely that one, misspelled), or the key
-/// itself under another table or none (the table misspelled, or its header
-/// left out). The owner drew a line and no session keeps it. No reader
-/// fails on a key it does not know, so this is where it is said, and as an
-/// error: among a store's standing warnings it would not be seen.
-fn check_session(store: &RepoStore, out: &mut Vec<Finding>) {
-    let key = crate::store::HANDOFF_ABOVE_TOKENS;
-    let belongs = format!("the store's line is `[session] {key}`");
-    let mut report = |found: String| {
-        let message = format!("{found} — {belongs}");
-        out.push(finding(
-            Severity::Error,
-            "config-unknown-key",
-            "config.toml",
-            message,
-        ));
-    };
-    for unread in store.config.unread_session_keys() {
-        report(format!("`[session]` holds `{unread}`, which nothing reads"));
-    }
-    for table in &store.config.stray_handoff_lines {
-        let place = if table.is_empty() {
-            "no table".to_string()
-        } else {
-            format!("`[{table}]`")
-        };
-        report(format!("`{key}` is under {place}, where nothing reads it"));
     }
 }
 
