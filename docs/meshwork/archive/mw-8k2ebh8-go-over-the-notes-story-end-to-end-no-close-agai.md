@@ -61,3 +61,6 @@ with `--from`, never by pushing.
   Proved with `story/replay.sh --from ~/Documents/code` and with the record probe against scratch bare remotes; nothing was pushed.
   
   For jbrubin-net: jb-wna00eq closes on a dated line in its own body once that repo has read the story at e94bd04.
+- 2026-12-03T18:58Z [claude (4b228d16-008b-475a-aa6e-c7086f21717e)] One thing has moved since the report above, which otherwise stands. The director answered the held question on 2026-12-03: the app's repo is `jbrjake/meshwork-demo-notes-app`, renamed on GitHub that day (the old URL redirects). The story follows it in `meshwork-demo-notes-portfolio` at `bc50353`, a local commit on top of `e94bd04`, not pushed: refs read `meshwork-demo-notes-app#nt-…`, patches are named `-app-`, and the app's backlog prints as `app`, never `cli`. mw-2jkvw72 has the whole of it.
+  
+  For jbrubin-net: read the story at `bc50353`, not `e94bd04`. The tapes and specimens under `site/tapes/meshwork/` and `site/specimens/meshwork/` name the old repo in ten files and want re-taping from it.
