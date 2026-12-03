@@ -59,8 +59,8 @@ handoff: |
   person a session answers to. The director read it the same way in
   session ("claimant is talking about owning a task no?").
   
-  The README is committed with its four renamed lines, on the director's
-  word in session ("good to commit the readme").
+  The README is committed with its four renamed lines; the director said
+  "good to commit the readme" in session.
 relates: [mw-60rm0vb, mw-cvw8]
 ---
 The working documents and scripts the tool task does not reach:
@@ -81,4 +81,5 @@ notes for shipped releases.
 - 2026-12-03T16:42Z handoff by claude (8ca3d4bd-dd77-4370-be28-b6deced49127)
 - 2026-12-03T16:42Z handoff by claude (8ca3d4bd-dd77-4370-be28-b6deced49127)
 - 2026-12-03T16:58Z handoff by claude (8ca3d4bd-dd77-4370-be28-b6deced49127)
+- 2026-12-03T17:05Z handoff by claude (8ca3d4bd-dd77-4370-be28-b6deced49127)
 - 2026-12-03T17:05Z handoff by claude (8ca3d4bd-dd77-4370-be28-b6deced49127)
