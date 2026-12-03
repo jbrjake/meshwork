@@ -46,7 +46,13 @@ handoff: |
   their own of context limits … and start wrapping up when they hit
   75%".
   `prime`'s footer ends on a third line that says so, the skill's rules
-  end on the same, and CLAUDE.md's session ritual has it as step 5.
+  end on the same, and CLAUDE.md's session ritual has it as step 5. The
+  words are his, swapped in for the session's first wording: "mind your
+  context: at 75% of the window, don't start new tasks; start wrapping up
+  to hand off to a new session". They are loose about what wrapping up is
+  on purpose, in his words so that the guidance is less likely to be used
+  "as an excuse to close a task prematurely": nothing written about this
+  rule tells a session to close what it holds.
   `search "keep its rule"` finds the task; its body carries his words.
   Do not build or propose anything that measures a session's context: the
   case study's items 19 and 20 still read as open ideas and are not.
@@ -171,6 +177,7 @@ handoff: |
 - 2026-12-03T05:12Z handoff by claude (78ff9b40-773c-46fc-9d3a-893666ef7bc5)
 - 2026-12-03T14:51Z handoff by claude (78ff9b40-773c-46fc-9d3a-893666ef7bc5)
 - 2026-12-03T15:11Z handoff by claude (78ff9b40-773c-46fc-9d3a-893666ef7bc5)
+- 2026-12-03T15:20Z handoff by claude (78ff9b40-773c-46fc-9d3a-893666ef7bc5)
 
 ## comments
 - 2026-08-14T12:45Z [claude (session_016iEafFdzwyKAtsU3AEMhaU)] Owner ruling 2026-08-14: GitHub mirror work (all of M3, PLAN 3.1-3.5) deferred indefinitely — deprioritized to seq 900-940, relative order preserved. Not dropped: the requirements (MW-H*) stand, but no session should pick these up until the owner re-prioritizes. Skill/verify/M4 work proceeds ahead of them.
