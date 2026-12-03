@@ -46,13 +46,12 @@ handoff: |
   
   Not this task's to edit, and worth raising in session:
   
-  - `docs/release-notes/RELEASE-NOTES-v0.6.0.md` is an untracked draft in
-  the
-  director's voice. Eight lines name `--owner`, `owner-question:`,
-  `tasks.owner_question`, `owner-gate-in-prose` and "questions for the
-  owner", and line 33 says older binaries read the key with a warning. The
-  release it describes ships the new names. Propose the changes; do not
-  make them unasked.
+  - `docs/release-notes/RELEASE-NOTES-v0.6.0.md`, the director's untracked
+  draft, says director throughout: they asked for that edit in session,
+  and
+  the file stays uncommitted for them. On line 17 the word was a quotation
+  of what agents write in margins ('waiting on …'), changed with the
+  rest.
   - `scripts/rubric/` and `docs/SPIKE-prioritization-rubric.md` are the
   director's uncommitted work.
   - `README.md` carries the four renamed lines uncommitted, beside edits
@@ -81,3 +80,4 @@ notes for shipped releases.
 - 2026-12-03T16:27Z created
 - 2026-12-03T16:42Z handoff by claude (8ca3d4bd-dd77-4370-be28-b6deced49127)
 - 2026-12-03T16:42Z handoff by claude (8ca3d4bd-dd77-4370-be28-b6deced49127)
+- 2026-12-03T16:58Z handoff by claude (8ca3d4bd-dd77-4370-be28-b6deced49127)
