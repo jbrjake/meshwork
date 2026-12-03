@@ -122,6 +122,7 @@ include!("e2e_notes.rs");
 include!("e2e_owner_question.rs");
 include!("e2e_path_confinement.rs");
 include!("e2e_plugin_boundary.rs");
+include!("e2e_plugin_boundary_line.rs");
 include!("e2e_plugin_checklist.rs");
 include!("e2e_plugin_hook.rs");
 include!("e2e_plugin_upgrade.rs");

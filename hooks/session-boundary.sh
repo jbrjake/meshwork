@@ -27,7 +27,6 @@
 # subagent, no transcript, no usage record.
 set -u
 
-line=750000
 verb=${1:-}
 project=${CLAUDE_PROJECT_DIR:-$PWD}
 store=$project/docs/meshwork
@@ -85,7 +84,20 @@ tokens() {
   echo "${rest:-0}"
 }
 context=$(($(tokens input_tokens) + $(tokens cache_creation_input_tokens) + $(tokens cache_read_input_tokens)))
-[ "$context" -gt "$line" ] || exit 0
+
+# The line is the store's own when its config names one: the key
+# `handoff_above_tokens` on a line of its own under a `[session]` header, a
+# whole number of tokens of at least 1, with underscores between its digits
+# and a comment after it allowed. The table runs from its header to the next
+# header. A store that names no line, or anything that is not such a number,
+# gets 750,000, and so does a project with no store. A number too large to
+# compare is a line no session reaches.
+line=750000
+sp='[[:space:]]*'
+own=$(sed -En "/^$sp\[${sp}session$sp\]$sp(#.*)?\$/,/^$sp\[/s/^${sp}handoff_above_tokens$sp=$sp([1-9][0-9_]*)$sp(#.*)?\$/\1/p" \
+  "$store/config.toml" 2>/dev/null | head -n 1 | tr -d _)
+[ -z "$own" ] || line=$own
+[ "$context" -gt "$line" ] 2>/dev/null || exit 0
 
 said="meshwork: context is $((context / 1000))K tokens; this store hands off above $((line / 1000))K — write the handoff on the next task and stop; do not start another."
 

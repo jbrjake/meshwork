@@ -7,7 +7,7 @@
 // so test paths stay flat (`e2e::plugin_hook_session_boundary_speaks_at_close`);
 // `plugin_root` is e2e_plugin_upgrade.rs's.
 
-/// The line the hook draws: one number for every repo.
+/// The line the hook draws for a store whose config names none.
 const BOUNDARY_LINE: u64 = 750_000;
 
 const BOUNDARY_SCRIPT: &str = "${CLAUDE_PLUGIN_ROOT}/hooks/session-boundary.sh";
@@ -85,7 +85,14 @@ fn boundary_assistant(sidechain: bool, context: u64, decoy: u64) -> String {
 /// main thread records, and a tool result that quotes a usage record as
 /// text.
 fn boundary_transcript(dir: &Path, context: u64) -> std::path::PathBuf {
-    let decoy = if context > BOUNDARY_LINE { 100_000 } else { 900_000 };
+    boundary_transcript_for(dir, context, BOUNDARY_LINE)
+}
+
+/// The same transcript for a store whose line is `line`, which the two
+/// decoy sizes must have between them.
+fn boundary_transcript_for(dir: &Path, context: u64, line: u64) -> std::path::PathBuf {
+    assert!(100_000 < line && line < 900_000, "a decoy on each side of {line}");
+    let decoy = if context > line { 100_000 } else { 900_000 };
     let quoted = serde_json::json!({
         "parentUuid": "4b3c2a3f",
         "isSidechain": false,
@@ -105,7 +112,7 @@ fn boundary_transcript(dir: &Path, context: u64) -> std::path::PathBuf {
         boundary_one_line(BOUNDARY_AGENT_RESULT).replace("DECOY", &decoy.to_string()),
         quoted.to_string(),
     ];
-    let path = dir.join(format!("transcript-{context}.jsonl"));
+    let path = dir.join(format!("transcript-{context}-{line}.jsonl"));
     std::fs::write(&path, lines.join("\n") + "\n").unwrap();
     path
 }
@@ -185,8 +192,13 @@ fn boundary_close_says(project: &Path, command: &str, transcript: &Path) -> Opti
 }
 
 fn boundary_sentence(context_k: u64) -> String {
+    boundary_sentence_above(context_k, BOUNDARY_LINE / 1000)
+}
+
+/// The sentence in a store whose line is `line_k` thousand tokens.
+fn boundary_sentence_above(context_k: u64, line_k: u64) -> String {
     format!(
-        "meshwork: context is {context_k}K tokens; this store hands off above 750K \u{2014} \
+        "meshwork: context is {context_k}K tokens; this store hands off above {line_k}K \u{2014} \
          write the handoff on the next task and stop; do not start another."
     )
 }
