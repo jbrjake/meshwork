@@ -6,8 +6,8 @@ needs: [mw-zwgp6x7, mw-ryd25rq, mw-v4d2hwt]
 seq: 600
 verify: run cargo test e2e::ready_bands_placement
 docs:
-  - docs/PROPOSAL-prioritization.md#§-4-the-shape
-  - docs/PROPOSAL-prioritization.md#§-6-surfaces
+  - docs/pending/PROPOSAL-prioritization.md#§-4-the-shape
+  - docs/pending/PROPOSAL-prioritization.md#§-6-surfaces
   - FORMAT.md#§-config-toml
 status: blocked
 created: 2026-09-07T16:32Z
@@ -62,7 +62,7 @@ handoff: |
   uncommitted with its patch attached to the task, and committed on his
   word.
 blocked-reason: a question for the director
-director-question: "Bands were rejected on 2026-09-20. Which rubric replaces them? docs/SPIKE-prioritization-rubric.md proposes one, and it was walked through with the director on 2026-12-02. This task, mw-3qvv4ar and mw-2dp07vg are rewritten to that ruling before any build."
+director-question: "Bands were rejected on 2026-09-20. Which rubric replaces them? docs/pending/SPIKE-prioritization-rubric.md proposes one, and it was walked through with the director on 2026-12-02. This task, mw-3qvv4ar and mw-2dp07vg are rewritten to that ruling before any build."
 ---
 `[bands]` in `config.toml`: category-prefix → band, `default`, one-line `reason`, resolved by
 whole-segment nearest ancestor (`category_matches`). `place(t)` = `seq` else band else
@@ -75,3 +75,5 @@ in every ordering verb's `--json` (schema bump). FORMAT.md rows. MW-R1–R3.
 - 2026-09-07T16:32Z created
 - 2026-11-18T17:13Z handoff by claude (6b560f76-947b-4b82-ac4c-acbe984542bb)
 - 2026-12-02T15:39Z open→blocked — a question for the owner: Bands were rejected on 2026-09-20. Which rubric replaces them? docs/SPIKE-prioritization-rubric.md proposes one, and it was walked through with the owner on 2026-12-02. This task, mw-3qvv4ar and mw-2dp07vg are rewritten to that ruling before any build.
+- 2026-12-05T18:59Z question for the director replaced — Bands were rejected on 2026-09-20. Which rubric replaces them? docs/archive/SPIKE-prioritization-rubric.md proposes one, and it was walked through with the director on 2026-12-02. This task, mw-3qvv4ar and mw-2dp07vg are rewritten to that ruling before any build.
+- 2026-12-05T19:20Z question for the director replaced — Bands were rejected on 2026-09-20. Which rubric replaces them? docs/pending/SPIKE-prioritization-rubric.md proposes one, and it was walked through with the director on 2026-12-02. This task, mw-3qvv4ar and mw-2dp07vg are rewritten to that ruling before any build.

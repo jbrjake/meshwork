@@ -6,7 +6,7 @@ needs: [mw-ex5x0y2]
 seq: 620
 verify: run cargo test lint::band_dead
 docs:
-  - docs/PROPOSAL-prioritization.md#§-5-requirements
+  - docs/pending/PROPOSAL-prioritization.md#§-5-requirements
 status: open
 created: 2026-09-07T16:32Z
 ---

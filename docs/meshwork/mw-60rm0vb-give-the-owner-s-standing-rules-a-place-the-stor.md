@@ -5,8 +5,8 @@ status: open
 category: product/prime
 verify: run cargo test e2e::prime_prints_standing_rules
 docs:
-  - docs/CASE-STUDY-sessions-on-0.5.md#63-give-the-owners-words-a-place-in-the-store-flag
-  - docs/CASE-STUDY-sessions-on-0.5.md#38-where-the-lesson-goes
+  - docs/archive/CASE-STUDY-sessions-on-0.5.md#63-give-the-owners-words-a-place-in-the-store-flag
+  - docs/archive/CASE-STUDY-sessions-on-0.5.md#38-where-the-lesson-goes
 created: 2026-12-02T19:36Z
 ---
 

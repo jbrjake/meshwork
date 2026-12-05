@@ -6,8 +6,8 @@ needs: [mw-bwwd75h, mw-ryd25rq, mw-v4d2hwt]
 seq: 630
 verify: run cargo test lint::open_decayed
 docs:
-  - docs/PROPOSAL-prioritization.md#§-5-requirements
-  - docs/PROPOSAL-analytics.md#§-4-10-flow
+  - docs/pending/PROPOSAL-prioritization.md#§-5-requirements
+  - docs/archive/PROPOSAL-analytics.md#§-4-10-flow
 status: blocked
 created: 2026-09-07T16:32Z
 blocked-reason: a question for the director

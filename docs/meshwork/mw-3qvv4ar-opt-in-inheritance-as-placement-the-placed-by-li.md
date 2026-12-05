@@ -6,7 +6,7 @@ needs: [mw-ex5x0y2]
 seq: 610
 verify: run cargo test ready_inherit_opt_in
 docs:
-  - docs/PROPOSAL-prioritization.md#§-5-requirements
+  - docs/pending/PROPOSAL-prioritization.md#§-5-requirements
 status: open
 created: 2026-09-07T16:32Z
 ---
