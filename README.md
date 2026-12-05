@@ -205,6 +205,8 @@ this session: 3 filed, 0 closed
 
 You can draft a task without `--verify`, but one's got to exist in a failing state to start it, and it then has to pass to complete it. If it started already green you couldn't tell when the work is done, making it vacuous.
 
+A blocking dependency with `--needs` isn't the only link between tasks. `--parent` lodges a task under an umbrella, which stays out of the queue until its children are finished. `--relates` is a soft link that blocks nothing. `--from` records which task you were in the middle of when you tripped over this one. `--label` is for whatever cuts across your categories. And `--docs path#heading` points a task at a reference.
+
 #### batching
 
 Filing a whole interlinked batch at once is `add --batch`. You provide a stream of task documents on stdin, you set `@handle` refs between siblings that don't have ids yet, and all files get written or none do. Each document is the same frontmatter a task file carries, minus the `id:` that meshwork will add:
@@ -258,6 +260,18 @@ sa-38wd6se blocked by 1:
 - sa-nmvpyqr (open) — verify: all(exists repro.log, contains repro.log /cliff at [0-9]+ rows/)
 ```
 
+Sometimes you want your agent to stay focused on one area, so meshwork can scope the queue:
+
+```
+$ meshwork ready --cat engine
+scope: --cat engine — 1 of 2 ready (1 outside)
+sa-nmvpyqr  Reproduce the 600M-row spill cliff
+```
+
+Beyond categories, `--label`, `--under <id>` (a task and everything under its umbrella) and `--for <repo>` (work another repo is waiting on) focus the same way, and you can combine them. These filters also work on `prime`.
+
+For everything else there's `show <id>` to read one task whole, `tree <id>` for what's filed under it, and `search <term>`, which matches a phrase anywhere in the store: titles, bodies, comments, handoffs, and archived tasks.
+
 `lint` is aware of the task graph. That fix is ranked `seq: 10`, but depends on another task that isn't ranked, so it lets you know you're deadlocked:
 
 ```
@@ -281,6 +295,8 @@ As you can see, there are limits to enforcement. An agent absolutely will just w
 
 *`close --waive "reason"` exists for the genuinely unverifiable. It's recorded and queryable as `WHERE waived IS NOT NULL` so you can track it.*
 
+*`meshwork verify <id>` runs the check without closing anything, as a dry-run.*
+
 #### task verification security
 
 Tasks can be verified with a small expression language, or with shell execution and all the security risks that entails.
@@ -297,10 +313,11 @@ verify: contains CHANGELOG.md /^## v0\.5/
 verify: lacks src/lib.rs legacy_parser
 verify: run cargo test spill::batch
 verify: run cargo test package=engine target=spill batch
+verify: children done
 verify: all(exists bench/spill.csv, run cargo test spill::batch)
 ```
 
-`exists`, `absent`, `contains` (literal or `/regex/`, anchored per line like grep) and `lacks` (the inverse of `contains`) evaluate natively. No process runs, and there's nothing to approve, because they're just reads.
+`exists`, `absent`, `contains` (literal or `/regex/`, anchored per line like grep) and `lacks` (the inverse of `contains`) evaluate natively. No process runs, and there's nothing to approve, because they're just reads. `children done`, similarly, reads the meshwork task store, and passes once everything filed under a task with `--parent` is done or dropped.
 
 `run` executes a real command, but not through a shell: the arguments are validated against a very restricted per-runner grammar (today `cargo test`, `cargo build`, and `cargo fmt`) and spawned directly as an argument list, so shell metacharacters are just characters that fail to parse. No argument may lead with a dash. That means, rustaceans, that `package=<crate>` and `target=<name>` are how you spell `-p` and `--test`.
 
@@ -324,7 +341,11 @@ Instead they're trust-on-first-use: `close` refuses them (`refusing unapproved v
 
 *Reviewed checkouts — CI, gates — may grant `MESHWORK_TRUST=1` instead.*
 
-What this means is the human in the loop is responsible for security. If you accept tasks from other people, make sure you read the contents of anything they will execute before you kick off an agent session. If you just hit your enter key to every Claude prompt, all bets are off.
+What this means is the human in the loop is, as always, responsible for security. If you accept tasks from other people, make sure you read the contents of anything they will execute before you kick off an agent session.
+
+meshwork's Claude skill pre-approves meshwork's own commands, and that includes `close --approve`. A verify that arrived by merge isn't going to run on its own, but nothing stops an agent from approving one.
+
+Each run gets five minutes and a stripped-down environment. A command that hangs leaves its task open, without blocking your session.
 
 ### work loop
 
@@ -347,6 +368,8 @@ needed it (1):
   sa-38wd6se  Fix spill batch sizing  [ready as of now — opened today]
 this session: 5 filed, 1 closed
 ```
+
+Not everything can close. `block <id> --reason "…"` parks a task on something outside your control and writes down what would unstick it. `drop <id>` abandons one. And `reopen <id>` walks back those as well as prematurely closed tasks. That's the whole lifecycle: `open`, `doing`, `blocked`, `done`, `dropped`. (A task that's just waiting on its `needs` isn't `blocked`. It's still `open`, it just isn't `ready` and doesn't show in `prime`'s backlog.)
 
 Before wrapping up a session, leave a note on whichever task is up next:
 
@@ -392,11 +415,36 @@ Almost everything in that digest is derived from the task files: counts, the cat
 
 The exception is the `»` lines. That's the `handoff:` block. It lives on whichever task is up next. It's also the one thing in the digest someone (or something) wrote, so meshwork says who and how long ago, and flags when it names a task that has since closed. The example above shows what the warning looks like. Linting warns if you leave a handoff on a task you close.
 
+meshwork reads task ids wherever they turn up in prose: bodies, comments, handoffs, etc. `start` lists any unfinished task that names the one you're picking up, and `show` ends with them. In SQL it's the `mentions` view.
+
 The `weather:` block is the store's vital signs, computed from the log lines. It tracks what got filed and finished this week, how much of the backlog is actually ready, which task unlocks the most work, and the friction (failed closes, reopens, thrash).
 
 The `rules:` footer is fixed. It's the session rules the skill teaches, riding in the binary so a session that never loaded the skill still sees them.
 
 The digest is capped at 6KB ≈ 1.5K tokens versus the 22K-token ritual it replaces.
+
+### questions for you
+
+Agents are bad at raising their hand. Left alone, one will tuck "waiting on a decision" into a handoff or a block reason, where the next agent reads it, nods, and goes off to do something else. meshwork makes it a structural part of tasks so the questions get raised.
+
+```
+$ meshwork block sa-8w8m842 --director "Ship 250ms as the default, or keep 1500ms and document the knob?"
+sa-8w8m842 open→blocked — a question for the director
+prime leads with it until it is answered: reopen sa-8w8m842 --answer "<their words>"
+$ meshwork prime
+demo — 3 open, 1 blocked, 1 done
+...
+questions to put to the director before any other work (1) — reopen <id> --answer "<their words>" records the reply:
+- sa-8w8m842 [0d] Ship 250ms as the default, or keep 1500ms and document the knob?
+next → sa-38wd6se Fix spill batch sizing
+...
+$ meshwork reopen sa-8w8m842 --answer "Ship 250ms. Document the knob anyway."
+sa-8w8m842 blocked→open — director answered
+```
+
+You're the director. Until you answer, the agent will see the question at the beginning of each session and how long it's been waiting, ahead of any other work. `reopen --answer` records your words verbatim and puts the task back in the queue.
+
+`lint` can warn if some common phrases and keywords indicate an agent has buried questions in prose rather than blocking on them.
 
 ## it's file-based
 
@@ -423,11 +471,11 @@ handoff: |
 - 2026-08-06T21:59Z handoff by claude
 ```
 
-Hand-editing is legal and expected but never necessary. Fields can all be set by the CLI with `meshwork add` at creation and `meshwork set <id>` after.
+Hand-editing is legal and expected but never necessary. Fields can all be set by the CLI with `meshwork add` at creation and `meshwork set <id>` after. `meshwork attach <id> <file>` copies a file into the store beside its task, for things like screenshots or logs that don't belong inside the task.
 
-`meshwork lint` validates fields (schema, cycles, dangling edges, post-merge damage), and `meshwork lint --fix` repairs what it can. Since it sees the whole graph, it also flags what no single file can show: the `needs-behind` above, a handoff that cites closed work, two live tasks on one `seq`, or a verify that reads a file the tree doesn't have. Bulk findings fold to one line each in the text report, and `--explain <code>` unfolds them. A file that fails to parse isn't dropped. It shows up as an `invalid` row in every listing until someone fixes it.
+`meshwork lint` validates fields (schema, cycles, dangling edges, post-merge damage), and `meshwork lint --fix` repairs what it can. Since it sees the whole graph, it also flags what no single file can show: the `needs-behind` above, a handoff that cites closed work, two live tasks on one `seq`, a verify that reads a file the tree doesn't have, or tasks that have been neglected for weeks. Bulk findings fold to one line each in the text report, and `--explain <code>` unfolds them. `lint <id>` reports on one task and `lint --session` on only the ones this session wrote to. A file that fails to parse isn't dropped. It shows up as an `invalid` row in every listing until someone fixes it.
 
-The format has a spec, [FORMAT.md](FORMAT.md), that's versioned and self-contained. Anyone can implement against it without having to use this project's code.
+The format has a spec, [FORMAT.md](FORMAT.md), that's versioned and self-contained. Anyone can implement against it without having to use this project's code. It also covers what little there is to configure. `init` writes a `docs/meshwork/config.toml` holding the prefix your task ids start with, and you can go a long time without opening it again. The few optional knobs, like how many days the weather looks back, are there if you want them.
 
 When a task reaches `done` or `dropped`, to de-clutter, its file moves to `docs/meshwork/archive/` automatically (and moves back on `reopen`). Archived tasks stay loaded and queryable. Dependency resolution, SQL, and the digest are location-blind. Once a hundred archived files have piled up, `lint` says so and `lint --fix` concatenates them into a few bundle files. Once bundled, tasks still `show`, can be queried, and split back out upon `reopen`.
 
@@ -491,6 +539,8 @@ sa-38wd6se covers docs/SPEC.md#sp-spill-batch @0a039a15846c
 ```
 
 Nothing re-pins itself. It has to happen intentionally, hopefully after the task has been reimplemented to match the doc. The audit's other four rows are also traceability questions: spec clauses nobody covers, clauses only covered by dropped tasks, done tasks whose clause changed after they closed (surfaced as re-open candidates), and pins whose clause is gone. A clause ref can cross repos the same way a `docs:` link does.
+
+You don't have to remember to run the audit yourself. `lint` reports `spec-drift` on any live task whose clause moved, and `prime`'s weather counts them at the top of every session. `spec list <doc>` shows every section tagged with a slug line and who covers it. And `portfolio spec audit` spans all your projects, linking spec changes in a library with the app that calls it.
 
 ## in a decentralized, federated mesh
 
@@ -563,13 +613,16 @@ sa-38wd6se  Fix spill batch sizing
 sa-jt7zg9w  Write the spill postmortem
 ```
 
-Both sides watched that happen and nobody sent a message. Each verify checks its own tree: closing the answer proves the governor added the knob, and closing the request proves you picked it up, unblocking the fix. `asks` is the whole inbox in both directions. `prime` and `ready` show the first few and name it for the rest. `prime`'s headline counts unanswered requests and the oldest one's age.
+Both sides watched that happen and nobody sent a message. Each verify checks its own tree: closing the answer proves the governor added the knob, and closing the request proves you picked it up, unblocking the fix. `asks` is the whole inbox in both directions. `prime` and `ready` show the first few and name it for the rest. `prime`'s headline counts unanswered requests and the oldest one's age. After a couple of weeks, unanswered requests get escalated to the top of the other repo's `next →` queue.
+
+`show` works across the portfolio. `show governor#go-k9eeq4e` reads their task from where you are, and `show` on your own request prints the last thing its responder wrote.
 
 ## boundaries
 
 - **Never stores your data outside your repo, never requires custom config.** meshwork is intended to be light, portable, easy to use, and setup-free. It doesn't rely on a bunch of dependencies or services being carefully maintained in a delicate ecosystem.
   - No databases, no LLMs, no API tokens. No git hooks. No hidden .caches of your data or your configuration. And that means no anxiety migrating to a different environment or adding collaborators. There are no moving parts to break.
   - The SessionStart Claude Code hook that injects `prime` ships with the plugin, not in your project's settings. The only thing meshwork writes outside your repos is a shared `~/.meshwork/versions/` cache of its binary releases.
+  - What it does keep per clone is a gitignored `docs/meshwork/.cache/` with the verify checks you've approved, a tally of what each session filed and closed, and a bookmark for `prime`. None of it is your tasks, and none of it needs to come with you. Lose it and the worst that happens is re-approving a verification.
 - **Zero network required.** A one-way, append-only GitHub mirror (issues created, comments appended, nothing ever edited or closed remotely) is planned at some point.
 - **`verify:` is untrusted input.** Anything arriving by merge or hand-edit doesn't shell out until the checkout's operator approves the exact text (`close --approve`; `MESHWORK_TRUST=1` for checkouts reviewed before the runner touched them).
 - **The CLI surface is frozen.** Anything not in the design doc's verb table is a non-goal, enforced by a test that diffs `--help` against the spec. Feature ideas default to the rejection list so this doesn't turn into Jira.
@@ -600,7 +653,9 @@ Building from source works too: `cargo install --git https://github.com/jbrjake/
 
 ### claude skill
 
-The [plugin install](#install) up top is the skill — it teaches sessions the loop and handoff ritual above. From a local clone instead: `claude --plugin-dir /path/to/meshwork`. A repo that wants the skill's text pinned alongside its binary vendors the release tarball into its own `.claude/skills/`: [`.claude/skills/meshwork/references/install.md`](.claude/skills/meshwork/references/install.md).
+The [plugin install](#install) up top is the skill — it teaches sessions the loop and handoff ritual above. It also teaches good habits: file the task before doing the work, ask you instead of deciding for you, never mistake a note in a handoff for your ruling, and start winding down before the context window fills. It carries a table of the excuses agents actually make ("quick fix, I'll file it after") with the answer to each. And it pre-approves meshwork's own commands, so a session isn't asking permission every time it files a task.
+
+From a local clone instead: `claude --plugin-dir /path/to/meshwork`. A repo that wants the skill's text pinned alongside its binary has to place the release tarball into its own `.claude/skills/`: [`.claude/skills/meshwork/references/install.md`](.claude/skills/meshwork/references/install.md).
 
 ---
 Built on [DataFusion](https://datafusion.apache.org/).
