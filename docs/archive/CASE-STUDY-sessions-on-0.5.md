@@ -10,7 +10,7 @@ the adopters, 2026-09-23 → 2026-11-09, and 33 in this repo, which builds from 
 descriptions of what happened to the tracker; no project, task, file or domain is named. Session
 citations are the first eight characters of a transcript id, `[like this]`.
 
-`docs/FIELD-STUDY-session-transcripts.md` did the same job for v0.4.0. This document asks what is
+`docs/archive/FIELD-STUDY-session-transcripts.md` did the same job for v0.4.0. This document asks what is
 left after the fixes that study produced had shipped. Companion scripts: `scripts/survey/` — its
 README is the pipeline, its `BRIEF.md` is what the analysts read.
 

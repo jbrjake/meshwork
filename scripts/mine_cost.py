@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Price the findings — tokens per session, per task by category, main chain vs subagents.
-Read-only; emits docs/cost-baseline.md.
+Read-only; emits docs/archive/cost-baseline.md.
 
     python3 scripts/mine_cost.py            # the tables, to stdout
-    python3 scripts/mine_cost.py --write    # regenerate docs/cost-baseline.md
+    python3 scripts/mine_cost.py --write    # regenerate docs/archive/cost-baseline.md
     python3 scripts/mine_cost.py --check    # exit 0 iff every denominator is non-zero and no
                                             # message was counted twice
     python3 scripts/mine_cost.py --json out.json
@@ -43,7 +43,7 @@ from mine_sessions import (HEREDOC_STORE, MW_CMD, MW_REPOS, MW_WORD, PROJECTS_DI
 import mine_rank  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "docs", "cost-baseline.md")
+OUT = os.path.join(ROOT, "docs", "archive", "cost-baseline.md")
 LONG_CALL_S = 300            # the DSL runner's RUN_TIMEOUT; a meshwork call past it hung on a build
 RUNS_VERIFY = {"start", "close", "verify"}   # the verbs that can run a build; any other long call is a hold
 # the sessions §2.1 of the field study names for the inbox eruptions, plus the five-eruption

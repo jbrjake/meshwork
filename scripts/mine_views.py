@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validation harness and baseline for docs/PROPOSAL-analytics.md — read-only.
+"""Validation harness and baseline for docs/archive/PROPOSAL-analytics.md — read-only.
 
 The proposed analytics layer is a set of SQL views over the six-table projection. This script
 holds every view as a CTE body, assembles each probe as `WITH RECURSIVE <every view> SELECT …`,

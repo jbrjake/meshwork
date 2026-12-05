@@ -377,7 +377,7 @@ tasks, 66 categories, corpus median 105k fresh tokens per task).
 | question | number | denominator |
 |---|---|---|
 | categories with n ≥ 7 costed tasks | 10 | 66 categories seen |
-| spread of category medians | **9.6×** (`meta/distribution` 24k → `kwaan` 227k) | was **24.2×** on 2026-09-08 (`docs/cost-baseline.md`), 8 categories then |
+| spread of category medians | **9.6×** (`meta/distribution` 24k → `kwaan` 227k) | was **24.2×** on 2026-09-08 (`docs/archive/cost-baseline.md`), 8 categories then |
 | share of per-task log-token variance the category explains (η², one-way) | **0.11** | 154 tasks in the 10 categories |
 | within-category spread, p90 ÷ median | 1.8× – 4.7× | per category, below |
 | ready tasks whose category has a costed row | **186 / 504 (37%)** | leras 83%, m-a-r-d 85%, oreseur 100%; meshwork 0%, portfolio 15%, sazed 23% |

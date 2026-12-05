@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Setup-cost matrix miner (mw-5h2mpn7): read-only, emits docs/setup-cost-matrix.md.
+"""Setup-cost matrix miner (mw-5h2mpn7): read-only, emits docs/archive/setup-cost-matrix.md.
 
 Sources, all read-only:
   1. the portfolio store  — `meshwork portfolio q … --json` (tasks, log, comments)
@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SHIM = ROOT / "meshwork"
-OUT = ROOT / "docs" / "setup-cost-matrix.md"
+OUT = ROOT / "docs" / "archive" / "setup-cost-matrix.md"
 PROJECTS = Path.home() / ".claude" / "projects"
 
 # Verb classification: acts mutate a task; reads only look. Stated in the doc's method.

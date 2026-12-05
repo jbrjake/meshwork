@@ -515,8 +515,8 @@ pooled with `done`.
 `docs/REQUIREMENTS-meshwork.md` (§2 A–J, §3 with its three scope rulings) · `docs/DESIGN-
 meshwork.md` (§5 `ready` SQL, §6 surface, §7/7b prime, §9 portfolio + sequence hygiene, §15
 decisions) · `FORMAT.md` (task file schema, stamps, addressed tasks) · `docs/PLAN-meshwork-
-build.md` (Position line) · `docs/setup-cost-matrix.md` + `scripts/mine_setup_cost.py` ·
-`docs/PROPOSAL-spec-traceability.md` (format precedent) · `src/cli/query.rs`, `src/cli/
+build.md` (Position line) · `docs/archive/setup-cost-matrix.md` + `scripts/mine_setup_cost.py` ·
+`docs/archive/PROPOSAL-spec-traceability.md` (format precedent) · `src/cli/query.rs`, `src/cli/
 portfolio.rs`, `src/cli/prime.rs`, `src/lint.rs` (finding kinds) · store tasks mw-0vw7nj0,
 mw-908n9k2, mw-06j1wqe, mw-4jgrjar, mw-2nmsys2, mw-jqj9qa9, mw-59f0t1q, mw-r6g9bhe ·
 `portfolio/task-prioritization-notes.md` (both halves) · `portfolio/DESIGN-graph-of-graphs.md`

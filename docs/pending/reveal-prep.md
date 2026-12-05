@@ -1,10 +1,9 @@
 # Reveal prep — everything short of the flip
 
-The flip — announcing meshwork — is a one-word owner decision, not a project.
-This is the checklist that makes it so (mw-78nabpd, step 4 of the stated
-sequence: worklist → release → migrations → reveal). **The flip itself is NOT
-this document**: publication stays a separate intentional owner decision.
-Nothing here announces anything.
+The flip, announcing meshwork, is the owner's decision and takes one word.
+This is the checklist that gets everything else done first (step 4 of the
+stated sequence: worklist → release → migrations → reveal). Nothing here
+announces anything: publication stays a separate owner decision.
 
 **What the reveal is for.** Adoption, and the feedback that comes with it: get
 a usable tool in front of people and find out whether it attracts users who
@@ -12,12 +11,11 @@ make it better. Reputation and brand are the compounding half — a tool
 strangers run is what makes later work legible. meshwork is not held as
 defensible IP, so copyability is not a consideration in any decision on this
 page; the gate on the flip is that the tool is good enough to keep the users it
-attracts, which is why v0.5.0 carries the fixes real use turned up
-(`mw-59f0t1q`).
+attracts, which is why v0.5.0 carries the fixes real use turned up.
 
 ## The headline the reveal ships with
 
-From [`setup-cost-matrix.md`](setup-cost-matrix.md) (the store's own logs,
+From [`setup-cost-matrix.md`](../archive/setup-cost-matrix.md) (the store's own logs,
 denominators inside) and the README's measured numbers:
 
 - Session-start onboarding drops **31×** (28K → ~940 tokens); compounded
@@ -34,10 +32,11 @@ denominators inside) and the README's measured numbers:
 - [x] **Repo is public** — github.com/jbrjake/meshwork (unannounced).
 - [x] **Releases** — binaries for darwin arm64 / linux arm64+x86_64 / windows
       x86_64; `scripts/cut-release.sh` keeps version stamps in lockstep (never
-      hand-bump). The reveal names the v0.5.0 cut.
+      hand-bump). v0.5.0 through v0.5.3 are cut; which release the reveal
+      names is the director's call.
 - [x] **Distribution** — the Claude Code plugin marketplace is the channel:
       `/plugin install meshwork@jbrjake` resolves the newest tag, so cutting a
-      release IS the publish. Pinned-binary ritual (README §getting it) and
+      release publishes it. Pinned-binary ritual (README §getting it) and
       `cargo install --git` are the secondary paths.
 - [x] **README front door** — what/why/demo/install, owner-passed numbers.
 - [x] **60-second demo** — `./scripts/demo.sh`: the whole loop on a scratch
@@ -54,7 +53,7 @@ denominators inside) and the README's measured numbers:
   call was STRUCK by owner ruling 2026-08-21 (`portfolio#po-g55b2d1`), interim
   posture of record: *"nothing goes public that the owner wouldn't share as
   MIT."* The reveal needs nothing further here.
-- **crates.io.** Not the channel and not a question: distribution is the
+- **crates.io.** Not the channel: distribution is the
   Claude Code plugin marketplace, where a cut release publishes itself.
 
 ## The flip's open decisions (owner-only)
@@ -65,19 +64,18 @@ denominators inside) and the README's measured numbers:
       files reference them as `../*.md` doc links; they dangle harmlessly for
       strangers. Confirm that is acceptable or prune the `docs:` refs.
 - [ ] **Venue and text.** The demonstration-structure rule applies (lead with
-      the question, show the thing): the 60-second demo + the two headline
-      numbers ARE the post. Draft on request — not before the flip is called.
+      the question, show the thing): the 60-second demo and the two headline
+      numbers are the post. Draft it on request, and not before the flip is called.
 
 ## Mechanical steps at flip time (each one command)
 
-0. `mw-59f0t1q`'s three `needs:` closed — the v0.5.0 scope. The plan/m3 and
-   plan/m4 mirror block is deferred and outside it.
+0. The reveal task (`mw-59f0t1q`) has no open `needs:`; `meshwork why mw-59f0t1q`
+   says what is left. The plan/m3 and plan/m4 mirror block is deferred and outside it.
 1. Gate green at HEAD: `./verify_meshwork.sh` (exit 0, observed).
-2. Push. The local commits ahead of `origin` are the v0.5.0 work in flight;
-   the remote is the artifact strangers read, so it carries the cut.
-3. Cut v0.5.0 with `scripts/cut-release.sh` (`docs/release-notes/RELEASE-NOTES-v0.5.0.md`
-   is a precondition of the cut). The marketplace plugin resolves the newest
-   tag, so this is also the publish.
+2. Push. The remote is the artifact strangers read, so it carries the cut.
+3. The release the reveal names is cut with `scripts/cut-release.sh` (its notes
+   under `docs/release-notes/` are a precondition of the cut). The marketplace
+   plugin resolves the newest tag, so this is also the publish.
 4. Releases publishable: `gh release list -R jbrjake/meshwork` shows no
    drafts (a deleted-then-repushed tag flips its release to draft;
    `gh release edit <tag> --draft=false` repairs).

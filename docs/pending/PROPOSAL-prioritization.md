@@ -1,8 +1,8 @@
 # PROPOSAL — prioritization: layered routing over a computed floor
 
-**Status: proposal, unruled.** Written 2026-09-01 from four sources: the nine registered stores
+**Status: proposal. Its bands were rejected on 2026-09-20 (REQUIREMENTS §3); what replaces them is unruled, and `SPIKE-prioritization-rubric.md` is the candidate.** Written 2026-09-01 from four sources: the nine registered stores
 (queried read-only, per repo, every number below carries its denominator), the setup-cost
-matrix (`docs/setup-cost-matrix.md`), the portfolio's own writing on the subject
+matrix (`docs/archive/setup-cost-matrix.md`), the portfolio's own writing on the subject
 (`portfolio/task-prioritization-notes.md`, `portfolio/DESIGN-graph-of-graphs.md` §5,
 `portfolio/PROPOSAL-meshwork-for-refresh-sessions.md` §2.1/§2.5/§5, `portfolio/sequence.md`,
 atlas `QUERIES.md` Q7–Q9 and `decisions/open-calls.md`), and a verification pass over the
@@ -40,7 +40,7 @@ verb: those autoprune `sequence.md`). Method and script in the evidence doc §F.
 | closes with a `→doing` line (service time measurable) | 264 (57%) | 464 dated closes — sazed 42/167 |
 | **recorded service time** (`doing→done`) | **median 0.20 h, p90 2.8 h; 80% ≤ 1 h** | 264 |
 | category service medians, categories with n ≥ 7 | 0.03 h … 1.27 h | 9 categories |
-| **tokens per task by category** (transcripts, `scripts/mine_cost.py`: main-chain `start`→`close` attribution, fresh tokens = input + cache-creation + output) | **medians span 24×** — `skill` 9k → `kwaan` 227k per task | 266 attributed tasks, 8 categories with n ≥ 7; the rung-0 gate on rungs 5–6 (≥ 3×) is met — `docs/cost-baseline.md` |
+| **tokens per task by category** (transcripts, `scripts/mine_cost.py`: main-chain `start`→`close` attribution, fresh tokens = input + cache-creation + output) | **medians span 24×** — `skill` 9k → `kwaan` 227k per task | 266 attributed tasks, 8 categories with n ≥ 7; the rung-0 gate on rungs 5–6 (≥ 3×) is met — `docs/archive/cost-baseline.md` |
 | queue time (`created→doing`) | median 18.1 h, p90 285 h | 264 |
 | per-task queue : service | **median 38×; median share of lifetime spent waiting 0.98** | 264 |
 | **daily close rate by age** (discrete Kaplan–Meier: share of tasks open at age *a* and observable through *a*+1 d that closed `done` in that day; `dropped` tracked separately) | day 0 **27%** (17% inside 4 h) · day 1 **8%** · days 2–3 ≈ 4% · **days 4–15 ≈ 2–4%, flat** · days 16+ < 1% (n small) | at risk: 834 / 583 / 517 / 464 … 233 at day 14 |
@@ -393,7 +393,7 @@ REQUIREMENTS §3 needs two scope rulings, in the style of the three already reco
 - **Lifecycle statistics derived from the log are NOT the rejected time tracking / estimates /
   burndown.** Those fences ban things an agent is *asked to write* and charts a human is asked
   to read. Nothing here is authored, nothing is asked, nothing is forecast; the tool mines the
-  transitions the lifecycle already writes — the precedent is `docs/setup-cost-matrix.md`, which
+  transitions the lifecycle already writes — the precedent is `docs/archive/setup-cost-matrix.md`, which
   the refresh proposal called *the only process numbers that mattered*.
 - **Ordering the ready set for one session is NOT the rejected sprint semantics.** No capacity,
   no velocity, no ceremony, no iteration boundary; the unit of work is whatever a session claims.

@@ -1,5 +1,19 @@
 # Archive index
 
-One line per archived file; live docs are current, archive is history, never delete history.
+Documents that are finished: proposals that were ruled, studies, plans that have run and dated measurements. One line per file. A document here is a record of the day it was written; the current contract is `FORMAT.md`, `../DESIGN-meshwork.md` and `../REQUIREMENTS-meshwork.md`, and a document that still waits on the director is in `../pending/`. Nothing here is deleted.
 
-(empty)
+Ruled, shipped or superseded:
+
+- `ASKS-analytics-and-field-study.md`: requests from the first third-party reader to the analytics and field-study lanes, written 2026-09-07.
+- `CASE-STUDY-sessions-on-0.5.md`: what the director still had to type on 0.5.x, from 585 sessions. Its status line says which of its ideas are filed as tasks.
+- `FIELD-STUDY-session-transcripts.md`: how agents used meshwork through v0.4.0, from the session transcripts of 2026-08-04 to 2026-09-06.
+- `PLAN-demo-notes.md`: the plan the full demo was built from: the story, the three repos and the beats. The demo is the three public repos `scripts/demo-full.sh` clones.
+- `PLAN-proposals-implementation.md`: the queue built from the six proposal documents, written 2026-09-07; §3 is the ledger of the director's rulings on them.
+- `PROPOSAL-analytics.md`: the derived projection and `stats`, written 2026-09-06; REQUIREMENTS §S is what was ruled in.
+- `PROPOSAL-spec-traceability.md`: `covers:` and the spec verbs, written 2026-08-14; REQUIREMENTS §T is what was ruled in.
+
+Measurements:
+
+- `bench-startup.md`: what `meshwork ready` costs beyond process start at 1K tasks, measured 2026-08-19. `cargo bench --bench startup` is the method.
+- `cost-baseline.md`: tokens per session and per task by category, data through 2026-09-08. Written by `scripts/mine_cost.py`.
+- `setup-cost-matrix.md`: what it costs an agent to switch context, data through 2026-08-17. Written by `scripts/mine_setup_cost.py`.

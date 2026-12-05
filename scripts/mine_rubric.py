@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rubric spike for docs/SPIKE-prioritization-rubric.md — read-only.
+"""Rubric spike for docs/pending/SPIKE-prioritization-rubric.md — read-only.
 
 Per-repo `meshwork q --json` over the tables and the derived views for every registered store
 (never a `portfolio` verb: those autoprune sequence.md as a side effect of reading). For every

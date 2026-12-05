@@ -4,7 +4,7 @@
 Per-repo `meshwork q --json` over tasks/edges for every registered store (never a `portfolio`
 verb: those autoprune sequence.md as a side effect of reading). For each repo: the ready set
 ordered as today (place, created, id) against the same set ordered by Sidney blocks — maximum-
-weight closures under live `needs`, the ordering docs/PROPOSAL-prioritization.md §7 rung 6
+weight closures under live `needs`, the ordering docs/pending/PROPOSAL-prioritization.md §7 rung 6
 argues for — the positions that move, whether the top eight change, and the inheritance
 findings (a ready task placed behind a live dependent, MW-R6c's opt-in). The baseline tables —
 placement, cycle/queue/service times, the close hazard, triage age, lanes — are

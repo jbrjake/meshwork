@@ -7,7 +7,7 @@
 //! rule), one unmeasured warm-up per command; corpus seeded and
 //! deterministic — the same shape and seed as `perf::ready_1k_cold`, so
 //! the numbers line up with gate §7's budgets. Results are committed to
-//! docs/bench-startup.md; re-run this bench to refresh them.
+//! docs/archive/bench-startup.md; re-run this bench to refresh them.
 
 #[path = "../tests/suite/synth.rs"]
 mod synth;

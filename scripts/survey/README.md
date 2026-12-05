@@ -1,6 +1,6 @@
 # scripts/survey — a friction survey over session transcripts
 
-The pipeline behind `docs/CASE-STUDY-sessions-on-0.5.md`: select sessions where the owner had to
+The pipeline behind `docs/archive/CASE-STUDY-sessions-on-0.5.md`: select sessions where the owner had to
 say more than the opening prompt, count what can be counted, and hand the rest to analyst agents
 through a reader that anonymizes on the way out. Read-only over transcripts and repositories.
 
