@@ -133,7 +133,7 @@ pub(crate) fn todo(path: &Path, json: bool) -> Result<(), String> {
         print_notes(carried_into.as_deref(), carried_n, short_titles, downgraded);
         println!(
             "next: review with `meshwork ready` + `lint`, then archive the source \
-             (git mv {} docs/archive/) — history never deletes",
+             (mkdir -p docs/archive && git mv {} docs/archive/) — history never deletes",
             path.display()
         );
     }

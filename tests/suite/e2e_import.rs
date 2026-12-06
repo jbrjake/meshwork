@@ -445,6 +445,39 @@ fn import_marker_doing() {
     assert!(!clean.contains("[~]"), "no phantom marker note: {clean}");
 }
 
+/// The closing hint prints a command for archiving the source. An adopter
+/// pastes it, so it runs as printed in a repo that has no `docs/archive/`.
+#[test]
+fn import_hint_command_runs_as_printed() {
+    let (_g, repo) = git_repo("work");
+    init_store(&repo);
+    std::fs::write(repo.join("TODO.md"), "# TODO\n\n- [ ] One thing\n").unwrap();
+    git(&repo, &["add", "TODO.md"]);
+    git(&repo, &["commit", "-q", "-m", "seed"]);
+    assert!(!repo.join("docs/archive").exists(), "a fresh adopter");
+
+    let run = meshwork(&repo).args(["import", "todo", "TODO.md"]).assert();
+    let out = stdout_of(&run.success());
+    let command = out
+        .split_once("archive the source (")
+        .and_then(|(_, rest)| rest.split_once(')'))
+        .map_or_else(|| panic!("the hint carries a command: {out}"), |(c, _)| c);
+
+    let ran = std::process::Command::new("sh")
+        .args(["-c", command])
+        .current_dir(&repo)
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .output()
+        .expect("sh runs");
+    let stderr = String::from_utf8_lossy(&ran.stderr);
+    assert!(ran.status.success(), "`{command}` fails as printed: {stderr}");
+    assert!(
+        repo.join("docs/archive/TODO.md").exists() && !repo.join("TODO.md").exists(),
+        "`{command}` moved the source into docs/archive/"
+    );
+}
+
 /// Look up a task id by exact title via SQL.
 fn first_id_titled(repo: &Path, title: &str) -> String {
     let out = stdout_of(

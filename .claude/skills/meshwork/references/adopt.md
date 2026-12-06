@@ -45,7 +45,10 @@ the adopter's repo root.
    every meshwork call starts prompting again (`migrate.md` step 5 is the
    repair).
 5. Retire the old ritual **in the same commit**, working the step-1 list to
-   zero: delete TODO.md (its content now lives in `docs/meshwork/`), delete
+   zero: archive TODO.md with the command `import todo` printed,
+   `mkdir -p docs/archive && git mv TODO.md docs/archive/` (its content now
+   lives in `docs/meshwork/`, and the archived copy is the one hit the list
+   keeps), delete
    check-todo.sh and every reference to it, and DELETE HANDOFF.md outright —
    `prime` is the handoff. Two task systems is worse than one; a
    hand-written handoff is a second one.
