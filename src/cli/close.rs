@@ -176,35 +176,50 @@ impl Afterword {
     }
 }
 
+/// A live task as `close` may act on it: parsed, its file, and the file's
+/// text, all from one moment.
+struct Live {
+    task: Box<crate::parse::Task>,
+    path: std::path::PathBuf,
+    text: String,
+}
+
+impl Live {
+    /// # Errors
+    /// The task is missing, invalid, already terminal, or in a bundle.
+    fn read(tasks_dir: &std::path::Path, id: &str) -> Result<Self, String> {
+        let Some(located) = crate::archive::locate(tasks_dir, id) else {
+            return Err(format!("{id} not found in {}", tasks_dir.display()));
+        };
+        let task = match located.parse() {
+            ParsedTask::Valid(t) => t,
+            ParsedTask::Invalid(inv) => {
+                return Err(format!(
+                    "{id} is invalid ({}) — repair before closing",
+                    inv.error
+                ))
+            }
+        };
+        if !matches!(task.status, Status::Open | Status::Doing | Status::Blocked) {
+            return Err(format!(
+                "cannot close {id}: status is {}",
+                task.status.as_str()
+            ));
+        }
+        // A live task never belongs in a bundle; if one is there, the move
+        // out is a repair, not a close.
+        let path = located.require_single("close")?.to_path_buf();
+        let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+        Ok(Self { task, path, text })
+    }
+}
+
 pub(crate) fn run(args: &CloseArgs, json: bool) -> Result<(), String> {
     let root = crate::cli::require_store_root()?;
     let tasks_dir = root.join("docs").join("meshwork");
-    let Some(located) = crate::archive::locate(&tasks_dir, &args.id) else {
-        return Err(format!("{} not found in {}", args.id, tasks_dir.display()));
-    };
-    let task = match located.parse() {
-        ParsedTask::Valid(t) => t,
-        ParsedTask::Invalid(inv) => {
-            return Err(format!(
-                "{} is invalid ({}) — repair before closing",
-                args.id, inv.error
-            ))
-        }
-    };
-    if !matches!(task.status, Status::Open | Status::Doing | Status::Blocked) {
-        return Err(format!(
-            "cannot close {}: status is {}",
-            args.id,
-            task.status.as_str()
-        ));
-    }
-    // A live task never belongs in a bundle; if one is there, the move
-    // out is a repair, not a close.
-    let path = located.require_single("close")?.to_path_buf();
+    let Live { task, path, text } = Live::read(&tasks_dir, &args.id)?;
 
     let today = crate::clock::stamp();
-    let from = task.status.as_str();
-    let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
 
     if let Some(reason) = &args.waive {
         // A reason still carrying its `<placeholder>` is the template,
@@ -232,6 +247,12 @@ pub(crate) fn run(args: &CloseArgs, json: bool) -> Result<(), String> {
     };
 
     let verdict = routed_verdict(&root, &path, &args.id, verify, args.approve, json)?;
+
+    // The verify ran for up to its whole wall clock, and other sessions
+    // wrote to the task meanwhile: the edit goes onto the file as it is now.
+    let Live { task, path, text } = Live::read(&tasks_dir, &args.id)?;
+    let from = task.status.as_str();
+    let verify = task.verify.as_deref().unwrap_or(verify.as_str());
 
     match verdict {
         Ok(()) => {

@@ -201,3 +201,36 @@ fn close_leaves_json_and_sanitized_text() {
     assert!(out.contains(&format!("  {spawned_again}  Spawned again\n")), "{out:?}");
     assert!(!out.contains('\u{1b}'), "{out:?}");
 }
+
+/// A verify runs for minutes, and other sessions write to the task while
+/// it does. `close` applies its edit to the file as it is when the verify
+/// returns: a comment made mid-verify survives a pass and a failed
+/// attempt alike, and a handoff set mid-verify survives the failed one.
+/// The verify here is the other session: it runs the verbs itself.
+#[test]
+fn close_keeps_writes_made_during_the_verify() {
+    let (_g, repo) = git_repo("work");
+    init_store(&repo);
+    let bin = assert_cmd::cargo::cargo_bin("meshwork");
+    let bin = bin.display();
+
+    let passing = add_task(&repo, "Passes");
+    let verify = format!("{bin} comment {passing} written-mid-verify");
+    meshwork(&repo).args(["set", &passing, "--verify", &verify]).assert().success();
+    meshwork(&repo).args(["close", &passing]).assert().success();
+    let closed = std::fs::read_to_string(task_file(&repo, &passing)).unwrap();
+    assert!(closed.contains("] written-mid-verify\n"), "the comment survives the close:\n{closed}");
+    assert!(closed.contains("status: done") && closed.contains("→done — verify exit 0"), "{closed}");
+
+    let failing = add_task(&repo, "Fails");
+    let verify = format!(
+        "{bin} comment {failing} written-mid-verify && {bin} set {failing} --handoff later-voice && false"
+    );
+    meshwork(&repo).args(["set", &failing, "--verify", &verify]).assert().success();
+    meshwork(&repo).args(["close", &failing]).assert().failure();
+    let open = std::fs::read_to_string(task_file(&repo, &failing)).unwrap();
+    assert!(open.contains("] written-mid-verify\n"), "the comment survives the attempt:\n{open}");
+    assert!(open.contains("\nhandoff: ") && open.contains(" handoff by "), "the handoff survives the attempt:\n{open}");
+    assert!(open.contains("close attempt — verify exit 1"), "{open}");
+    assert_eq!(open.matches("## log").count(), 1, "{open}");
+}
