@@ -59,7 +59,7 @@ struct Cli {
 /// (`e2e::cli_surface_frozen` enforces it).
 #[derive(Subcommand)]
 enum Cmd {
-    /// Create the meshwork/ store in the current git repo.
+    /// Create the docs/meshwork/ store in the current git repo.
     Init,
     /// Create a task file and print its id.
     Add(add::AddArgs),
