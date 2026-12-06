@@ -1,0 +1,72 @@
+transcripts scanned: 1592
+sessions that opened with a meshwork digest: 1165
+  with at least one task in doing: 716 (61%)
+doing rows at session start: 1507
+  another session of the same store was active within 30 min on both sides of the start: 18 (2%); any other session's span covered the start: 30 (3%)
+  traced to another session's `start`: 1050 (5 of them started from a session rooted in another directory)
+  distinct tasks behind the traced rows: 109 — seen at an age over 7d: 9, seen younger: 109
+  no `start` on record before the session (human, script alias, or missing transcript): 455
+  started earlier in the same transcript: 2
+sessions with at least one traced row: 486 (42% of digests) — rows per such session: median 2, max 7
+
+the session that started it, at the moment the new session began
+      5    0%  1 still running (wrote within 30 min on both sides)
+     87    8%  3 ended under 1h before
+    105   10%  4 ended 1-24h before
+    252   24%  5 ended 1-7d before
+    601   57%  6 ended over 7d before
+
+age of the claim at that moment
+    151   14%  1-24h
+    110   10%  1-3d
+    143   14%  3-7d
+    603   57%  over 7d
+     43    4%  under 1h
+
+what the new session did with it
+     74    7%  closed it
+      2    0%  dropped or blocked it
+    828   79%  never named it
+    144   14%  only read or commented on it
+      1    0%  ran start on it
+      1    0%  released it (reopen)
+
+who closed it in the end
+    155   15%  a third session
+    823   78%  nobody on record
+     72    7%  the new session
+
+claimant state x what the new session did
+      1  1 still running (wrote within 30 min on both sides)  ->  closed it
+      4  1 still running (wrote within 30 min on both sides)  ->  never named it
+     41  3 ended under 1h before  ->  closed it
+      2  3 ended under 1h before  ->  dropped or blocked it
+     14  3 ended under 1h before  ->  never named it
+     29  3 ended under 1h before  ->  only read or commented on it
+      1  3 ended under 1h before  ->  released it (reopen)
+     20  4 ended 1-24h before  ->  closed it
+     42  4 ended 1-24h before  ->  never named it
+     42  4 ended 1-24h before  ->  only read or commented on it
+      1  4 ended 1-24h before  ->  ran start on it
+      9  5 ended 1-7d before  ->  closed it
+    202  5 ended 1-7d before  ->  never named it
+     41  5 ended 1-7d before  ->  only read or commented on it
+      3  6 ended over 7d before  ->  closed it
+    566  6 ended over 7d before  ->  never named it
+     32  6 ended over 7d before  ->  only read or commented on it
+
+claimant state x who closed it in the end
+      3  1 still running (wrote within 30 min on both sides)  ->  a third session
+      2  1 still running (wrote within 30 min on both sides)  ->  nobody on record
+     21  3 ended under 1h before  ->  a third session
+     26  3 ended under 1h before  ->  nobody on record
+     40  3 ended under 1h before  ->  the new session
+     35  4 ended 1-24h before  ->  a third session
+     50  4 ended 1-24h before  ->  nobody on record
+     20  4 ended 1-24h before  ->  the new session
+     66  5 ended 1-7d before  ->  a third session
+    177  5 ended 1-7d before  ->  nobody on record
+      9  5 ended 1-7d before  ->  the new session
+     30  6 ended over 7d before  ->  a third session
+    568  6 ended over 7d before  ->  nobody on record
+      3  6 ended over 7d before  ->  the new session
