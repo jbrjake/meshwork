@@ -1,0 +1,18 @@
+---
+id: mw-q9v5zez
+title: Refuse or quote an add or set value that would leave the file unparseable
+parent: mw-2xxacs1
+category: core/edit
+seq: 340
+verify: run cargo test e2e::add_refuses_a_value_that_breaks_the_file
+docs:
+  - docs/pending/REVIEW-v0.6.0.md#sloppy
+status: open
+created: 2026-12-06T16:49Z
+---
+Finding 22, one reproduction. `--docs "a: b"` and `--docs "[x]"` are written raw (`src/cli/add.rs:265`; `append_block_item` at `src/edit.rs:230` for `set --docs`); `--label "a]b"` and `--needs "other#x]y"` break the flow list (`src/write.rs:30-46` quotes neither `]` nor `}`). Each exits 0 and lint then reports a parse error.
+
+Beside it, in `add --batch`: a body that names the log section's heading anywhere, even in backticked prose, gets no log section and no created entry (`src/cli/add_batch.rs:347`); the first filing of this very task and of the unclosed-fence one lost theirs that way. And a batch document may set `waived:`, `github:`, `claimed-by:` and `created:`, which no flag sets.
+
+## log
+- 2026-12-06T16:49Z created
