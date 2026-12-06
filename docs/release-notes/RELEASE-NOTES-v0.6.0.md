@@ -2,7 +2,7 @@
 
 This release tries to reduce how often you have to step in and correct the agent: stop, finish it, ask me, not that one, etc.
 
-It started by [analyzing](https://github.com/jbrjake/meshwork/blob/v0.6.0/docs/CASE-STUDY-sessions-on-0.5.md) nearly 600 meshwork v0.5.x session transcripts. I had Claude look for sessions where I had to pop in to give the agents extra guidance and direction. Especially ones where I used meshwork-related keywords like 'task', or started getting snide, asking it 'um' and 'why'.
+It started by [analyzing](https://github.com/jbrjake/meshwork/blob/v0.6.0/docs/archive/CASE-STUDY-sessions-on-0.5.md) nearly 600 meshwork v0.5.x session transcripts. I had Claude look for sessions where I had to pop in to give the agents extra guidance and direction. Especially ones where I used meshwork-related keywords like 'task', or started getting snide, asking it 'um' and 'why'.
 
 The idea was to find sessions where something went wrong, looking for where we could make meshwork better.
 
@@ -65,7 +65,8 @@ In `prime`, the scope applies to the `next →` block and the also-ready list. E
   - `reopen` now restores a dropped task
 - `drop` requires `--reason` for a task that's already in progress, or for a request to another repo
 - `dep add` onto a request reports how blocking the task alters the queue, and how to make it non-blocking if the work can run now
-- `prime` lists tasks that other sessions started and left in progress, ahead of `next →`
+- `prime` lists tasks that other sessions started and left in progress for > 24 hours
+  - And hints to finish or release them
 - `prime`'s `next →` shows the task's latest log line
 - `prime` now recommends agents start wrapping up at 75% of their context window
 
@@ -142,6 +143,7 @@ It also teaches the habits driving this release:
 * Only block work on a request when it can't run without the answer.
 * Take answered requests one at a time.
 * If a session has a checklist tool, the task and its steps go on it.
+* Release active tasks when wrapping up, so new sessions pick them up.
 
 ## fixes
 
@@ -153,6 +155,8 @@ It also teaches the habits driving this release:
 - A subquery that names a column its table doesn't have also got a raw engine error. It now says which name, which table lacks it, and which columns the table does have.
 - `prime`'s first line had nothing after the dash for a store with no tasks. It now says `no tasks`.
 - `set --docs` on a task with an inline `docs: [a]` list wrote invalid markdown. It now rewrites the list, and links don't get duped.
+- `import todo` ends by printing a command to archive the old TODO.md, which failed in repos with no `docs/archive/`. It makes the directory first now.
+- The skill's description told sessions to look for a `meshwork/` directory and a digest starting `meshwork —`. It now says `docs/meshwork/` and your repo's name.
 
 ## getting it
 

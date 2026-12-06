@@ -371,7 +371,7 @@ this session: 5 filed, 1 closed
 
 Not everything can close. `block <id> --reason "…"` parks a task on something outside your control and writes down what would unstick it. `drop <id>` abandons one. And `reopen <id>` walks back those as well as prematurely closed tasks. That's the whole lifecycle: `open`, `doing`, `blocked`, `done`, `dropped`. (A task that's just waiting on its `needs` isn't `blocked`. It's still `open`, it just isn't `ready` and doesn't show in `prime`'s backlog.)
 
-Before wrapping up a session, leave a note on whichever task is up next:
+Before wrapping up a session, release anything still in `doing` with `reopen <id>`, and leave a note on whichever task is up next:
 
 ```
 $ meshwork set sa-38wd6se --handoff "Cliff is governor wakeup, not batch size — don't burn a session re-deriving that (comment on sa-nmvpyqr has the repro). Try wakeup=250ms before touching batch math."
@@ -479,7 +479,7 @@ The format has a spec, [FORMAT.md](FORMAT.md), that's versioned and self-contain
 
 When a task reaches `done` or `dropped`, to de-clutter, its file moves to `docs/meshwork/archive/` automatically (and moves back on `reopen`). Archived tasks stay loaded and queryable. Dependency resolution, SQL, and the digest are location-blind. Once a hundred archived files have piled up, `lint` says so and `lint --fix` concatenates them into a few bundle files. Once bundled, tasks still `show`, can be queried, and split back out upon `reopen`.
 
-Because tasks are files in git, concurrency is git's problem. Two sessions in separate worktrees can create tasks, comment on the *same* task, and close tasks, then merge without manual conflict resolution. The merge artifacts git can lead to (a duplicated frontmatter key from union-merge, or meshwork's random task ids colliding) get repaired by `lint --fix`. (Tasks also record when they're claimed by someone as active work, but it's not enforced.)
+Because tasks are files in git, concurrency is git's problem. Two sessions in separate worktrees can create tasks, comment on the *same* task, and close tasks, then merge without manual conflict resolution. The merge artifacts git can lead to (a duplicated frontmatter key from union-merge, or meshwork's random task ids colliding) get repaired by `lint --fix`. (Tasks also record when they're claimed by someone as active work, but it's not enforced. `prime` tells a session to leave a claim under 24 hours old alone, since a session next door may still be on it, and to finish or release anything older.)
 
 The `seq` field is the priority: integers with gaps of 10, lower runs sooner.
 
