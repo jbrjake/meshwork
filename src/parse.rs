@@ -13,7 +13,7 @@ use std::path::Path;
 // fence tracking) live in `grammar` (mw-0y66mhb); re-exported here
 // because they are part of the parsing contract — only the file moved.
 pub use crate::grammar::{
-    fence_run, fenced_lines, parse_log_line, Comment, Fence, LogEntry, Status,
+    fence_run, fenced_lines, parse_log_line, refuse_open_fence, Comment, Fence, LogEntry, Status,
 };
 
 /// A fully parsed, schema-valid task file.

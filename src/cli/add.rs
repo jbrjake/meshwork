@@ -110,6 +110,7 @@ pub(crate) fn run(args: &AddArgs, json: bool) -> Result<(), String> {
         Some(raw) => {
             let payload = crate::cli::prose_payload(raw)?;
             crate::cli::reject_controls("body", &payload, true)?;
+            crate::parse::refuse_open_fence(&payload)?;
             if !raw.starts_with('@') && raw != "-" {
                 warn_inline_body(&payload);
             }

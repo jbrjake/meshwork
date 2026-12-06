@@ -281,6 +281,7 @@ fn split_documents(input: &str) -> Result<Vec<Entry>, String> {
             body.push('\n');
         }
         let n = docs.len() + 1;
+        crate::parse::refuse_open_fence(&body).map_err(|e| format!("batch task {n}: {e}"))?;
         docs.push(parse_entry(&fm, body.trim()).map_err(|e| format!("batch task {n}: {e}"))?);
     }
     if docs.is_empty() {

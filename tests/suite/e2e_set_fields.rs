@@ -220,3 +220,56 @@ fn set_docs_replace() {
     let lint = stdout_of(&meshwork(&repo).arg("lint").assert().success());
     assert!(!lint.contains("error["), "{lint}");
 }
+
+/// A body whose code fence never closes hides the log and comments from
+/// the parser, and `set --body` is the repair lint points at: it replaces
+/// the body and keeps every byte of the tail. A body that would open the
+/// same hole is refused where it is written.
+#[test]
+fn set_body_keeps_the_tail_past_an_unclosed_fence() {
+    let (_g, repo) = git_repo("work");
+    init_store(&repo);
+    let id = add_id(&repo, &["add", "Fenced", "--verify", "true", "--body", "Steps."]);
+    meshwork(&repo).args(["comment", &id, "first note"]).assert().success();
+    meshwork(&repo).args(["comment", &id, "second note"]).assert().success();
+    let path = task_file(&repo, &id);
+    let healthy = std::fs::read_to_string(&path).unwrap();
+    let tail_of = |text: &str| text[text.find("\n## log\n").expect("a log section")..].to_string();
+    let tail = tail_of(&healthy);
+    assert_eq!(tail.matches("\n- ").count(), 3, "created and two comments:\n{tail}");
+
+    // The damage as it arrives: a repro truncated inside its fence.
+    std::fs::write(&path, healthy.replace("Steps.\n", "Steps.\n\n```sh\ncargo run\n")).unwrap();
+    let lint = stdout_of(&meshwork(&repo).arg("lint").assert().success());
+    assert!(lint.contains("fence-unclosed"), "{lint}");
+
+    meshwork(&repo)
+        .args(["set", &id, "--body", "Steps.\n\n```sh\ncargo run\n```"])
+        .assert()
+        .success();
+    let mended = std::fs::read_to_string(&path).unwrap();
+    assert_eq!(tail_of(&mended), tail, "the tail is byte-identical:\n{mended}");
+    assert_eq!(mended.matches("## log").count(), 1, "{mended}");
+    let shown = stdout_of(&meshwork(&repo).args(["show", &id]).assert().success());
+    assert!(shown.contains("first note") && shown.contains("second note"), "{shown}");
+    let lint = stdout_of(&meshwork(&repo).arg("lint").assert().success());
+    assert!(!lint.contains("fence-unclosed"), "{lint}");
+
+    // No verb mints the hole.
+    let open = "Repro:\n```\ncargo run";
+    for args in [
+        vec!["add", "Open fence", "--verify", "true", "--body", open],
+        vec!["set", &id, "--body", open],
+    ] {
+        let err = stderr_of(&meshwork(&repo).args(&args).assert().failure());
+        assert!(err.contains("never closes"), "{args:?}: {err}");
+    }
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), mended, "a refused set writes nothing");
+    std::fs::write(
+        repo.join("batch.md"),
+        format!("---\ntitle: Batched open fence\nverify: \"true\"\n---\n{open}\n"),
+    )
+    .unwrap();
+    let err = stderr_of(&meshwork(&repo).args(["add", "--batch", "batch.md"]).assert().failure());
+    assert!(err.contains("batch task 1") && err.contains("never closes"), "{err}");
+}

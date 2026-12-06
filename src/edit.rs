@@ -379,7 +379,9 @@ pub fn replace_block_item(text: &str, key: &str, old: &str, new: &str) -> Result
 /// first unfenced `## log` / `## comments` heading — with `body`; an empty
 /// body leaves no description at all. The tail sections are untouched
 /// (MW-L1: `set --body`; six hand-edits per description-size warning
-/// before this existed).
+/// before this existed). A description whose code fence never closes has
+/// fenced its own tail; the tail then starts at the first such heading
+/// past the open fence, so the replacement keeps the history it mends.
 ///
 /// # Errors
 /// When fences are missing, like [`set_scalar`].
@@ -392,8 +394,10 @@ pub fn set_body(text: &str, body: &str) -> Result<String, String> {
         .unwrap_or("");
     let lines: Vec<&str> = after_fence.lines().collect();
     let fenced = crate::parse::fenced_lines(&lines);
+    let is_tail = |i: &usize| matches!(lines[*i].trim_end(), "## log" | "## comments");
     let tail_at = (0..lines.len())
-        .find(|i| !fenced[*i] && matches!(lines[*i].trim_end(), "## log" | "## comments"));
+        .find(|i| !fenced[*i] && is_tail(i))
+        .or_else(|| (open_fence_at(&lines)?..lines.len()).find(is_tail));
     let tail = tail_at.map_or(String::new(), |i| lines[i..].join("\n") + "\n");
     let body = body.trim_matches('\n');
     let description = if body.is_empty() {
@@ -407,6 +411,20 @@ pub fn set_body(text: &str, body: &str) -> Result<String, String> {
         "\n"
     };
     Ok(format!("---\n{fm}\n---\n{sep}{description}{tail}"))
+}
+
+/// The line that opens a code fence still open at the end of `lines`.
+fn open_fence_at(lines: &[&str]) -> Option<usize> {
+    let mut fence = crate::parse::Fence::default();
+    let mut opener = None;
+    for (i, line) in lines.iter().enumerate() {
+        let was_open = fence.in_fence();
+        fence.observe(line);
+        if !was_open && fence.in_fence() {
+            opener = Some(i);
+        }
+    }
+    opener.filter(|_| fence.in_fence())
 }
 
 #[cfg(test)]

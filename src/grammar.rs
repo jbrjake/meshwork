@@ -207,6 +207,27 @@ impl Fence {
     }
 }
 
+/// The refusal for a body whose code fence never closes, at every verb
+/// that writes one: the open fence would take the log and comments
+/// sections after it as fenced content, out of every projection.
+///
+/// # Errors
+/// When a fence opened in `body` is still open at its end.
+pub fn refuse_open_fence(body: &str) -> Result<(), String> {
+    let mut fence = Fence::default();
+    for line in body.lines() {
+        fence.observe(line);
+    }
+    if fence.in_fence() {
+        return Err(
+            "the body opens a code fence that never closes — the log and comments below it \
+             would read as fenced content; close the fence where the quoted text ends"
+                .to_string(),
+        );
+    }
+    Ok(())
+}
+
 /// Per-line fenced flags for a whole task file: frontmatter lines are
 /// never fenced (block scalars there are YAML, not markdown); tracking
 /// starts after the closing fence.

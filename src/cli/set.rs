@@ -364,6 +364,7 @@ fn apply_fields(
     if let Some(body) = &args.body {
         let payload = crate::cli::prose_payload(body)?;
         crate::cli::reject_controls("body", &payload, true)?;
+        crate::parse::refuse_open_fence(&payload)?;
         text = set_body(&text, &payload)?;
         set_fields.push("body");
     }
