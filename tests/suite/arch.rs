@@ -310,9 +310,11 @@ fn skill_names_every_verb_and_flag() {
         for verb in verbs_of(&help) {
             let mut path = args.to_vec();
             path.push(verb.clone());
+            // A sub-verb is named by its whole path: `spec list` does not
+            // name `portfolio spec list`, which reads other stores.
             let needle = match path.len() {
                 1 => format!("`{verb}"),
-                n => path[n - 2..].join(" "),
+                _ => path.join(" "),
             };
             if !named(skill, &needle) {
                 missing.push(format!("verb `meshwork {}`", path.join(" ")));

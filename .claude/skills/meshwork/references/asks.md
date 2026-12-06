@@ -62,7 +62,7 @@ The union verbs read every repo in the portfolio's `repos.toml`:
 | `portfolio next` | the first task by the total ordering: `sequence.md`, then the registry, then each repo's own. |
 | `portfolio stats` | `stats`' tables over the union, one pulse row per repo. |
 | `portfolio search <term>` | `search` across every registered store. |
-| `portfolio spec audit <repo>#<doc>` | every store's pins on one document: `spec.md`. |
+| `portfolio spec list <repo>#<doc>`, `portfolio spec audit <repo>#<doc>` | every store's pins on one document: `spec.md`. |
 | `portfolio seq` | renumbers `seq` weights when the gaps run out. |
 
 `portfolio ready`, `portfolio next` and `portfolio seq` prune satisfied

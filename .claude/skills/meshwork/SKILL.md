@@ -1,6 +1,6 @@
 ---
 name: meshwork
-description: Use meshwork — the portfolio task tracker (markdown task files in git, SQL queries, no database). Use when a repo has a meshwork/ directory, when the session-start context shows a "meshwork — N open" digest, when migrating a repo off TODO.md/HANDOFF.md, or when asked to manage tasks with meshwork.
+description: Use meshwork — the portfolio task tracker (markdown task files in git, SQL queries, no database). Use when a repo has a docs/meshwork/ directory, when the session-start context shows a task digest led by the repo's name (such as "engine — 12 open, 1 doing"), when migrating a repo off TODO.md/HANDOFF.md, or when asked to manage tasks with meshwork.
 allowed-tools:
   - Bash(docs/meshwork/meshwork init *)
   - Bash(./docs/meshwork/meshwork init *)
@@ -161,7 +161,7 @@ red-checks it, and "already green" means it is blind to the work.
 | Before you file an ask, take one on, or wire work to one; an id from another repo; a read across repos | `references/asks.md` | `add --to`, `--answers`, a sibling's shim, `portfolio ready`, `portfolio next`, `portfolio q`, `portfolio stats`, `portfolio search`, `portfolio seq` |
 | Why a task is not ready, what sits under one, what is blocked, how the store flows; a query past one table | `references/queries.md` | `why`, `tree`, `blocked`, `stats`, the views |
 | `lint` leaves a finding `--fix` did not mend; before you edit a task file by hand | `references/lint.md` | the codes that want your hand, `lint --explain <code>`, what a scoped `lint` shows and leaves |
-| A task implements a paragraph of a spec | `references/spec.md` | `cover`, `spec list`, `spec audit`, `portfolio spec audit` |
+| A task implements a paragraph of a spec | `references/spec.md` | `cover`, `spec list`, `spec audit`, `portfolio spec list`, `portfolio spec audit` |
 | Unsure what belongs on the checklist, or which tool it is | `references/checklist.md` | what goes on it, what never lives only there |
 | The repo has no `docs/meshwork/` | `references/install.md`, then `references/adopt.md` | `init`, `import todo` |
 | The repo vendors the skill, keeps a root `./meshwork`, or primes from its own hook | `references/migrate.md` | the move to the plugin |

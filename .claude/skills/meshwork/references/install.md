@@ -53,6 +53,10 @@ fi
 "$DEST/meshwork" --help >/dev/null && echo "meshwork $VER ready"
 ```
 
+The release carries a fourth binary, for Windows:
+`meshwork-$VER-x86_64-pc-windows-msvc.zip`, holding `meshwork.exe`. The
+hook fetches none on Windows, so there the binary goes into `$DEST` by hand.
+
 ## The shim (`docs/meshwork/meshwork` — written by `init`, kept by the hook)
 
 `init` writes the shim into the store it creates, byte-identical to the

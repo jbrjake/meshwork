@@ -88,7 +88,7 @@ target the committed shim path instead.
 
 The pinned binary runs `verify:` DSL — `run cargo test <filter>`,
 `exists <path>`, `absent <path>`, `contains <path> <lit|/regex/>`,
-`lacks <path> <lit|/regex/>`, `all(p, …)` — and gates legacy shell text
+`lacks <path> <lit|/regex/>`, `children done`, `all(p, …)` — and gates legacy shell text
 per-clone: text this clone did not author prompts before it runs, and
 `lint` warns `verify-shell`. A pre-DSL store's verifies are all shell, so
 sweep every open task: recast each verify into the DSL where it fits

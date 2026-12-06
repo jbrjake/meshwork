@@ -56,6 +56,8 @@ is wrong; these are the ones no `--fix` settles:
   filed after it was taken. Report it. Taking it, a new rank, a block with
   its reason or a drop settles it, and only the director knows which. The text
   report folds these into one line; `lint --explain ready-stale` lists them.
+  The age is `[decay] triage_days` in `docs/meshwork/config.toml`, 14 when
+  unset, and the director's to set.
 - `spec-drift` — a pinned clause reads differently now. Re-read it, adjust
   the task if the work changed, then `cover <task> <ref> --repin`.
 - `handoff-cites-closed` — a handoff names a closed task. Refresh the

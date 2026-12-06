@@ -27,8 +27,13 @@ meshwork cover <task> docs/SPEC.md#sp-spill-batch      # pins ref + hash as it r
 meshwork cover <task> <repo>#docs/SPEC.md#sp-<slug>    # a clause in a registered sibling
 meshwork spec list docs/SPEC.md                        # every clause, its hash, who covers it
 meshwork spec audit docs/SPEC.md                       # one report, five questions
-meshwork portfolio spec audit <repo>#docs/SPEC.md      # every store's pins counted
+meshwork portfolio spec list <repo>#docs/SPEC.md       # the list, every store's pins counted
+meshwork portfolio spec audit <repo>#docs/SPEC.md      # the audit, every store's pins counted
 ```
+
+`spec list` and `spec audit` count this store's pins alone, whichever repo
+holds the document: a clause only a sibling's task covers reads `unclaimed`.
+The `portfolio` forms count it.
 
 `spec audit` answers: clauses nobody covers; clauses only dropped tasks cover;
 live tasks whose pin drifted; done tasks whose pin drifted (re-open

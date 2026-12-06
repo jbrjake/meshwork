@@ -52,7 +52,7 @@ the adopter's repo root.
 6. Last of all, recast and red-check the migrated verifies — after the
    retirement commit, not before. Recast each into the DSL where it fits
    (`run cargo test <filter>`, `exists <path>`, `contains <path>
-   <lit|/regex/>`, `all(p, …)`): DSL skips the per-clone approval gate
+   <lit|/regex/>`, `children done`, `all(p, …)`): DSL skips the per-clone approval gate
    while the task's history is store-only, and `run cargo test` natively
    refuses a vacuous pass. Red-check: `start` runs DSL checks itself and
    warns "already green". For verifies that must stay shell, run

@@ -30,8 +30,9 @@ that leads nowhere is warned about as you file.
 | `--to <repo>`, `--answers <gid>` | an ask, and the answer to one: `asks.md`. |
 | `--dry-run` | prints the file it would write, and writes nothing. |
 
-`add --from <id>` on a task you hold in `doing` asks whether the new task is
-a step of that one. If it is, finish it there.
+`add --from <id>` asks whether the new task is a step of that one, when you
+hold `<id>` in `doing` or when this session closed it. If it is, finish it
+there, after `reopen <id>` when it was closed.
 
 ## How tasks mesh
 

@@ -10,6 +10,7 @@ one table. A field lookup with `q` and a `search` are in SKILL.md.
 | What became ready, and when? | `q "SELECT id, ready_since FROM attention WHERE ready_since IS NOT NULL ORDER BY ready_since"`. |
 | Why is this task not ready? | `why <id>`: its open blockers, its placement, an umbrella's hidden live children. |
 | What is blocked, and on what? | `blocked`. |
+| What is waiting on the director? | `blocked` prints each held question under its task, and `prime` leads with them. In SQL: `q "SELECT id, director_question FROM tasks WHERE director_question IS NOT NULL"`. |
 | What sits under this task? | `tree <id>`. |
 | Was this filed before? Where is that phrase? | `search <term>`. |
 | What did the repos this one waits on close, that nothing here links to? | `portfolio q "SELECT up_repo, id, title, closed FROM upstream WHERE repo = '<this repo>' AND waited_on ORDER BY closed"`. Only the union holds rows; a plain `q` has none. |
