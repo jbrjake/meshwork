@@ -1,7 +1,7 @@
 ---
 id: mw-n4csnfp
 title: Bring the skill up to date for the v0.6.0 release — every claim it makes checked against the binary at HEAD
-status: open
+status: done
 category: skill
 verify: children done
 docs:
@@ -31,6 +31,7 @@ checks out needs nothing.
 - 2026-12-06T13:53Z created
 - 2026-12-06T13:53Z open→doing — claimed by claude (1142fc3e-6f75-4b80-b1dc-62747e75263d)
 - 2026-12-06T14:25Z doing→open
+- 2026-12-06T14:42Z open→done — verify exit 0 @ 5049fc1+22
 
 ## comments
 - 2026-12-06T14:12Z [claude (1142fc3e-6f75-4b80-b1dc-62747e75263d)] What was checked, what held, what changed, what is held for the director.
