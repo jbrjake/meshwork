@@ -163,7 +163,9 @@ pub(crate) fn run(args: &PrimeArgs, json: bool) -> Result<(), String> {
     // has claimed nothing, so it holds nothing — the digest never fails
     // over who is asking.
     let me = super::session::author().ok().flatten();
-    let doing_elsewhere = super::prime_doing::started_elsewhere(&tasks, me.as_deref(), &today);
+    // To the minute: a claim under a day old is told apart from an older one.
+    let now = crate::clock::stamp();
+    let doing_elsewhere = super::prime_doing::started_elsewhere(&tasks, me.as_deref(), &now);
     let director_questions = super::prime_director::held(&tasks, &today);
     let also_ready = also_ready_lines(&tasks, queue);
     let shim = crate::lint_shim::drift(&root);

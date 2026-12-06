@@ -2,8 +2,24 @@
 // `next →`, worded as the instruction it is — and `next →` carries the
 // last thing that happened to the task it names.
 
-const STILL_DOING: &str = "finish or release these first (reopen <id> releases):";
 const LIST_DOING_SQL: &str = "SELECT id, claimed_by, title FROM tasks WHERE status = 'doing'";
+const MAY_BE_RUNNING: &str = "a session may still be running these";
+
+/// The line over the claims a day old or older: work that was left.
+fn left_head(n: usize) -> String {
+    format!(
+        "started in other sessions 24h ago or more, still doing ({n}) \u{2014} \
+         finish or release these first (reopen <id> releases):"
+    )
+}
+
+/// The line over the claims under a day old: a session may hold them yet.
+fn running_head(n: usize) -> String {
+    format!(
+        "started in other sessions under 24h ago, still doing ({n}) \u{2014} \
+         {MAY_BE_RUNNING}: leave them unless the director hands you one:"
+    )
+}
 
 /// `meshwork <args>` on `day`, as session `author` when one is given; stdout.
 fn on_day(repo: &Path, day: &str, author: Option<&str>, args: &[&str]) -> String {
@@ -50,7 +66,7 @@ fn prime_lists_other_sessions_doing_before_next() {
     let out = on_day(&repo, "2026-08-04", Some(S2), &["prime"]);
     let head = line_at(
         &out,
-        &format!("started in other sessions, still doing (1) \u{2014} {STILL_DOING}"),
+        &left_head(1),
     );
     let lines: Vec<&str> = out.lines().collect();
     assert_eq!(lines[head + 1], format!("- {left} [{S1}, 3d] Left by the first session"), "{out}");
@@ -61,7 +77,7 @@ fn prime_lists_other_sessions_doing_before_next() {
     let out = on_day(&repo, "2026-08-04", Some(S1), &["prime"]);
     let head = line_at(
         &out,
-        &format!("started in other sessions, still doing (1) \u{2014} {STILL_DOING}"),
+        &left_head(1),
     );
     let lines: Vec<&str> = out.lines().collect();
     assert_eq!(lines[head + 1], format!("- {mine} [{S2}, 1d] Held by the second session"), "{out}");
@@ -72,7 +88,7 @@ fn prime_lists_other_sessions_doing_before_next() {
     let out = on_day(&repo, "2026-08-04", None, &["prime"]);
     let head = line_at(
         &out,
-        &format!("started in other sessions, still doing (2) \u{2014} {STILL_DOING}"),
+        &left_head(2),
     );
     let lines: Vec<&str> = out.lines().collect();
     assert_eq!(lines[head + 1], format!("- {left} [{S1}, 3d] Left by the first session"), "{out}");
@@ -87,6 +103,7 @@ fn prime_lists_other_sessions_doing_before_next() {
         serde_json::json!([{
             "id": left, "title": "Left by the first session",
             "claimed_by": S1, "since": "2026-08-01", "age_days": 3,
+            "age_hours": 72, "may_be_running": false,
         }]),
         "{v}"
     );
@@ -106,6 +123,59 @@ fn prime_lists_other_sessions_doing_before_next() {
     );
 }
 
+/// A session the director runs beside this one does not outlive a day. A
+/// claim younger than that is named under a line that says to leave it,
+/// with its age in hours; at a day it is work that was left.
+#[test]
+fn prime_splits_other_sessions_doing_at_a_day() {
+    let (_g, repo) = git_repo("work");
+    init_store(&repo);
+    let add = |title: &str| {
+        let args = ["add", title, "--verify", "true"];
+        first_line(&on_day(&repo, "2026-08-01T09:00Z", None, &args))
+    };
+    let left = add("Left two days ago");
+    let fresh = add("Claimed this morning");
+    add("Up next");
+    on_day(&repo, "2026-08-01T10:00Z", Some(S1), &["start", &left]);
+    on_day(&repo, "2026-08-03T08:00Z", Some(S1), &["start", &fresh]);
+
+    // Four hours after the second claim: it comes first, under the line
+    // that says to leave it; the older one under the line that says to
+    // take it; then `next →`.
+    let out = on_day(&repo, "2026-08-03T12:00Z", Some(S2), &["prime"]);
+    let head = line_at(&out, &running_head(1));
+    let lines: Vec<&str> = out.lines().collect();
+    assert_eq!(lines[head + 1], format!("- {fresh} [{S1}, 4h] Claimed this morning"), "{out}");
+    assert_eq!(lines[head + 2], left_head(1), "{out}");
+    assert_eq!(lines[head + 3], format!("- {left} [{S1}, 2d] Left two days ago"), "{out}");
+    assert!(lines[head + 4].starts_with("next \u{2192} "), "{out}");
+
+    // `--json` says which is which, oldest claim first.
+    let js = on_day(&repo, "2026-08-03T12:00Z", Some(S2), &["prime", "--json"]);
+    let v: serde_json::Value = serde_json::from_str(&js).unwrap();
+    let rows = &v["data"]["doing_in_other_sessions"];
+    assert_eq!(rows[0]["id"], left.as_str(), "{v}");
+    assert_eq!(rows[0]["age_hours"], 50, "{v}");
+    assert_eq!(rows[0]["may_be_running"], false, "{v}");
+    assert_eq!(rows[1]["age_hours"], 4, "{v}");
+    assert_eq!(rows[1]["may_be_running"], true, "{v}");
+
+    // A minute short of a day, it is still the other session's.
+    let out = on_day(&repo, "2026-08-04T07:59Z", Some(S2), &["prime"]);
+    let head = line_at(&out, &running_head(1));
+    let row = format!("- {fresh} [{S1}, 23h] Claimed this morning");
+    assert_eq!(out.lines().nth(head + 1), Some(row.as_str()), "{out}");
+
+    // At a day both are left work, and nothing says to leave anything.
+    let out = on_day(&repo, "2026-08-04T08:00Z", Some(S2), &["prime"]);
+    assert!(!out.contains(MAY_BE_RUNNING), "{out}");
+    let head = line_at(&out, &left_head(2));
+    let lines: Vec<&str> = out.lines().collect();
+    assert_eq!(lines[head + 1], format!("- {left} [{S1}, 3d] Left two days ago"), "{out}");
+    assert_eq!(lines[head + 2], format!("- {fresh} [{S1}, 1d] Claimed this morning"), "{out}");
+}
+
 /// The block is capped like also-ready: five rows, then a count and the
 /// query that lists them — and under the byte budget it gives rows back.
 #[test]
@@ -123,7 +193,7 @@ fn prime_lists_other_sessions_doing_before_next_capped() {
     let out = on_day(&repo, "2026-08-10", Some(S2), &["prime"]);
     let head = line_at(
         &out,
-        &format!("started in other sessions, still doing (7) \u{2014} {STILL_DOING}"),
+        &left_head(7),
     );
     let lines: Vec<&str> = out.lines().collect();
     for (i, id) in ids.iter().take(5).enumerate() {
@@ -166,7 +236,7 @@ fn prime_lists_other_sessions_doing_before_next_capped() {
     let out = squeezed.expect("the budget took rows from the block before it cut the digest");
     let head = line_at(
         &out,
-        &format!("started in other sessions, still doing (7) \u{2014} {STILL_DOING}"),
+        &left_head(7),
     );
     let lines: Vec<&str> = out.lines().collect();
     assert!(lines[head + 3].starts_with(&format!("- {} [", ids[2])), "{out}");

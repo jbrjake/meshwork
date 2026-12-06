@@ -100,13 +100,16 @@ missing.
 - **Start.** The SessionStart hook injects `prime`. The store is the
   worklist, and `prime` leads the next task with its `handoff:`. Commit
   what its first line names, and put the questions it holds for the director
-  to them first. Re-run `prime` when the question changes, and
+  to them first. A task it lists as started in another session under 24h
+  ago may be running beside you: leave it unless the director hands it to
+  you. One started 24h ago or more you finish, or release with
+  `reopen <id>`, before `next →`. Re-run `prime` when the question changes, and
   scoped when the prompt states a focus — `--cat <prefix>`, `--label <l>`,
   `--under <id>`, `--for <repo>`, on `prime` and on `ready`, the queue.
 - **Pick.** `show <id> --docs` before work on a task. A linked document is
   a lead; the code is the fact.
-- **Work.** `start <id>` claims the task (`claimed-by:`, advisory; respect
-  others' `[claimed: …]`) and red-checks its verify. With a checklist tool
+- **Work.** `start <id>` claims the task (`claimed-by:`, advisory) and
+  red-checks its verify. With a checklist tool
   (`TaskCreate`, `TodoWrite`), the task and its steps go on the checklist
   now: `references/checklist.md`. No tool: say nothing. `comment <id>
   "text"` (`@file` or `-` for prose) records what you learn; the shim
