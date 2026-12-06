@@ -298,10 +298,31 @@ fn reslug(
             side.refs.len()
         ),
     );
-    let new_name = side.file_name.replacen(old_id, new_id, 1);
-    std::fs::write(tasks_dir.join(&new_name), text).map_err(|e| e.to_string())?;
-    std::fs::remove_file(&old_path).map_err(|e| e.to_string())?;
+    let new_path = tasks_dir.join(reslugged_name(&side.file_name, old_id, new_id));
+    std::fs::write(&new_path, text).map_err(|e| e.to_string())?;
+    if new_path != old_path {
+        std::fs::remove_file(&old_path).map_err(|e| e.to_string())?;
+    }
     Ok(())
+}
+
+/// The file name a re-slugged side takes: the new id, then the slug the
+/// old name carried. A name that does not lead with the old id (a task
+/// copied by hand to `new-task.md`) gives its whole stem as the slug, so
+/// the new name always differs from the old one.
+fn reslugged_name(file_name: &str, old_id: &str, new_id: &str) -> String {
+    let stem = file_name.strip_suffix(".md").unwrap_or(file_name);
+    let slug = match stem.strip_prefix(old_id) {
+        Some(rest) if rest.is_empty() || rest.starts_with('-') => {
+            rest.trim_start_matches('-').to_string()
+        }
+        _ => crate::id::slugify(stem),
+    };
+    if slug.is_empty() {
+        format!("{new_id}.md")
+    } else {
+        format!("{new_id}-{slug}.md")
+    }
 }
 
 /// Point one referencing task at the re-slugged side's new id, through

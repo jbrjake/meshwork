@@ -411,3 +411,41 @@ fn duplicate_id_fix_untracked_copy_loses() {
     assert_eq!(reslugged.len(), 1, "one re-slugged copy: {reslugged:?}");
     assert!(!reslugged[0].starts_with(&id), "the copy carries a new id: {reslugged:?}");
 }
+
+/// A hand copy whose file name does not carry the id (`new-task.md`) is
+/// re-slugged like any other: the store holds two tasks afterwards, the
+/// copy under a fresh id in a file named for that id. The repair never
+/// removes the path it has just written.
+#[test]
+fn fix_keeps_a_duplicate_named_without_its_id() {
+    let (_dir, repo) = git_repo("solo");
+    init_store(&repo);
+    let id = add_id(&repo, &["add", "Original task", "--verify", "true"]);
+    git(&repo, &["add", "-A"]);
+    git(&repo, &["commit", "-q", "-m", "original"]);
+
+    let original = task_file(&repo, &id);
+    let copy = original.with_file_name("new-task.md");
+    let text = std::fs::read_to_string(&original).unwrap();
+    std::fs::write(&copy, text.replace("Original task", "Copied by hand")).unwrap();
+
+    meshwork(&repo).args(["lint", "--fix"]).assert().success();
+    meshwork(&repo).arg("lint").assert().success();
+
+    let names: Vec<_> = std::fs::read_dir(original.parent().unwrap())
+        .unwrap()
+        .filter_map(Result::ok)
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|n| n.ends_with("-new-task.md"))
+        .collect();
+    assert_eq!(names.len(), 1, "the copy survives under a new name: {names:?}");
+    let new_id = names[0].trim_end_matches("-new-task.md");
+    assert_ne!(new_id, id);
+    let kept = std::fs::read_to_string(original.with_file_name(&names[0])).unwrap();
+    assert!(kept.contains(&format!("id: {new_id}\n")), "{kept}");
+    assert!(kept.contains("Copied by hand"), "{kept}");
+    assert!(!copy.exists(), "the id-less name is gone");
+    let shown = stdout_of(&meshwork(&repo).args(["show", new_id]).assert().success());
+    assert!(shown.contains("Copied by hand"), "{shown}");
+    meshwork(&repo).args(["show", &id]).assert().success();
+}
