@@ -150,7 +150,7 @@ Keywords MUST / SHOULD / MAY per RFC 2119. IDs are stable; cite as `MW-A1`.
 
 ### N. The verify grammar (director ruling 2026-09-20; a §12b trust-boundary decision)
 
-- **MW-N1 (MUST)** `run cargo test` accepts `package=<crate>` and `target=<name>` tokens, which the executor translates to `-p` and `--test` in the spawned argv. The tokens carry no leading dash and pass the existing character class: no author text ever becomes a flag.
+- **MW-N1 (MUST)** `run cargo test` accepts `package=<crate>` and `target=<name>` tokens, which the executor translates to `--package=<crate>` and `--test=<name>` in the spawned argv, flag and value in one element. The tokens carry no leading dash, their values carry none either, and both pass the existing character class: no author text ever becomes a flag.
 - **MW-N2 (MUST)** A `run` argument leading with a dash still refuses, and the refusal names the dash-free spelling where one exists.
 - **MW-N3 (MUST)** `lacks <path> <literal|/regex/>` evaluates natively — no process — under the same confinement as `contains`. A path that does not exist **refuses**; absence of the file is never absence of the pattern.
 - **MW-N4 (MUST)** `exists` accepts one `*` inside a single path segment, resolved through `src/paths.rs` like every other DSL path. Recursive `contains <dir>/` is rejected (§3).

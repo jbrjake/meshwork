@@ -262,21 +262,21 @@ fn run_package_target_tokens() {
         [
             "cargo",
             "test",
-            "-p",
-            "leras-core",
-            "--test",
-            "suite",
+            "--package=leras-core",
+            "--test=suite",
             "spill::"
         ]
     );
     assert_eq!(
         meshwork::verify_exec::spawn_argv(&dsl_argv("run cargo build package=leras-core")),
-        ["cargo", "build", "-p", "leras-core"]
+        ["cargo", "build", "--package=leras-core"]
     );
     for bad in [
         "run cargo test package=",
         "run cargo test target=a/b",
         "run cargo test package=a=b",
+        "run cargo test package=--release",
+        "run cargo test target=-suite",
         "run cargo fmt package=x",
         "run cargo build target=suite",
     ] {

@@ -172,20 +172,19 @@ pub fn execute(root: &Path, id: &str, preds: &[Predicate]) -> Result<(), String>
 
 /// The argv the executor spawns for a `run` predicate: the tokens as
 /// written, with `package=<crate>` and `target=<name>` spelled as
-/// `-p <crate>` and `--test <name>` (MW-N1). This is the only place
-/// author text becomes a flag, and only from these two prefixes.
+/// `--package=<crate>` and `--test=<name>` (MW-N1). Flag and value are
+/// one argv element, so a value can never stand where cargo reads a
+/// flag. This is the only place author text becomes a flag, and only
+/// from these two prefixes.
 #[must_use]
 pub fn spawn_argv(argv: &[String]) -> Vec<String> {
-    let mut out = Vec::with_capacity(argv.len() + 2);
+    let mut out = Vec::with_capacity(argv.len());
     for arg in argv {
         match crate::verify_dsl::SCOPING_TOKENS
             .iter()
             .find_map(|(prefix, flag)| arg.strip_prefix(prefix).map(|v| (*flag, v)))
         {
-            Some((flag, value)) => {
-                out.push(flag.to_string());
-                out.push(value.to_string());
-            }
+            Some((flag, value)) => out.push(format!("{flag}={value}")),
             None => out.push(arg.clone()),
         }
     }

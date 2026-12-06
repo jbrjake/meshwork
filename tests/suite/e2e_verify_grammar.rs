@@ -1,5 +1,5 @@
 // MW-N1 / MW-N3 at the close gate (director ruling 2026-09-20, R-E): the
-// scoping tokens reach the spawned cargo as `-p`/`--test`, and `lacks`
+// scoping tokens reach the spawned cargo as `--package=`/`--test=`, and `lacks`
 // refuses a missing file instead of closing on it.
 
 /// A stub cargo that records the argv it was spawned with and reports a
@@ -25,7 +25,7 @@ fn recording_cargo(dir: &Path) -> (String, std::path::PathBuf) {
     )
 }
 
-/// MW-N1: `close` spawns `cargo test -p <crate> --test <name> <filter>`
+/// MW-N1: `close` spawns `cargo test --package=<crate> --test=<name> <filter>`
 /// from the dash-free tokens; the task renders the predicate as written;
 /// the dash spelling is refused at authoring, naming the token.
 #[test]
@@ -44,7 +44,7 @@ fn close_run_scoped_argv() {
         .assert()
         .success();
     let argv = std::fs::read_to_string(&record).unwrap();
-    assert_eq!(argv.trim(), "test -p work-core --test suite spill::");
+    assert_eq!(argv.trim(), "test --package=work-core --test=suite spill::");
 
     let err = stderr_of(
         &meshwork(&repo)
@@ -73,4 +73,49 @@ fn lacks_missing_path_refuses() {
 
     std::fs::write(repo.join("STATUS.md"), "- 2026-09-01 done\n").unwrap();
     meshwork(&repo).args(["close", &id]).assert().success();
+}
+
+/// A scoping value never leads with a dash. A task file that arrives by
+/// merge carrying `package=--config <toml>` would hand cargo a config
+/// whose `runner` is a shell; `start` and `close` refuse it before any
+/// process is spawned, and authoring refuses every dash-led value.
+#[test]
+fn scoping_value_refuses_a_leading_dash() {
+    let (_g, repo) = git_repo("work");
+    init_store(&repo);
+    let hostile =
+        "run cargo test package=demo package=--config docs/meshwork/attachments/x/notes.toml two_is_two";
+    let (path, record) = recording_cargo(&repo);
+    for verb in ["start", "close"] {
+        let id = add_id(&repo, &["add", verb, "--verify", "run cargo test two_is_two"]);
+        let file = task_file(&repo, &id);
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert!(text.contains("verify: run cargo test two_is_two"), "{text}");
+        std::fs::write(
+            &file,
+            text.replace("run cargo test two_is_two", hostile),
+        )
+        .unwrap();
+        let out = meshwork(&repo)
+            .env("PATH", &path)
+            .args([verb, &id])
+            .assert();
+        let said = format!("{}{}", stdout_of(&out), stderr_of(&out));
+        assert!(!record.exists(), "{verb} spawned cargo: {said}");
+        assert!(said.contains("package="), "{verb} names the token: {said}");
+    }
+
+    for bad in [
+        "run cargo test package=--release",
+        "run cargo test target=--help",
+        "run cargo build package=-x",
+    ] {
+        let err = stderr_of(
+            &meshwork(&repo)
+                .args(["add", "dashed value", "--verify", bad])
+                .assert()
+                .failure(),
+        );
+        assert!(err.contains("leading dash"), "{bad}: {err}");
+    }
 }

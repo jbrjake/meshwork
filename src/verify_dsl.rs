@@ -25,7 +25,9 @@
 //! injection) — today `cargo test|build|fmt`, every arg in a tight
 //! character class with no leading dash; `package=<crate>` and
 //! `target=<name>` are the dash-free spellings of `-p`/`--test`, which
-//! the executor — never this parser — writes into the argv (MW-N1/N2).
+//! the executor — never this parser — writes into the argv as
+//! `--package=<crate>`/`--test=<name>`, flag and value in one element
+//! (MW-N1/N2).
 //! Regex patterns are stored raw, delimiter-checked only; they may not
 //! contain `,` inside `all(…)`.
 
@@ -105,7 +107,7 @@ pub enum Predicate {
     /// A known runner with a class-checked argv.
     Run {
         /// Full argv, runner first, tokens as written — the executor spells
-        /// `package=`/`target=` as `-p`/`--test` when it spawns.
+        /// `package=`/`target=` as `--package=`/`--test=` when it spawns.
         argv: Vec<String>,
     },
     /// No task naming this one as its parent is live — the umbrella's
@@ -132,7 +134,7 @@ const KEYWORDS: &[&str] = &["exists", "absent", "contains", "lacks", "run", "chi
 /// Dash-free spellings of the two flags a scoped `cargo test` needs
 /// (MW-N1): token prefix → the flag the executor writes. A typed flag
 /// refuses naming its spelling (MW-N2).
-pub const SCOPING_TOKENS: &[(&str, &str)] = &[("package=", "-p"), ("target=", "--test")];
+pub const SCOPING_TOKENS: &[(&str, &str)] = &[("package=", "--package"), ("target=", "--test")];
 
 /// Classify one `verify:` string. Parsing only — nothing here executes.
 #[must_use]
@@ -338,18 +340,23 @@ fn dash_refusal(arg: &str) -> String {
 
 /// `package=<crate>` is legal on `test` and `build`, `target=<name>` on
 /// `test`; each value is one crate-or-target name (letters, digits, `_`,
-/// `-`), never empty, never another `=` (MW-N1).
+/// `-`), never empty, never dash-led, never another `=` (MW-N1).
 fn scoping_token_ok(sub: &str, arg: &str) -> Result<(), String> {
     for (prefix, flag) in SCOPING_TOKENS {
         let Some(value) = arg.strip_prefix(prefix) else {
             continue;
         };
         let allowed = match *flag {
-            "-p" => matches!(sub, "test" | "build"),
+            "--package" => matches!(sub, "test" | "build"),
             _ => sub == "test",
         };
         if !allowed {
             return Err(format!("{prefix}<name> is not a cargo {sub} token"));
+        }
+        if value.starts_with('-') {
+            return Err(format!(
+                "bad {prefix} value: {value:?} — a crate or target name carries no leading dash"
+            ));
         }
         if !class_ok(value, "_-") {
             return Err(format!(

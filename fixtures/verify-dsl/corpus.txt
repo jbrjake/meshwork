@@ -51,6 +51,9 @@ run cargo build package=leras-core
 run cargo test -p leras-core
 run cargo test --test suite
 run cargo test package=a/b
+run cargo test package=demo package=--config docs/meshwork/attachments/x/notes.toml two_is_two
+run cargo test target=--help
+run cargo build package=-x
 lacks docs/batch-door.md TODO
 lacks STATUS.md /^- 2026-.* PENDING/
 lacks docs/batch-door.md

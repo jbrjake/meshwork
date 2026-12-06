@@ -82,6 +82,12 @@ run cargo test --test suite
   = MALFORMED bad arg token: --test — args carry no leading dash; spell it target=<name>
 run cargo test package=a/b
   = MALFORMED bad package= value: "a/b" — one crate or target name (letters, digits, _ -)
+run cargo test package=demo package=--config docs/meshwork/attachments/x/notes.toml two_is_two
+  = MALFORMED bad package= value: "--config" — a crate or target name carries no leading dash
+run cargo test target=--help
+  = MALFORMED bad target= value: "--help" — a crate or target name carries no leading dash
+run cargo build package=-x
+  = MALFORMED bad package= value: "-x" — a crate or target name carries no leading dash
 lacks docs/batch-door.md TODO
   = DSL lacks docs/batch-door.md TODO
 lacks STATUS.md /^- 2026-.* PENDING/

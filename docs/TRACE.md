@@ -88,7 +88,7 @@ Machine-checked by `verify_meshwork.sh` §6: every MW-* MUST must have a row; `d
 | MW-M5 | `e2e::ready_scoped_to_focus`, `e2e::ready_scoped_to_focus_in_prime`, `e2e::ready_scoped_to_focus_for_a_repo`, `e2e::ready_scoped_to_focus_leaves_the_stale_ask_leading` | done |
 | MW-M6 | `e2e::block_director_question_leads_prime`, `e2e::block_director_question_replaced_and_released`, `lint::lint_director_gate_in_prose`, `lint::lint_director_gate_reads_the_other_word` | done |
 | MW-M7 | `e2e::lint_fix_scoped_to_one_id`, `e2e::lint_fix_scoped_to_one_id_leaves_the_store_to_bare_fix`, `e2e::lint_scoped_to_session_touched`, `e2e::lint_scoped_to_session_touched_carries_what_it_caused_elsewhere`, `e2e::lint_scoped_to_session_touched_by_every_writing_verb` | done |
-| MW-N1 | `verify_dsl::run_package_target_tokens`, `e2e::close_run_scoped_argv` | done |
+| MW-N1 | `verify_dsl::run_package_target_tokens`, `e2e::close_run_scoped_argv`, `e2e::scoping_value_refuses_a_leading_dash` | done |
 | MW-N2 | `verify_dsl::run_dash_refused_names_spelling` | done |
 | MW-N3 | `verify_dsl::lacks_predicate`, `e2e::lacks_missing_path_refuses` | done |
 | MW-N4 | `verify_dsl::exists_single_segment_glob`, `verify_dsl::contains_dir_refused` | done |
