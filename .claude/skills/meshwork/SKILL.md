@@ -100,15 +100,13 @@ missing.
 - **Start.** The SessionStart hook injects `prime`. The store is the
   worklist, and `prime` leads the next task with its `handoff:`. Commit
   what its first line names, and put the questions it holds for the director
-  to them first. A task it lists as started in another session under 24h
-  ago may be running beside you: leave it unless the director hands it to
-  you. One started 24h ago or more you finish, or release with
-  `reopen <id>`, before `next →`. Re-run `prime` when the question changes, and
+  to them first. Re-run `prime` when the question changes, and
   scoped when the prompt states a focus — `--cat <prefix>`, `--label <l>`,
   `--under <id>`, `--for <repo>`, on `prime` and on `ready`, the queue.
 - **Pick.** `show <id> --docs` before work on a task. A linked document is
   a lead; the code is the fact.
-- **Work.** `start <id>` claims the task (`claimed-by:`, advisory) and
+- **Work.** `start <id>` claims the task (`claimed-by:`; leave another
+  session's claim under 24h old, finish or `reopen` an older one) and
   red-checks its verify. With a checklist tool
   (`TaskCreate`, `TodoWrite`), the task and its steps go on the checklist
   now: `references/checklist.md`. No tool: say nothing. `comment <id>
@@ -133,7 +131,8 @@ missing.
   sent. `asks` lists every ask, in and out, by its answer's state, and
   names the next answered one. Adopt one at a time: read what the answerer
   wrote, close, adopt, commit.
-- **End.** `lint` before you commit the store; `lint --session` reports
+- **End.** `reopen` what you still hold in `doing`. `lint` before you
+  commit the store; `lint --session` reports
   only the tasks you wrote to. `lint --fix <id>` mends one task's
   mechanical damage, bare `lint --fix` the whole store's. Then
   `set <id> --handoff @file` on whatever is up

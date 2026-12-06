@@ -3,22 +3,19 @@
 // last thing that happened to the task it names.
 
 const LIST_DOING_SQL: &str = "SELECT id, claimed_by, title FROM tasks WHERE status = 'doing'";
-const MAY_BE_RUNNING: &str = "a session may still be running these";
+const MAY_BE_RUNNING: &str = "may be running";
 
 /// The line over the claims a day old or older: work that was left.
 fn left_head(n: usize) -> String {
     format!(
-        "started in other sessions 24h ago or more, still doing ({n}) \u{2014} \
+        "started in other sessions 24h+ ago, still doing ({n}) \u{2014} \
          finish or release these first (reopen <id> releases):"
     )
 }
 
-/// The line over the claims under a day old: a session may hold them yet.
-fn running_head(n: usize) -> String {
-    format!(
-        "started in other sessions under 24h ago, still doing ({n}) \u{2014} \
-         {MAY_BE_RUNNING}: leave them unless the director hands you one:"
-    )
+/// The one line for the claims under a day old: ids and ages, no rows.
+fn running_line(ids: &str) -> String {
+    format!("claimed <24h ago, {MAY_BE_RUNNING} \u{2014} leave unless handed to you: {ids}")
 }
 
 /// `meshwork <args>` on `day`, as session `author` when one is given; stdout.
@@ -144,12 +141,11 @@ fn prime_splits_other_sessions_doing_at_a_day() {
     // that says to leave it; the older one under the line that says to
     // take it; then `next →`.
     let out = on_day(&repo, "2026-08-03T12:00Z", Some(S2), &["prime"]);
-    let head = line_at(&out, &running_head(1));
+    let head = line_at(&out, &running_line(&format!("{fresh} (4h)")));
     let lines: Vec<&str> = out.lines().collect();
-    assert_eq!(lines[head + 1], format!("- {fresh} [{S1}, 4h] Claimed this morning"), "{out}");
-    assert_eq!(lines[head + 2], left_head(1), "{out}");
-    assert_eq!(lines[head + 3], format!("- {left} [{S1}, 2d] Left two days ago"), "{out}");
-    assert!(lines[head + 4].starts_with("next \u{2192} "), "{out}");
+    assert_eq!(lines[head + 1], left_head(1), "{out}");
+    assert_eq!(lines[head + 2], format!("- {left} [{S1}, 2d] Left two days ago"), "{out}");
+    assert!(lines[head + 3].starts_with("next \u{2192} "), "{out}");
 
     // `--json` says which is which, oldest claim first.
     let js = on_day(&repo, "2026-08-03T12:00Z", Some(S2), &["prime", "--json"]);
@@ -163,9 +159,7 @@ fn prime_splits_other_sessions_doing_at_a_day() {
 
     // A minute short of a day, it is still the other session's.
     let out = on_day(&repo, "2026-08-04T07:59Z", Some(S2), &["prime"]);
-    let head = line_at(&out, &running_head(1));
-    let row = format!("- {fresh} [{S1}, 23h] Claimed this morning");
-    assert_eq!(out.lines().nth(head + 1), Some(row.as_str()), "{out}");
+    line_at(&out, &running_line(&format!("{fresh} (23h)")));
 
     // At a day both are left work, and nothing says to leave anything.
     let out = on_day(&repo, "2026-08-04T08:00Z", Some(S2), &["prime"]);

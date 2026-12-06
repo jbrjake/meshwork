@@ -1,18 +1,17 @@
 //! The work other sessions started and have not closed, as `prime` names
 //! it ahead of `next →`: every `doing` task carrying a claim this session
-//! does not hold, in two groups, each under the line that says what to do
-//! about it. A claim under a day old may be a session still running beside
-//! this one, and is left alone; an older one is work that was left, and is
-//! finished or released. The weather describes the same tasks; this block
-//! is the instruction, placed where a session is about to take something
-//! else. Nothing here reads the store or prints.
+//! does not hold. A claim under a day old may be a session still running
+//! beside this one: those are one line of ids that says to leave them. An
+//! older one is work that was left: those are rows under the line that
+//! says to finish or release them. The weather describes the same tasks;
+//! this block is the instruction, placed where a session is about to take
+//! something else. Nothing here reads the store or prints.
 
 use super::prime_render::LINE_CLAMP;
 use crate::parse::{Status, Task};
 use crate::write::clamp_bytes;
 
-/// Rows shown of each group before the rest becomes a count and the query
-/// below.
+/// Rows, or ids, shown before the rest becomes a count.
 pub(super) const ROWS: usize = 5;
 /// What the remainder line names: every `doing` task with its claim.
 const LIST_SQL: &str = "SELECT id, claimed_by, title FROM tasks WHERE status = 'doing'";
@@ -42,18 +41,18 @@ impl Started<'_> {
         self.age_hours.is_some_and(|h| h < PARALLEL_HOURS)
     }
 
-    /// The claim's age as its row shows it: hours while a session may hold
-    /// it and its stamp carries a time, days otherwise.
-    fn age(&self) -> String {
+    /// The claim's age as the block shows it: hours while a session may
+    /// hold it and its stamp carries a time, days otherwise.
+    fn age(&self) -> Option<String> {
         let timed = self.since.as_deref().is_some_and(|s| s.contains('T'));
         match (
             self.may_be_running() && timed,
             self.age_hours,
             self.age_days,
         ) {
-            (true, Some(h), _) => format!(", {h}h"),
-            (_, _, Some(d)) => format!(", {d}d"),
-            _ => String::new(),
+            (true, Some(h), _) => Some(format!("{h}h")),
+            (_, _, Some(d)) => Some(format!("{d}d")),
+            _ => None,
         }
     }
 }
@@ -115,51 +114,59 @@ pub(super) fn started_elsewhere<'a>(
     rows
 }
 
-/// One group: its line with the count, `shown` rows — id, who and how long
-/// ago, title, in that order so the clamp can only cost title — then the
-/// rest as a count and the query that lists them. No rows, no group.
-fn group(rows: &[&Started], shown: usize, when: &str, what: &str) -> Vec<String> {
-    if rows.is_empty() {
-        return Vec::new();
-    }
-    let mut out = vec![format!(
-        "started in other sessions {when}, still doing ({}) \u{2014} {what}:",
-        rows.len()
-    )];
-    for r in rows.iter().take(shown) {
-        out.push(clamp_bytes(
-            &format!("- {} [{}{}] {}", r.id, r.claimed_by, r.age(), r.title),
-            LINE_CLAMP,
-        ));
-    }
-    if rows.len() > shown {
-        out.push(format!(
-            "\u{2026} and {} more \u{2014} q \"{LIST_SQL}\"",
-            rows.len() - shown
-        ));
-    }
-    out
-}
-
-/// The block: the claims a session may still hold, under the line that
-/// says to leave them, then the work that was left, under the line that
-/// says to take it — the instruction to act sits directly ahead of
-/// `next →`. Each group shows `shown` rows.
+/// The block. First the claims a session may still hold, as one line: the
+/// weather has their titles and claimants, so the line is the instruction
+/// and `shown` ids with their ages. Then the work that was left: the line
+/// that says to take it, directly ahead of `next →`, and `shown` rows —
+/// id, who and how long ago, title, in that order so the clamp can only
+/// cost title — with the rest as a count and the query that lists them.
+/// Neither is printed with nothing under it.
 pub(super) fn lines(rows: &[Started], shown: usize) -> Vec<String> {
     let (running, left): (Vec<&Started>, Vec<&Started>) =
         rows.iter().partition(|r| r.may_be_running());
-    let mut out = group(
-        &running,
-        shown,
-        &format!("under {PARALLEL_HOURS}h ago"),
-        "a session may still be running these: leave them unless the director hands you one",
-    );
-    out.extend(group(
-        &left,
-        shown,
-        &format!("{PARALLEL_HOURS}h ago or more"),
-        "finish or release these first (reopen <id> releases)",
+    let mut out = Vec::new();
+    if !running.is_empty() {
+        let mut ids: Vec<String> = running
+            .iter()
+            .take(shown)
+            .map(|r| {
+                r.age()
+                    .map_or_else(|| r.id.to_string(), |a| format!("{} ({a})", r.id))
+            })
+            .collect();
+        if running.len() > shown {
+            ids.push(format!("+{} more", running.len() - shown));
+        }
+        out.push(clamp_bytes(
+            &format!(
+                "claimed <{PARALLEL_HOURS}h ago, may be running \u{2014} leave unless handed to \
+                 you: {}",
+                ids.join(", ")
+            ),
+            LINE_CLAMP,
+        ));
+    }
+    if left.is_empty() {
+        return out;
+    }
+    out.push(format!(
+        "started in other sessions {PARALLEL_HOURS}h+ ago, still doing ({}) \u{2014} finish or \
+         release these first (reopen <id> releases):",
+        left.len()
     ));
+    for r in left.iter().take(shown) {
+        let age = r.age().map_or(String::new(), |a| format!(", {a}"));
+        out.push(clamp_bytes(
+            &format!("- {} [{}{age}] {}", r.id, r.claimed_by, r.title),
+            LINE_CLAMP,
+        ));
+    }
+    if left.len() > shown {
+        out.push(format!(
+            "\u{2026} and {} more \u{2014} q \"{LIST_SQL}\"",
+            left.len() - shown
+        ));
+    }
     out
 }
 
