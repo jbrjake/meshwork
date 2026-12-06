@@ -33,7 +33,7 @@ pub(super) async fn outer_read(
     if !e.to_string().contains(UNSUPPORTED) {
         return e;
     }
-    let Ok(frame) = ctx.sql(sql).await else {
+    let Ok(frame) = super::query::read_only(ctx, sql).await else {
         return e;
     };
     misread_name(frame.logical_plan()).map_or(e, DataFusionError::Plan)

@@ -369,3 +369,70 @@ fn q_refused_subquery_says_what_it_read_from_the_outer_query() {
     );
     assert!(err.contains("id is not a column of edges, so"), "{err}");
 }
+
+/// Every file under `dir` with its bytes, `.git` aside — what a read verb
+/// must leave exactly as it found it.
+fn tree_bytes(dir: &Path) -> std::collections::BTreeMap<std::path::PathBuf, Vec<u8>> {
+    let mut found = std::collections::BTreeMap::new();
+    let mut pending = vec![dir.to_path_buf()];
+    while let Some(at) = pending.pop() {
+        for entry in std::fs::read_dir(&at).unwrap().map(Result::unwrap) {
+            let path = entry.path();
+            if path.is_dir() {
+                if entry.file_name() != ".git" {
+                    pending.push(path);
+                }
+            } else {
+                let bytes = std::fs::read(&path).unwrap();
+                found.insert(path, bytes);
+            }
+        }
+    }
+    found
+}
+
+/// `q` and `portfolio q` are reads: SQL that writes a file, defines or
+/// drops a table, inserts, or sets a session variable is refused before
+/// it runs, and nothing on disk changes. A `SELECT` still answers.
+#[test]
+fn q_refuses_statements_that_write() {
+    let writes = [
+        "COPY (SELECT 'overwritten' AS x) TO 'notes.txt' STORED AS CSV",
+        "COPY (SELECT 1 AS x) TO 'fresh.csv'",
+        "CREATE TABLE scratch AS SELECT 1 AS x",
+        "CREATE EXTERNAL TABLE ext (x INT) STORED AS CSV LOCATION 'ext.csv'",
+        "CREATE VIEW mine AS SELECT id FROM tasks",
+        "INSERT INTO tasks SELECT * FROM tasks",
+        "DROP TABLE tasks",
+        "SET datafusion.execution.batch_size = 1",
+    ];
+
+    let (_g, repo) = git_repo("work");
+    init_store(&repo);
+    add_task(&repo, "Kept");
+    std::fs::write(repo.join("notes.txt"), "kept\n").unwrap();
+    let before = tree_bytes(&repo);
+    for sql in writes {
+        let err = stderr_of(&meshwork(&repo).args(["q", sql]).assert().failure());
+        assert!(err.contains("reads only"), "{sql}: {err}");
+        assert_eq!(tree_bytes(&repo), before, "{sql} changed the tree");
+    }
+    assert_eq!(q_text(&repo, "SELECT title FROM tasks"), "title\nKept\n(1 rows)\n");
+    meshwork(&repo).args(["q", "EXPLAIN SELECT title FROM tasks"]).assert().success();
+    meshwork(&repo).args(["q", "SELECT count(*) FROM pulse"]).assert().success();
+
+    let (dir, portfolio) = portfolio_fixture();
+    std::fs::write(dir.path().join("notes.txt"), "kept\n").unwrap();
+    let before = tree_bytes(dir.path());
+    for sql in writes {
+        let err = stderr_of(
+            &meshwork(dir.path())
+                .env("MESHWORK_PORTFOLIO", &portfolio)
+                .args(["portfolio", "q", sql])
+                .assert()
+                .failure(),
+        );
+        assert!(err.contains("reads only"), "portfolio {sql}: {err}");
+        assert_eq!(tree_bytes(dir.path()), before, "portfolio {sql} changed the tree");
+    }
+}

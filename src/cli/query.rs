@@ -171,8 +171,32 @@ pub(crate) fn resolved_foreign(
 
 type QueryRows = (Vec<String>, Vec<RecordBatch>);
 
+/// Plan `sql` as a read. The engine's default session runs whatever it is
+/// handed — `COPY … TO` writes a file, `CREATE`/`DROP`/`INSERT` change the
+/// session, `SET` reconfigures it — and `q` is a verb the skill grants
+/// without a prompt, so SQL that reaches here is checked before any of it
+/// runs. The projection's own views are registered on another path.
+pub(super) async fn read_only(
+    ctx: &SessionContext,
+    sql: &str,
+) -> datafusion::error::Result<datafusion::dataframe::DataFrame> {
+    let reads = datafusion::execution::context::SQLOptions::new()
+        .with_allow_ddl(false)
+        .with_allow_dml(false)
+        .with_allow_statements(false);
+    let plan = ctx.state().create_logical_plan(sql).await?;
+    if let Err(e) = reads.verify_plan(&plan) {
+        let what = e.to_string();
+        let what = what.rsplit("not supported: ").next().unwrap_or_default();
+        return Err(datafusion::error::DataFusionError::Plan(format!(
+            "q reads only: this SQL would write or change the session ({what}) — nothing ran"
+        )));
+    }
+    ctx.execute_logical_plan(plan).await
+}
+
 async fn execute(ctx: &SessionContext, sql: &str) -> datafusion::error::Result<QueryRows> {
-    let df = ctx.sql(sql).await?;
+    let df = read_only(ctx, sql).await?;
     let columns = df
         .schema()
         .fields()
