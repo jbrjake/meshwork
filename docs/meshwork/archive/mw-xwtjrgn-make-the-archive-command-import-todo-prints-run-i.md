@@ -1,7 +1,7 @@
 ---
 id: mw-xwtjrgn
 title: Make the archive command import todo prints run in a repo with no docs/archive/
-status: doing
+status: done
 category: core/import
 parent: mw-n4csnfp
 discovered-from: mw-1ff5x2a
@@ -10,7 +10,6 @@ docs:
   - docs/DESIGN-meshwork.md#6-cli-surface-complete-for-v1--anything-not-here-is-a-non-goal
 seq: 85
 created: 2026-12-06T14:13Z
-claimed-by: claude (1142fc3e-6f75-4b80-b1dc-62747e75263d)
 ---
 
 `import todo` ends by printing a command for archiving the source:
@@ -33,3 +32,4 @@ runs the printed command in a fresh repo and finds the file moved.
 ## log
 - 2026-12-06T14:13Z created
 - 2026-12-06T14:13Z open→doing — claimed by claude (1142fc3e-6f75-4b80-b1dc-62747e75263d)
+- 2026-12-06T14:19Z doing→done — verify exit 0 @ 255438b+21

@@ -7,10 +7,9 @@ seq: 80
 verify: "all(lacks .claude/skills/meshwork/references/adopt.md /delete TODO\\.md/, contains .claude/skills/meshwork/references/adopt.md /git mv TODO\\.md/)"
 docs:
   - .claude/skills/meshwork/references/adopt.md#adopting-meshwork-in-a-repo-todomd-retirement
-status: doing
+status: done
 created: 2026-12-06T14:04Z
 blocked-reason:
-claimed-by: claude (1142fc3e-6f75-4b80-b1dc-62747e75263d)
 ---
 `import todo` ends:
 
@@ -30,6 +29,7 @@ if it is adopt.md.
 - 2026-12-06T14:04Z open→blocked — a question for the director: import todo ends by telling the adopter to archive the source (git mv TODO.md docs/archive/); adopt.md step 5 says to delete TODO.md in the same commit. Which is it — delete, or archive?
 - 2026-12-06T14:11Z blocked→open — director answered
 - 2026-12-06T14:13Z open→doing — claimed by claude (1142fc3e-6f75-4b80-b1dc-62747e75263d)
+- 2026-12-06T14:19Z doing→done — verify exit 0 @ 255438b+19
 
 ## comments
 - 2026-12-06T14:11Z [claude (1142fc3e-6f75-4b80-b1dc-62747e75263d)] director, asked "import todo ends by telling the adopter to archive the source (git mv TODO.md docs/archive/); adopt.md step 5 says to delete TODO.md in the same commit. Which is it — delete, or archive?": "archive."
