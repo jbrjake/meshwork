@@ -321,9 +321,9 @@ pub fn find_git_root(start: &Path) -> Option<PathBuf> {
         .map(Path::to_path_buf)
 }
 
-/// Locate the file holding a task by ID: `<id>.md` or the `<id>-<slug>.md`
-/// glob — the ID prefix exists precisely for this lookup (DESIGN §2/§5) —
-/// else the archive bundle whose documents include it. An existence
+/// Locate the file holding a task by ID: `<id>.md` or `<id>-<slug>.md`,
+/// the id read off the name whole (`parse::id_from_filename`, DESIGN
+/// §2/§5) — else the archive bundle whose documents include it. An existence
 /// answer; a verb that reads or writes the task goes through
 /// `archive::locate`, which knows which of the two it got.
 #[must_use]
@@ -339,8 +339,9 @@ pub fn find_single(tasks_dir: &Path, id: &str) -> Option<PathBuf> {
 }
 
 fn find_in_dir(dir: &Path, id: &str) -> Option<PathBuf> {
-    let exact = format!("{id}.md");
-    let prefix = format!("{id}-");
+    // The whole id, as the filename carries it: a name that merely starts
+    // with the argument — the store's alias alone, an id with some of its
+    // slug — is another task's file.
     let mut hits: Vec<PathBuf> = std::fs::read_dir(dir)
         .ok()?
         .filter_map(std::result::Result::ok)
@@ -348,7 +349,7 @@ fn find_in_dir(dir: &Path, id: &str) -> Option<PathBuf> {
         .filter(|p| {
             p.file_name().is_some_and(|n| {
                 let n = n.to_string_lossy();
-                n == exact || (n.starts_with(&prefix) && n.ends_with(".md"))
+                n.ends_with(".md") && crate::parse::id_from_filename(&n) == id
             })
         })
         .collect();

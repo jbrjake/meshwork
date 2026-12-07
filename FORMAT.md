@@ -40,7 +40,7 @@ TOML; unknown keys are ignored (config is not the strict surface task files are)
 
 ## Task file
 
-Filename: `<id>-<slug>.md`. The slug is cosmetic and nothing reads it; by-ID lookup globs on the ID prefix (`<id>-*.md`). A file is: YAML frontmatter between `---` fences, then a free markdown description, then optional tail sections `## log` and `## comments` (in that order), each holding `- ` bullet entries whose continuation lines are indented two spaces.
+Filename: `<id>-<slug>.md`. The slug is cosmetic and nothing reads it; by-ID lookup takes the file whose name carries the whole id — its first two dash-separated segments, `<alias>-<rand>` — and never a name that merely starts with what was asked for: the alias alone is not an id. A file is: YAML frontmatter between `---` fences, then a free markdown description, then optional tail sections `## log` and `## comments` (in that order), each holding `- ` bullet entries whose continuation lines are indented two spaces.
 
 **Strictness.** An unknown frontmatter key draws a warning and the file stays valid. Duplicate top-level keys (union-merge damage), missing fences, YAML errors, or schema violations make the file *invalid*: readers MUST surface it as a row (ID recovered from the filename — the first two dash-segments of the stem) in every listing, and MUST NOT drop it.
 
