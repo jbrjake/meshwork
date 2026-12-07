@@ -167,7 +167,7 @@ WHERE e.kind = 'needs'
 V["g_up"] = """
 SELECT dst_gid AS pre, src_gid AS dep, 1 AS d FROM g_ln
 UNION ALL
-SELECT g_up.pre, g_ln.src_gid, g_up.d + 1 FROM g_up JOIN g_ln ON g_ln.dst_gid = g_up.dep WHERE g_up.d < 64
+SELECT DISTINCT g_up.pre, g_ln.src_gid, g_up.d + 1 FROM g_up JOIN g_ln ON g_ln.dst_gid = g_up.dep WHERE g_up.d < 64
 """
 V["g_unl"] = "SELECT pre AS gid, count(DISTINCT dep) AS unlock, max(d) AS depth FROM g_up GROUP BY pre"
 V["g_inh"] = """

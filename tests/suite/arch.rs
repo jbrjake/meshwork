@@ -11,6 +11,7 @@ const MODEL_MODULES: &[&str] = &[
     "archive.rs",
     "cache.rs",
     "clock.rs",
+    "cycle.rs",
     "docs.rs",
     "edit.rs",
     "facts.rs",

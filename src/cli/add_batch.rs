@@ -68,6 +68,8 @@ pub(crate) fn run(source: &str, dry_run: bool, json: bool) -> Result<(), String>
     let mut files: Vec<(std::path::PathBuf, String, String)> = Vec::new(); // (path, rel, text)
     let mut verifies: Vec<Option<String>> = Vec::new();
     let mut froms: Vec<String> = Vec::new();
+    let mut needs = crate::cycle::Edges::new();
+    let mut parents = crate::cycle::Edges::new();
     for (i, (entry, id)) in entries.iter().zip(&ids).enumerate() {
         let n = i + 1;
         let text = render_task(entry, id, &today, &by_handle)
@@ -89,6 +91,8 @@ pub(crate) fn run(source: &str, dry_run: bool, json: bool) -> Result<(), String>
             .map_err(|e| format!("batch task {n}: {e} — nothing written"))?;
         verifies.push(task.verify.clone());
         froms.extend(task.discovered_from.clone());
+        needs.insert(id.clone(), task.needs.clone());
+        parents.insert(id.clone(), task.parent.iter().cloned().collect());
         warn_unresolvable_to(&task, n);
         files.push((
             tasks_dir.join(&file_name),
@@ -96,6 +100,7 @@ pub(crate) fn run(source: &str, dry_run: bool, json: bool) -> Result<(), String>
             text,
         ));
     }
+    refuse_cycles(&ids, &entries, &needs, &parents)?;
 
     // §6: --dry-run prints the would-be files, writes nothing. With --json
     // the files travel inside the one envelope — never a text dump with
@@ -184,6 +189,48 @@ fn validate_task(
     targets.extend(task.answers.iter().map(|a| ("answers", a.as_str())));
     super::add::check_edge_targets(tasks_dir, &targets, batch_ids)?;
     super::add::warn_docs(root, &task.docs);
+    Ok(())
+}
+
+/// A batch whose own documents loop — a task that needs itself or is its
+/// own parent, or a ring of either edge — is refused whole. The ids are
+/// minted here and no task on disk can point at one, so the batch's own
+/// edges are the only ones that can close a cycle. A task is named as its
+/// author wrote it: `@handle`, else its place in the batch.
+fn refuse_cycles(
+    ids: &[String],
+    entries: &[Entry],
+    needs: &crate::cycle::Edges,
+    parents: &crate::cycle::Edges,
+) -> Result<(), String> {
+    let name = |id: &str| -> String {
+        let n = ids.iter().position(|i| i == id).unwrap_or_default();
+        entries
+            .get(n)
+            .and_then(|e| e.handle.as_ref())
+            .map_or_else(|| format!("task {}", n + 1), |h| format!("@{h}"))
+    };
+    for (kind, edges, own) in [
+        ("needs", needs, "cannot need itself"),
+        ("parent", parents, "cannot be its own parent"),
+    ] {
+        for (n, id) in ids.iter().enumerate() {
+            for target in edges.get(id).into_iter().flatten() {
+                let Some(path) = crate::cycle::closing(edges, id, target) else {
+                    continue;
+                };
+                let n = n + 1;
+                if target == id {
+                    return Err(format!("batch task {n}: a task {own} — nothing written"));
+                }
+                let path: Vec<String> = path.iter().map(|id| name(id)).collect();
+                return Err(format!(
+                    "batch task {n}: {kind} cycle: {} — nothing written",
+                    path.join(" → ")
+                ));
+            }
+        }
+    }
     Ok(())
 }
 

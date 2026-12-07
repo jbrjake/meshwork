@@ -1,7 +1,9 @@
 //! `meshwork dep add / dep rm <a> <b>` — or `<a> --needs <b>` (PLAN 1.1;
 //! MW-B1): edge edits without opening the file. One frontmatter line
-//! changes; guardrails refuse self-deps, duplicates, and dangling same-repo
-//! targets (cycles stay lint's job, MW-B2).
+//! changes; guardrails refuse self-deps, duplicates, dangling same-repo
+//! targets, and the edge that closes a cycle (`crate::cycle`). A cycle
+//! that reaches the store another way — a merge, a hand edit — is lint's
+//! to report (MW-B2).
 
 use crate::edit::set_list;
 use crate::parse::{ParsedTask, Status};
@@ -100,6 +102,40 @@ impl DepArgs {
     }
 }
 
+/// The guardrails on a new edge `a → target`, before anything is written:
+/// no self-edge, no duplicate, a same-repo target that exists, and no
+/// cycle closed.
+fn refuse_bad_edge(
+    root: &std::path::Path,
+    a: &str,
+    target: &str,
+    needs: &[String],
+) -> Result<(), String> {
+    if target == a {
+        return Err(format!("{a} cannot need itself"));
+    }
+    if needs.iter().any(|n| n == target) {
+        return Err(format!("{a} already needs {target}"));
+    }
+    // A repo#id target is the registry's business (MW-B3): it is neither
+    // looked up nor walked here.
+    if target.contains('#') {
+        return Ok(());
+    }
+    if find_task_file(&root.join("docs").join("meshwork"), target).is_none() {
+        return Err(format!("needs target `{target}` not found in this repo"));
+    }
+    let store = crate::store::load_repo(root).map_err(|e| e.to_string())?;
+    let edges = crate::cycle::needs_edges(&store);
+    if let Some(path) = crate::cycle::closing(&edges, a, target) {
+        return Err(format!(
+            "{a} cannot need {target} — that closes a cycle: {} — nothing changed",
+            path.join(" → ")
+        ));
+    }
+    Ok(())
+}
+
 pub(crate) fn run(args: &DepArgs, json: bool) -> Result<(), String> {
     let (edge, adding) = match &args.action {
         DepAction::Add(e) => (e, true),
@@ -140,17 +176,7 @@ pub(crate) fn run(args: &DepArgs, json: bool) -> Result<(), String> {
 
     let mut needs = task.needs.clone();
     if adding {
-        if target == &edge.a {
-            return Err(format!("{} cannot need itself", edge.a));
-        }
-        if needs.contains(target) {
-            return Err(format!("{} already needs {target}", edge.a));
-        }
-        // Same-repo targets must exist; repo#id targets are the registry's
-        // business (MW-B3) and stay unchecked here.
-        if !target.contains('#') && find_task_file(&tasks_dir, target).is_none() {
-            return Err(format!("needs target `{target}` not found in this repo"));
-        }
+        refuse_bad_edge(&root, &edge.a, target, &needs)?;
         needs.push(target.clone());
     } else {
         let before = needs.len();

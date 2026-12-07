@@ -9,6 +9,7 @@ pub mod archive;
 pub mod cache;
 pub mod cli;
 pub mod clock;
+pub mod cycle;
 pub mod docs;
 pub mod edit;
 pub mod facts;

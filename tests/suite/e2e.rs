@@ -100,6 +100,7 @@ include!("e2e_comment_identity.rs");
 include!("e2e_commit_trace.rs");
 include!("e2e_cover.rs");
 include!("e2e_crossrepo.rs");
+include!("e2e_cycles.rs");
 include!("e2e_demo.rs");
 include!("e2e_drop.rs");
 include!("e2e_forgiveness.rs");

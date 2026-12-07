@@ -32,7 +32,7 @@ Keywords MUST / SHOULD / MAY per RFC 2119. IDs are stable; cite as `MW-A1`.
 ### B. Graph model
 
 - **MW-B1 (MUST)** Typed edges: `needs` (hard dependency; blocks readiness), `parent` (nesting/subtask, arbitrary depth), `discovered-from` (provenance), `relates` (soft).
-- **MW-B2 (MUST)** Cycle detection on `needs` + `parent` at lint time; cycles are errors.
+- **MW-B2 (MUST)** Cycle detection on `needs` + `parent` at lint time; cycles are errors. `dep add` and `add --batch` refuse the edge that closes one, and every read ends on a cycle that reached the store another way.
 - **MW-B3 (MUST)** Cross-repo edges by git repo name: `sazed#sz-k7f3` is addressable from any registered repo (§G). `needs`, `relates`, and `discovered-from` MAY cross repos; `parent` MUST NOT (lint error) — hierarchy is per-repo, and portfolio-level grouping lives in `sequence.md` tranches (MW-G4). Single-repo commands MUST still resolve cross-repo `needs` targets through the registry (direct by-ID lookup, DESIGN §5): a dependency on a `done` task in a sibling repo must not read as blocking merely because the current command is single-repo.
 - **MW-B4 (MUST)** Hierarchical categories: one slash-path per task (e.g. `engine/spill/compaction`), arbitrary depth; queries match by whole-segment prefix (`engine/spill` matches `engine/spill/compaction`, never `engine/spillover`).
 - **MW-B5 (MUST)** Cross-cutting labels: flat, many per task, orthogonal to categories.

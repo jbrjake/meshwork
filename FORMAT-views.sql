@@ -112,7 +112,7 @@ CREATE VIEW g_up AS
 WITH RECURSIVE g_up AS (
 SELECT dst_gid AS pre, src_gid AS dep, 1 AS d FROM g_ln
 UNION ALL
-SELECT g_up.pre, g_ln.src_gid, g_up.d + 1 FROM g_up JOIN g_ln ON g_ln.dst_gid = g_up.dep WHERE g_up.d < 64
+SELECT DISTINCT g_up.pre, g_ln.src_gid, g_up.d + 1 FROM g_up JOIN g_ln ON g_ln.dst_gid = g_up.dep WHERE g_up.d < 64
 ) SELECT * FROM g_up;
 
 CREATE VIEW g_unl AS

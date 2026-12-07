@@ -111,7 +111,9 @@ meshwork dep add mw-k7f3 mw-9d2a      # mw-k7f3 now needs mw-9d2a
 meshwork dep rm  mw-k7f3 mw-9d2a
 ```
 
-The second id is the target; `dep add <a> --needs <b>` says the same.
+The second id is the target; `dep add <a> --needs <b>` says the same. An
+edge that closes a cycle is refused with the loop it would make; so is a
+batch whose own tasks loop.
 
 `attach <id> <file>` copies a file into `docs/meshwork/attachments/<id>/`
 and records it on the task. It refuses to overwrite without `--force`.
