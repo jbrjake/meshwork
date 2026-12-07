@@ -11,6 +11,7 @@ pub mod cli;
 pub mod clock;
 pub mod cycle;
 pub mod docs;
+pub mod dup_keys;
 pub mod edit;
 pub mod facts;
 pub mod grammar;

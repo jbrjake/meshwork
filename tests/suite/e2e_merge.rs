@@ -486,6 +486,14 @@ fn union_merge_of_two_sets_is_loud() {
     assert!(merged.contains("  - docs/other.md\n"), "B's link:\n{merged}");
     let lint = stdout_of(&meshwork(&b).arg("lint").assert().code(1));
     assert!(lint.contains("duplicate-key"), "{lint}\n{merged}");
+
+    // The repair keeps what both sides linked.
+    meshwork(&b).args(["lint", "--fix"]).assert().success();
+    meshwork(&b).arg("lint").assert().success();
+    let shown = stdout_of(&meshwork(&b).args(["show", &shared]).assert().success());
+    for want in ["category: engine/doors", "doc: README.md", "doc: docs/other.md"] {
+        assert!(shown.contains(want), "{want}:\n{shown}");
+    }
 }
 
 /// One clone refreshes a handoff that ends the frontmatter while the other
@@ -526,4 +534,47 @@ fn union_merge_keeps_a_new_key_out_of_a_refreshed_handoff() {
             .success(),
     );
     assert!(rows.contains(r#""engine/doors","The door check is done."#), "{rows}\n{merged}");
+}
+
+/// A duplicated key that owns lines is repaired with them. The items of a
+/// second list go under the first, so neither side's link is lost; any
+/// other second block goes whole, so none of its lines is left to be read
+/// as the tail of the key above it.
+#[test]
+fn fix_drops_a_duplicated_block_whole() {
+    let (_dir, repo) = git_repo("solo");
+    init_store(&repo);
+    std::fs::create_dir_all(repo.join("docs")).unwrap();
+    for file in ["README.md", "docs/a.md", "docs/other.md"] {
+        std::fs::write(repo.join(file), "# x\n").unwrap();
+    }
+    let id = add_id(&repo, &["add", "Twice merged", "--verify", "exists README.md"]);
+    let path = task_file(&repo, &id);
+    let text = std::fs::read_to_string(&path).unwrap();
+    let merged = "\ndocs:\n  - docs/a.md\nseq: 5\ndocs:\n  - docs/a.md\n  - docs/other.md\n\
+                  handoff: |\n  first brief\nhandoff: |\n  second brief\n  and more\n---\n";
+    std::fs::write(&path, text.replacen("\n---\n", merged, 1)).unwrap();
+
+    let lint = stdout_of(&meshwork(&repo).arg("lint").assert().code(1));
+    assert!(lint.contains("duplicate-key"), "{lint}");
+    meshwork(&repo).args(["lint", "--fix"]).assert().success();
+    meshwork(&repo).arg("lint").assert().success();
+
+    let fixed = std::fs::read_to_string(&path).unwrap();
+    assert!(
+        fixed.contains(
+            "\ndocs:\n  - docs/a.md\n  - docs/other.md\nseq: 5\nhandoff: |\n  first brief\n---\n"
+        ),
+        "{fixed}"
+    );
+    assert!(fixed.contains("verify: exists README.md\n"), "{fixed}");
+    assert!(!fixed.contains("second brief"), "{fixed}");
+    assert!(
+        fixed.contains("lint --fix: joined 1 item of duplicate `docs:` to the first list"),
+        "{fixed}"
+    );
+    assert!(
+        fixed.contains("lint --fix: dropped duplicate `handoff: |` and its 2 lines"),
+        "{fixed}"
+    );
 }

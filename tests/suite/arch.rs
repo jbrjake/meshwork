@@ -13,6 +13,7 @@ const MODEL_MODULES: &[&str] = &[
     "clock.rs",
     "cycle.rs",
     "docs.rs",
+    "dup_keys.rs",
     "edit.rs",
     "facts.rs",
     "grammar.rs",

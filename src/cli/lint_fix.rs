@@ -243,7 +243,9 @@ fn fix_compact(store: &RepoStore, pass: &mut Pass, json: bool) -> Result<(), Str
 }
 
 /// Union merge's signature damage: the same top-level key twice. Keep the
-/// first value, drop the rest, log the repair in the task (MW-I1/I2) —
+/// first value, drop the rest with the lines under it — a second plain
+/// list's items joining the first ([`crate::dup_keys::repair`]) — and log
+/// the repair in the task (MW-I1/I2) —
 /// except a duplicated `status:`, whose true value is derived by
 /// replaying the `## log` (mw-efmgn6b); position falls back only when the
 /// log carries no transitions.
@@ -262,7 +264,7 @@ fn fix_duplicate_keys(store: &RepoStore, pass: &mut Pass) -> Result<(), String> 
             &inv.id,
         );
         let text = located.read()?;
-        let Some((repaired, dropped)) = drop_duplicate_keys(&text) else {
+        let Some((repaired, dropped)) = crate::dup_keys::repair(&text) else {
             continue;
         };
         if !pass.takes(&inv.id) {
@@ -273,7 +275,7 @@ fn fix_duplicate_keys(store: &RepoStore, pass: &mut Pass) -> Result<(), String> 
         // side may land first, and picking it silently loses the other
         // side's transition. The log has the answer: replay it.
         let mut derived = false;
-        if dropped.iter().any(|l| l.starts_with("status:")) {
+        if dropped.iter().any(|d| d.line.starts_with("status:")) {
             if let Some(truth) = status_from_log(&repaired) {
                 repaired = set_scalar(&repaired, "status", Some(truth.as_str()))?;
                 repaired = append_section_entry(
@@ -287,51 +289,16 @@ fn fix_duplicate_keys(store: &RepoStore, pass: &mut Pass) -> Result<(), String> 
                 derived = true;
             }
         }
-        for line in &dropped {
-            if derived && line.starts_with("status:") {
+        for gone in &dropped {
+            if derived && gone.line.starts_with("status:") {
                 continue; // covered by the derivation entry above
             }
-            repaired = append_section_entry(
-                &repaired,
-                "log",
-                &format!("{today} lint --fix: dropped duplicate `{line}` (union merge; kept the first value)"),
-            );
+            repaired =
+                append_section_entry(&repaired, "log", &format!("{today} {}", gone.log_note()));
         }
         located.write(&repaired)?;
     }
     Ok(())
-}
-
-/// Remove second-and-later occurrences of top-level keys in the
-/// frontmatter; returns the repaired text and the dropped lines.
-fn drop_duplicate_keys(text: &str) -> Option<(String, Vec<String>)> {
-    let rest = text.strip_prefix("---\n")?;
-    let end = rest.find("\n---")?;
-    let (fm, tail) = (&rest[..end], &rest[end..]);
-
-    let mut seen = Vec::new();
-    let mut kept = Vec::new();
-    let mut dropped = Vec::new();
-    for line in fm.lines() {
-        let key = line
-            .chars()
-            .next()
-            .filter(char::is_ascii_alphabetic)
-            .and_then(|_| line.split(':').next())
-            .map(ToString::to_string);
-        match key {
-            Some(k) if seen.contains(&k) => dropped.push(line.to_string()),
-            Some(k) => {
-                seen.push(k);
-                kept.push(line);
-            }
-            None => kept.push(line),
-        }
-    }
-    if dropped.is_empty() {
-        return None;
-    }
-    Some((format!("---\n{}{tail}", kept.join("\n")), dropped))
 }
 
 /// Pre-fix `dep add` damage (mw-csdzc20): a flow-style `needs: [...]`

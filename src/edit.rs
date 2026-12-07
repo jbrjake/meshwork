@@ -21,7 +21,7 @@ fn split_frontmatter(text: &str) -> Result<(&str, &str), String> {
 /// followed by another indented line: a block scalar may carry its
 /// paragraph breaks unindented, and the whole of it is one value. Blank
 /// lines after the last indented line belong to whatever follows.
-fn block_end(lines: &[&str], key_at: usize) -> usize {
+pub(crate) fn block_end(lines: &[&str], key_at: usize) -> usize {
     let mut end = key_at + 1;
     let mut i = key_at + 1;
     while i < lines.len() {

@@ -50,7 +50,7 @@ Machine-checked by `verify_meshwork.sh` §6: every MW-* MUST must have a row; `d
 | MW-H4 | `e2e::mirror_status_reports_only` | planned |
 | MW-H5 | `e2e::offline_all` | done |
 | MW-I1 | `e2e::merge_concurrent_worktrees`, `e2e::set_replaces_a_block_value_whole`, `e2e::union_merge_of_two_sets_is_loud`, `e2e::union_merge_keeps_a_new_key_out_of_a_refreshed_handoff` | done |
-| MW-I2 | `e2e::merge_union_poison`, `e2e::invalid_visible` | done |
+| MW-I2 | `e2e::merge_union_poison`, `e2e::invalid_visible`, `e2e::fix_drops_a_duplicated_block_whole` | done |
 | MW-J1 | gate §§1–2 + Cargo.toml dep review (done at B0) | planned |
 | MW-J2 | gate §§4–5 | planned |
 | MW-J3 | `e2e::import_todo_golden`, `e2e::import_nested_checkboxes` + M1.9 pilot checklist (sazed abe358b, 2026-08-07) | done |
