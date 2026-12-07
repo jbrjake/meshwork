@@ -106,6 +106,7 @@ include!("e2e_demo.rs");
 include!("e2e_drop.rs");
 include!("e2e_forgiveness.rs");
 include!("e2e_help.rs");
+include!("e2e_q_help.rs");
 include!("e2e_value_safety.rs");
 include!("e2e_format_marker.rs");
 include!("e2e_graph.rs");

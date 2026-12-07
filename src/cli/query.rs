@@ -26,7 +26,10 @@ fn schema_help() -> String {
     for (table, columns) in crate::tables::SCHEMA {
         let _ = writeln!(out, "  {table:<9} {}", columns.join(", "));
     }
-    out.push_str("\nAlso answered when a query names one (SELECT * never carries them):\n");
+    out.push_str(
+        "\nAlso answered when a query names one — on its own, never beside `*` \
+         (SELECT * never carries them):\n",
+    );
     for n in &crate::reached_for::NAMES {
         let names: Vec<String> = n
             .tables
@@ -41,8 +44,9 @@ fn schema_help() -> String {
         crate::views::VIEWS.join(", ")
     );
     out.push_str(
-        "\nRows are strings; NULL renders empty. With --json the result is the standard \
-         envelope, rows under data.rows:\n  {\"meshwork\": {\"version\": …, \"schema\": …}, \
+        "\nIn text every cell prints as a string and NULL prints empty. With --json cells \
+         keep their types (numbers, booleans, null) in the standard envelope, rows under \
+         data.rows:\n  {\"meshwork\": {\"version\": …, \"schema\": …}, \
          \"verb\": \"q\", \"data\": {\"columns\": [...], \"rows\": [[...], ...]}}",
     );
     out
@@ -261,6 +265,11 @@ pub(crate) fn run_typed_query(ctx: &SessionContext, sql: &str) -> Result<QueryRo
             // an ambiguity they introduced, say. The projection's own
             // refusal is the true one, unless what broke is a name a
             // subquery read from outside itself: that one was always there.
+            // In scope, a name is a column like any other, so `*` carries
+            // it and the query names it twice.
+            Err(e) if e.to_string().contains("unique expression names") => {
+                Err(beside_star(&refused))
+            }
             Err(e)
                 if !crate::reached_for::still_unknown(&e)
                     && !super::query_hints::is_outer_read(&e) =>
@@ -270,6 +279,21 @@ pub(crate) fn run_typed_query(ctx: &SessionContext, sql: &str) -> Result<QueryRo
             settled => settled,
         }
     })
+}
+
+/// The refusal for a reached-for name written beside `*`: the name is
+/// real, so `No field named …` would be false; what to write is its
+/// definition under an alias.
+fn beside_star(refused: &datafusion::error::DataFusionError) -> datafusion::error::DataFusionError {
+    let field = crate::reached_for::field_not_found(refused).unwrap_or_default();
+    let reads = crate::reached_for::NAMES
+        .iter()
+        .find(|n| n.name == field)
+        .map_or(field, |n| n.sql);
+    datafusion::error::DataFusionError::Plan(format!(
+        "`{field}` is answered on its own, never beside `*`: name the columns you want, \
+         or write `{reads} AS {field}`"
+    ))
 }
 
 /// Run SQL over the local store, rows as strings — for sibling verbs

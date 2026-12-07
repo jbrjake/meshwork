@@ -163,8 +163,8 @@ const COLUMNS: &[(&[&str], &str)] = &[
     ),
     (
         &["repo"],
-        "repo is a column of tasks and of the views; \
-         labels, comments, log, covers and edges carry gid (repo#id)",
+        "repo is a column of tasks and of every view but clock, asks (from_repo, to_repo) \
+         and mentions (src_repo); labels, comments, log, covers and edges carry gid (repo#id)",
     ),
 ];
 
