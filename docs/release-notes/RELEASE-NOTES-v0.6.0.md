@@ -129,6 +129,8 @@ The flag is `--cat`, but the batch key and the SQL column are both `category`. T
 - `dep add A B` and `dep rm A B` work without `--needs`.
 - `start` on a task the session already holds says so and exits 0.
 - `block --reason` on a task that's already blocked replaces the reason.
+- `set <id> --label <label>` adds a label to a task that already exists, and `--unlabel <label>` takes one off.
+- Commands that write now lock the store while they do, so two sessions in the same checkout can't write over each other. A command waits up to 30 seconds for the one ahead of it, then gives up without writing anything.
 - `scripts/demo.sh` demonstrates real work now. Its repro closes on the log its test run writes, and its fix closes on a test going green.
 
 ## the agent skill
@@ -144,6 +146,24 @@ It also teaches the habits driving this release:
 * Take answered requests one at a time.
 * If a session has a checklist tool, the task and its steps go on it.
 * Release active tasks when wrapping up, so new sessions pick them up.
+
+## security and data loss fixes
+
+Before this release shipped, it got an adversarial [review](https://github.com/jbrjake/meshwork/blob/v0.6.0/docs/archive/REVIEW-v0.6.0.md). Everything it found is fixed.
+
+- A task file that arrived by merge could run any command on your machine with no approval. A `verify:` like `run cargo test package=--config <file>` handed `cargo` a flag, and `start` and `close` ran it. A `package=` or `target=` value that starts with a dash is now refused.
+- `q` could write files. `COPY … TO` replaced a file on disk and `CREATE TABLE` ran too, under a command the skill lets agents run without asking. `q` and `portfolio q` now refuse SQL that isn't a read.
+- `close` erased any comment or handoff another session wrote to the task while its verification command was running.
+- `set --body` deleted a task's log and comments when the old description had a code fence that was never closed. `add` and `set` now refuse a description like that.
+- `lint --fix` deleted a task file that had a duplicate id and a filename that didn't start with the id, like a copy made by hand. It now renames the copy and gives it a new id.
+- A command given only the store's id prefix, like `drop sa`, acted on the first task in the store. It now says the id isn't found.
+- `set --verify` on a `verify:` that spanned several lines left the old lines in place, so the task had both.
+- A clean `git merge` could damage a task with no error. A docs link from one side landed under a different field, and two handoffs ran together as one. Those merges now leave a duplicate key, which `lint` reports and `lint --fix` repairs.
+  - Also, `lint --fix` used to break the file when the duplicated key was a list. It now joins the two lists.
+- A dependency loop made `lint` and `stats` hang. `dep add` and `add --batch` now refuse a dependency that closes a loop.
+  - `set --parent` refuses one too. `tree` crashed on a task that was its own parent.
+- The plugin's session-start hook moved a project to the new release even when it couldn't save the binary, which broke every command. A failed save now changes nothing.
+  - A partial download left in `~/.meshwork/versions/` was trusted from then on. The hook now runs the binary first, and fetches it again if it doesn't run.
 
 ## fixes
 

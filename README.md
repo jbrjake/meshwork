@@ -479,7 +479,9 @@ The format has a spec, [FORMAT.md](FORMAT.md), that's versioned and self-contain
 
 When a task reaches `done` or `dropped`, to de-clutter, its file moves to `docs/meshwork/archive/` automatically (and moves back on `reopen`). Archived tasks stay loaded and queryable. Dependency resolution, SQL, and the digest are location-blind. Once a hundred archived files have piled up, `lint` says so and `lint --fix` concatenates them into a few bundle files. Once bundled, tasks still `show`, can be queried, and split back out upon `reopen`.
 
-Because tasks are files in git, concurrency is git's problem. Two sessions in separate worktrees can create tasks, comment on the *same* task, and close tasks, then merge without manual conflict resolution. The merge artifacts git can lead to (a duplicated frontmatter key from union-merge, or meshwork's random task ids colliding) get repaired by `lint --fix`. (Tasks also record when they're claimed by someone as active work, but it's not enforced. `prime` tells a session to leave a claim under 24 hours old alone, since a session next door may still be on it, and to finish or release anything older.)
+Because tasks are files in git, concurrency is git's problem. Two sessions in separate worktrees can create tasks, comment on the *same* task, and close tasks, then merge without manual conflict resolution. The merge artifacts git can lead to (a duplicated frontmatter key from union-merge, or meshwork's random task ids colliding) get repaired by `lint --fix`. Two sessions in the same checkout take turns: a command that writes locks the store while it does, and the next one waits for it.
+
+Tasks also record when they're claimed by someone as active work, but it's not enforced. `prime` tells a session to leave a claim under 24 hours old alone, since a session next door may still be on it, and to finish or release anything older.
 
 The `seq` field is the priority: integers with gaps of 10, lower runs sooner.
 
@@ -509,6 +511,8 @@ sa-bbds8pt | 1 | 1
 `unlock` is how many live tasks transitively wait on that one, which is what prime's `unlocks most` reads.
 
 `stats` renders the whole layer as a report: the weekly flow, a close-hazard table saying what fraction of tasks survive each day unclosed, spans by state, the lanes of connected work, and the ten tasks the rest of the store points at most. `prime`'s weather is the same numbers boiled down to a handful of lines. The views are specified in [FORMAT.md](FORMAT.md) next to the file format and pinned by a conformance corpus, so a third-party reader can implement them. `q --help` lists every table and view with its columns.
+
+`q` only reads. SQL that would write a file or change anything, like `COPY … TO` or `CREATE TABLE`, is rejected.
 
 The CLI also has a `--json` output flag for scripts and agents.
 
@@ -639,9 +643,11 @@ echo "v0.5.3" > .meshwork-version     # commit this
 
 VER=$(cat .meshwork-version)
 DEST=~/.meshwork/versions/$VER
-mkdir -p "$DEST"
+TMP=$(mktemp -d)                      # a download that gets cut off stays out of the cache
 curl -fsSL "https://github.com/jbrjake/meshwork/releases/download/$VER/meshwork-$VER-aarch64-apple-darwin.tar.gz" \
-  | tar -xz -C "$DEST"
+  | tar -xz -C "$TMP" \
+  && mkdir -p "$DEST" && mv -f "$TMP/meshwork" "$DEST/meshwork"
+rm -rf "$TMP"
 "$DEST/meshwork" --help
 ```
 
