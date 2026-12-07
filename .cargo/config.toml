@@ -1,0 +1,22 @@
+# The build flags, once, for every invocation: the gate, smoke, a `meshwork close`,
+# a hand-run `cargo test`, rust-analyzer. `RUSTFLAGS` is part of the fingerprint of
+# every unit, so an invocation that set it while another did not would keep a second
+# copy of the whole dependency graph and rebuild it at every flip. Here it is
+# unconditional and identical everywhere; no script exports it. Registry deps are
+# unaffected (`--cap-lints allow`).
+[build]
+rustflags = ["-D", "warnings"]
+rustdocflags = ["-D", "warnings"]
+
+# Intermediate build output (`deps/`, `incremental/`, build-script output, every `.o`
+# and every test binary) goes to `~/.cargo/build/<hash of the workspace path>`,
+# outside this tree: an editor with the project open watches the tree, and Spotlight
+# and TCC cover `~/Documents`, so every object cargo writes under it is work for all
+# three. A template, because cargo expands neither `~` nor `$HOME` in a config value
+# and `{cargo-cache-home}` resolves on each machine. The hash gives each checkout
+# and each worktree a directory of its own.
+#
+# `target/` keeps the final artifacts: `target/debug/meshwork` (the store's shim
+# execs it), `target/release/meshwork`, `doc/`. A path to a binary is the same path
+# with or without this line. `cargo clean` empties both directories.
+build-dir = "{cargo-cache-home}/build/{workspace-path-hash}"

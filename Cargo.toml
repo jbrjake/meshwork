@@ -37,8 +37,17 @@ tempfile = "3"
 name = "startup"
 harness = false
 
-# Baseline hard mode: manifest lints stay warn-heavy so mid-TDD builds pass;
-# warnings-as-errors lives in the gates (verify_meshwork.sh §2).
+# Cargo's default is `debug = 2`: full DWARF for the crate and every dependency.
+# Line tables keep backtraces; dependencies carry none.
+[profile.dev]
+debug = "line-tables-only"
+split-debuginfo = "unpacked"
+
+[profile.dev.package."*"]
+debug = false
+
+# Manifest lints say which lints fire; `.cargo/config.toml` makes every warning an
+# error, in every build.
 [lints.clippy]
 all = { level = "deny", priority = -1 }
 pedantic = { level = "warn", priority = -1 }

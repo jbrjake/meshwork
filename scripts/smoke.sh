@@ -38,8 +38,8 @@ CV=$(grep -m1 '^version' Cargo.toml | sed 's/[^0-9.]//g')
 cargo fmt --all -- --check >/dev/null 2>&1 || { echo "smoke: FAIL formatting (run: cargo fmt)"; exit 1; }
 
 # Fast unit tier only (unit tests live in src/ modules of the library; the binary's harness
-# rides along). No RUSTFLAGS here: flipping flags invalidates the whole dep cache per commit;
-# -D warnings is gate §2's job.
+# rides along). No RUSTFLAGS here: `.cargo/config.toml` sets -D warnings for every build, and
+# a flag exported by a script would keep a second copy of the dep cache.
 OUT=$(cargo test --lib --bins 2>&1); RC=$?
 if [[ $RC -ne 0 ]]; then
   echo "smoke: FAIL tests"

@@ -47,7 +47,10 @@ if ! cargo llvm-cov --version >/dev/null 2>&1; then
 elif ! ls tests/*.rs >/dev/null 2>&1 && ! ls tests/*/main.rs >/dev/null 2>&1 && ! grep -rq '#\[test\]' src/ 2>/dev/null; then
   skip "no tests yet (bootstrap; first red test flips this on)"
 else
-  if PATH="$TEST_PATH" cargo llvm-cov --fail-under-lines 80 >/dev/null 2>&1; then pass; else fail "coverage <80%"; fi
+  # The coverage run's own output (thousands of .profraw files) goes beside cargo's
+  # build directory, outside this tree; .cargo/config.toml cannot name it.
+  COV_DIR="${CARGO_HOME:-$HOME/.cargo}/build/meshwork-llvm-cov"
+  if PATH="$TEST_PATH" CARGO_LLVM_COV_TARGET_DIR="$COV_DIR" cargo llvm-cov --fail-under-lines 80 >/dev/null 2>&1; then pass; else fail "coverage <80%"; fi
 fi
 
 # ---------------------------------------------------------------- §5 file caps 500/750 (house numbers)
