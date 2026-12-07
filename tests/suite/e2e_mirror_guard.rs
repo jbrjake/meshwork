@@ -3,10 +3,11 @@
 // would publish issues/comments for state that may rebase away or never
 // merge. Default branch = local `origin/HEAD` ref, zero network (MW-J6);
 // indeterminate is a refusal too. `[mirror] allow_non_default = true` is
-// the loud escape hatch. The guard rules BEFORE M3 builds the push path.
+// the loud escape hatch. The guard rules BEFORE M3 builds the push path,
+// and until then every refusal says first that there is no push to fix.
 
-/// Off the default branch: refused, both branches named, M3 never reached.
-/// On it: the guard passes through to the honest M3 stub error.
+/// Off the default branch: the guard's refusal names both branches. On
+/// it: the stub error alone.
 #[test]
 fn mirror_branch_guard() {
     let (_g, repo) = git_repo("work");
@@ -31,10 +32,7 @@ fn mirror_branch_guard() {
         err.contains("feature-x") && err.contains("main"),
         "names both branches: {err}"
     );
-    assert!(
-        !err.contains("not built yet"),
-        "guard fires before the stub: {err}"
-    );
+    assert!(err.contains("mirror push refused"), "the guard still rules: {err}");
 
     git(&repo, &["checkout", "-q", "main"]);
     let assert = meshwork(&repo).args(["mirror", "push"]).assert().failure();
@@ -42,6 +40,28 @@ fn mirror_branch_guard() {
     assert!(
         err.contains("not built yet"),
         "on default → through to the stub: {err}"
+    );
+    assert!(!err.contains("mirror push refused"), "nothing held it: {err}");
+}
+
+/// A refusal of the guard names a fix, and the fix earns nothing while
+/// mirror is unbuilt: the first line says so, ahead of the guard's.
+#[test]
+fn mirror_push_says_not_built_first() {
+    let (_g, repo) = git_repo("work");
+    init_store(&repo);
+    let assert = meshwork(&repo).args(["mirror", "push"]).assert().failure();
+    let err = String::from_utf8(assert.get_output().stderr.clone()).unwrap();
+    let mut lines = err.lines();
+    assert_eq!(
+        lines.next(),
+        Some("meshwork: mirror is not built yet; everything else works offline"),
+        "{err}"
+    );
+    let rest: String = lines.collect::<Vec<_>>().join("\n");
+    assert!(
+        rest.contains("nothing to fix until it is") && rest.contains("set-head"),
+        "the guard's verdict follows, as what will hold then: {err}"
     );
 }
 

@@ -27,10 +27,18 @@ pub(crate) fn mirror(args: &MirrorArgs, _json: bool) -> Result<(), String> {
     // The branch guard rules before M3 builds the push path (mw-pvfrpd4)
     // — the guard's contract must not be shaped by what's convenient for
     // the implementation that comes later.
+    // Its refusal names a fix, and no fix earns a push yet: the stub's line
+    // leads, and the guard's verdict follows as what will hold.
+    let not_built = "mirror is not built yet; everything else works offline";
     if let MirrorAction::Push { .. } = &args.action {
-        branch_guard()?;
+        if let Err(held) = branch_guard() {
+            return Err(format!(
+                "{not_built}\nnothing to fix until it is \u{2014} the branch guard will then \
+                 hold a push from here: {held}"
+            ));
+        }
     }
-    Err("mirror is not built yet; everything else works offline".into())
+    Err(not_built.into())
 }
 
 /// mw-pvfrpd4: mirror is append-only and unretractable, so `push` refuses
