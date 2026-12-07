@@ -140,6 +140,7 @@ include!("e2e_session_tally.rs");
 include!("e2e_set.rs");
 include!("e2e_set_docs.rs");
 include!("e2e_set_fields.rs");
+include!("e2e_set_labels.rs");
 include!("e2e_show_docs.rs");
 include!("e2e_show_sibling.rs");
 include!("e2e_sigpipe.rs");

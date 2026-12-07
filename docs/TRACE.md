@@ -74,7 +74,7 @@ Machine-checked by `verify_meshwork.sh` §6: every MW-* MUST must have a row; `d
 | MW-S16 | `conformance::views_golden` (a reopened task in the fixture is not a closure) | done |
 | MW-S17 | `e2e::ready_since_column`, `graph::ready_since_column_rust_matches_view`, `e2e::lint_ready_stale`, `conformance::views_golden` | done |
 | MW-S18 | `e2e::upstream_closures_view_and_bookmark`, `e2e::upstream_closures_view_and_bookmark_rows`, `e2e::upstream_closures_view_and_bookmark_quiet`, `graph::upstream_rust_matches_view`, `conformance::views_golden` | done |
-| MW-L1 | `e2e::add_set_frontmatter_flags`, `e2e::set_docs_replace`, `e2e::set_body_keeps_the_tail_past_an_unclosed_fence`, `e2e::cli_surface_frozen` | done |
+| MW-L1 | `e2e::add_set_frontmatter_flags`, `e2e::set_docs_replace`, `e2e::set_body_keeps_the_tail_past_an_unclosed_fence`, `e2e::set_label_adds_and_unlabel_removes`, `e2e::set_label_keeps_a_block_list_and_what_add_wrote`, `e2e::set_label_refuses_before_it_writes`, `e2e::cli_surface_frozen` | done |
 | MW-L2 | `e2e::ask_surfaced_until_answer_done`, `e2e::ask_resurfaces_on_dropped_answer` | done |
 | MW-L3 | `e2e::prime_inbox_ten_and_verb` | planned |
 | MW-L4 | `e2e::prime_leads_with_a_stale_ask` | done |

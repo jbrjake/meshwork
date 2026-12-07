@@ -59,6 +59,12 @@ pub(crate) struct SetArgs {
     /// repeatable.
     #[arg(long = "relates", value_name = "ID")]
     relates: Vec<String>,
+    /// Cross-cutting label, added; repeatable.
+    #[arg(long = "label", value_name = "LABEL")]
+    label: Vec<String>,
+    /// A label the task carries, removed; repeatable.
+    #[arg(long = "unlabel", value_name = "LABEL")]
+    unlabel: Vec<String>,
     /// Address this task to another repo as an ask (`repo` or `repo#id`),
     /// set or replaced; it stays in this store and surfaces in theirs.
     #[arg(long = "to", value_name = "REPO")]
@@ -132,6 +138,8 @@ fn nothing_to_set(args: &SetArgs) -> bool {
         && args.parent.is_none()
         && args.from.is_none()
         && args.relates.is_empty()
+        && args.label.is_empty()
+        && args.unlabel.is_empty()
         && args.to.is_none()
         && args.answers.is_none()
 }
@@ -159,6 +167,17 @@ fn reject_control_fields(args: &SetArgs) -> Result<(), String> {
     }
     for id in &args.relates {
         crate::cli::reject_controls("relates", id, false)?;
+    }
+    for label in args.label.iter().chain(&args.unlabel) {
+        crate::cli::reject_controls("label", label, false)?;
+        if label.trim().is_empty() {
+            return Err("a label cannot be empty".to_string());
+        }
+    }
+    if let Some(both) = args.label.iter().find(|l| args.unlabel.contains(l)) {
+        return Err(format!(
+            "--label and --unlabel both name {both} — nothing changed"
+        ));
     }
     Ok(())
 }
@@ -204,7 +223,8 @@ pub(crate) fn run(args: &SetArgs, json: bool) -> Result<(), String> {
     if nothing_to_set(args) {
         return Err(
             "nothing to set — pass --seq, --docs, --handoff, --cat, --verify, --title, \
-                    --body, --parent, --from, --relates, --to, and/or --answers"
+                    --body, --parent, --from, --relates, --label, --unlabel, --to, \
+                    and/or --answers"
                 .to_string(),
         );
     }
@@ -263,6 +283,12 @@ pub(crate) fn run(args: &SetArgs, json: bool) -> Result<(), String> {
                 args.id
             );
         }
+        for label in &applied.already_labelled {
+            println!(
+                "{} labels: {label} is already a label, nothing changed",
+                args.id
+            );
+        }
     }
     Ok(())
 }
@@ -275,6 +301,32 @@ struct Applied {
     set: Vec<&'static str>,
     /// `--docs` links the task already carried, left as they were.
     already_linked: Vec<String>,
+    /// `--label` labels the task already carried.
+    already_labelled: Vec<String>,
+}
+
+/// The labels after `--unlabel` takes its own off and `--label` adds
+/// its own, with the added ones the task already carried. A label that is
+/// not there cannot come off.
+fn apply_labels(args: &SetArgs, carried: &[String]) -> Result<(Vec<String>, Vec<String>), String> {
+    let mut labels = carried.to_vec();
+    for label in &args.unlabel {
+        let Some(slot) = labels.iter().position(|l| l == label) else {
+            return Err(format!(
+                "labels: {label} is not among the task's labels — nothing changed"
+            ));
+        };
+        labels.remove(slot);
+    }
+    let mut already = Vec::new();
+    for label in &args.label {
+        if labels.contains(label) {
+            already.push(label.clone());
+        } else {
+            labels.push(label.clone());
+        }
+    }
+    Ok((labels, already))
 }
 
 /// The `--docs` edits in flag order over the links the task carries, as
@@ -336,6 +388,9 @@ fn apply_fields(
     current: &crate::parse::Task,
 ) -> Result<Applied, String> {
     let mut set_fields: Vec<&'static str> = Vec::new();
+    // Read before the first edit: a label that cannot come off refuses
+    // the whole call.
+    let (labels, already_labelled) = apply_labels(args, &current.labels)?;
     if let Some(seq) = args.seq {
         text = set_scalar(&text, "seq", Some(&seq.to_string()))?;
         set_fields.push("seq");
@@ -405,6 +460,15 @@ fn apply_fields(
         text = set_list(&text, "relates", &items)?;
         set_fields.push("relates");
     }
+    if labels != current.labels {
+        // An emptied list takes its key with it.
+        text = if labels.is_empty() {
+            remove_scalar(&text, "labels")?
+        } else {
+            set_list(&text, "labels", &labels)?
+        };
+        set_fields.push("labels");
+    }
     if let Some(to) = &args.to {
         text = set_scalar(&text, "to", Some(&yaml_scalar(to)))?;
         set_fields.push("to");
@@ -417,6 +481,7 @@ fn apply_fields(
         text,
         set: set_fields,
         already_linked,
+        already_labelled,
     })
 }
 

@@ -129,7 +129,7 @@ Keywords MUST / SHOULD / MAY per RFC 2119. IDs are stable; cite as `MW-A1`.
 
 ### L. The session ritual — the inbox, the ask lifecycle, the write surface (director ruling 2026-09-20; argued in `archive/FIELD-STUDY-session-transcripts.md` §2.1–§2.3)
 
-- **MW-L1 (MUST)** `add` and `set` accept `--to`, `--answers` and `--relates`; `set` additionally accepts `--body`, `--parent`, `--from`, and `--docs <old> <new>` replacing a ref in place. Each writes frontmatter in the invoking repo's own store and transmits nothing. DESIGN §15.12 fences transport, not flags.
+- **MW-L1 (MUST)** `add` and `set` accept `--to`, `--answers` and `--relates`; `set` additionally accepts `--body`, `--parent`, `--from`, `--docs <old> <new>` replacing a ref in place, and `--label` and `--unlabel` adding and removing a label. Each writes frontmatter in the invoking repo's own store and transmits nothing. DESIGN §15.12 fences transport, not flags.
 - **MW-L2 (MUST)** An ask surfaces in the addressee's `prime` and `ready` until its answering task is `done`. While that task is `open`, `doing` or `blocked` the ask renders `answered-by <gid> (<status>)`. A `dropped` answer re-surfaces the ask: declining to answer leaves it owed.
 - **MW-L3 (MUST)** `prime` renders up to ten inbound asks, oldest first, and where more exist names the verb that lists them all. A bare "… and N more addressed" is a defect.
 - **MW-L4 (MUST)** An inbound ask past the triage age leads `prime`'s next block, with the local `next →` rendered below it. The order is computed per render; no state records that an ask has led, and no ask is suppressed by having led.

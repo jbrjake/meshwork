@@ -96,10 +96,12 @@ meshwork set mw-k7f3 --verify 'run cargo test door_check'
 meshwork set mw-k7f3 --docs docs/DESIGN.md#doors              # appends a link
 meshwork set mw-k7f3 --docs docs/OLD.md#doors docs/DESIGN.md#doors   # replaces one
 meshwork set mw-k7f3 --handoff @handoff.md
+meshwork set mw-k7f3 --label perf --unlabel ui                # one on, one off
 ```
 
 `--title`, `--body`, `--cat`, `--parent`, `--from`, `--to` and `--answers`
-replace the value; `--relates` appends. A `--parent` that is the task or
+replace the value; `--relates` and `--label` append. `--unlabel` takes
+off a label the task carries and refuses one it does not. A `--parent` that is the task or
 sits under it is refused. An empty `--handoff` or `--body`
 clears it. A retitle never renames the file. `--docs` never leaves a link
 twice: appending one the task has changes nothing and says `is already

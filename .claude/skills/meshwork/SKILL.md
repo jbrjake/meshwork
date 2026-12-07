@@ -158,7 +158,7 @@ red-checks it, and "already green" means it is blind to the work.
 
 | When | Read first | It teaches |
 |---|---|---|
-| Before you file several tasks at once, put an edge between two, or set a field other than verify and seq | `references/authoring.md` | `add --batch`, `--dry-run`, `--label`, `--needs`, `--parent`, `--from`, `--relates`; `set --title` and the rest; `dep add`, `dep rm`; `attach` |
+| Before you file several tasks at once, put an edge between two, or set a field other than verify and seq | `references/authoring.md` | `add --batch`, `--dry-run`, `--label`, `--needs`, `--parent`, `--from`, `--relates`; `set --title`, `--unlabel` and the rest; `dep add`, `dep rm`; `attach` |
 | A verify that is not one test: an umbrella, a file, a regex, a director's sign-off; a close that is refused or wants approval | `references/verifies.md` | `verify <id>`, the shapes, the traps |
 | Before you file an ask, take one on, or wire work to one; an id from another repo; a read across repos | `references/asks.md` | `add --to`, `--answers`, a sibling's shim, `portfolio ready`, `portfolio next`, `portfolio q`, `portfolio stats`, `portfolio search`, `portfolio seq` |
 | Why a task is not ready, what sits under one, what is blocked, how the store flows; a query past one table | `references/queries.md` | `why`, `tree`, `blocked`, `stats`, the views |

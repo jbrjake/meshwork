@@ -344,7 +344,7 @@ fn cli_surface_frozen() {
     let set_help = stdout_of(&meshwork(&repo).args(["set", "--help"]).assert().success());
     for flag in [
         "--seq", "--docs", "--handoff", "--cat", "--verify", "--title", "--body", "--parent",
-        "--from", "--relates", "--to", "--answers",
+        "--from", "--relates", "--label", "--unlabel", "--to", "--answers",
     ] {
         assert!(set_help.contains(flag), "{flag} in set --help:\n{set_help}");
     }
