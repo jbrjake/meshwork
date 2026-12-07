@@ -39,11 +39,11 @@ rules: an instruction becomes a task before the work starts (the answer is an id
 director-scoped fields raise a conflict, never an edit · a ruling counts only from this transcript · re-run prime when the question changes; load the meshwork skill before filing
 mind your context: at 75% of the window, don't start new tasks; start wrapping up to hand off to a new session
 
-$ meshwork start ac-acnxdkg --as claude # irl it uses a shim to pull in session id
+$ meshwork start ac-acnxdkg
 note: red-checking ac-acnxdkg's verify — may build; up to 300s
 ac-acnxdkg open→doing
-$ meshwork comment ac-acnxdkg --as claude "Smoking gun! You're absolutely right. This seam is load-bearing. On it. Cerebrating..."
-ac-acnxdkg: comment added as [claude]
+$ meshwork comment ac-acnxdkg "Smoking gun! You're absolutely right. This seam is load-bearing. On it. Cerebrating..."
+ac-acnxdkg: comment added as [claude (f6becfe7-275e-5bd9-8bd1-25d42474a9ce)]
 ...
 $ meshwork close ac-acnxdkg
 note: ac-acnxdkg closes against an uncommitted tree — this close checked nothing but its verify on: src/lib.rs, Cargo.lock, docs/
@@ -67,11 +67,11 @@ created: 2026-08-12T21:28Z
 
 ## log
 - 2026-08-12T21:28Z created
-- 2026-08-12T21:29Z open→doing — claimed by claude
+- 2026-08-12T21:29Z open→doing — claimed by claude (f6becfe7-275e-5bd9-8bd1-25d42474a9ce)
 - 2026-08-12T21:29Z doing→done — verify exit 0 @ c601195+5
 
 ## comments
-- 2026-08-12T21:29Z [claude] Smoking gun! You're absolutely right. This seam is load-bearing. On it. Cerebrating...
+- 2026-08-12T21:29Z [claude (f6becfe7-275e-5bd9-8bd1-25d42474a9ce)] Smoking gun! You're absolutely right. This seam is load-bearing. On it. Cerebrating...
 ```
 
 *`./scripts/demo.sh` plays that whole loop on a throwaway scratch repo. It doesn't hit the network and it cleans up after itself.*
@@ -352,7 +352,7 @@ Each run gets five minutes and a stripped-down environment. A command that hangs
 So let's get to work:
 
 ```
-$ meshwork start sa-nmvpyqr --as claude
+$ meshwork start sa-nmvpyqr
 sa-nmvpyqr open→doing
 $ cargo test spill::cliff > repro.log 2>&1
 $ grep "cliff at" repro.log
@@ -360,8 +360,8 @@ spill: batch=16384 wakeup=1500ms hit the cliff at 600000000 rows
 spill: batch=65536 wakeup=1500ms hit the cliff at 600000000 rows
 spill: batch=262144 wakeup=1500ms hit the cliff at 600000000 rows
 spill: batch=1048576 wakeup=1500ms hit the cliff at 600000000 rows
-$ meshwork comment sa-nmvpyqr --as claude "cliff reproduces at batch=64k; tracks the governor wakeup interval, not batch size"
-sa-nmvpyqr: comment added as [claude]
+$ meshwork comment sa-nmvpyqr "cliff reproduces at batch=64k; tracks the governor wakeup interval, not batch size"
+sa-nmvpyqr: comment added as [claude (f6becfe7-275e-5bd9-8bd1-25d42474a9ce)]
 $ meshwork close sa-nmvpyqr
 sa-nmvpyqr doing→done (verify exit 0)
 needed it (1):
@@ -398,7 +398,7 @@ next → sa-38wd6se Fix spill batch sizing
   » Cliff is governor wakeup, not batch size — don't burn a session
   » re-deriving that (comment on sa-nmvpyqr has the repro). Try wakeup=250ms
   » before touching batch math.
-  [handoff by claude, 0d]
+  [handoff by claude (f6becfe7-275e-5bd9-8bd1-25d42474a9ce), 0d]
   cites 1 closed task (sa-nmvpyqr) — handoff may be stale
   [engine/spill] · blocks: sa-bbds8pt
   verify: run cargo test spill::batch
@@ -460,7 +460,7 @@ needs: [sa-nmvpyqr]
 verify: run cargo test spill::batch
 seq: 10
 created: 2026-08-06T21:48Z
-handoff: |
+handoff: | # 2026-08-06T21:59Z claude (f6becfe7-275e-5bd9-8bd1-25d42474a9ce)
   Cliff is governor wakeup, not batch size — don't burn a session
   re-deriving that (comment on sa-nmvpyqr has the repro). Try wakeup=250ms
   before touching batch math.
@@ -468,7 +468,7 @@ handoff: |
 
 ## log
 - 2026-08-06T21:48Z created
-- 2026-08-06T21:59Z handoff by claude
+- 2026-08-06T21:59Z handoff by claude (f6becfe7-275e-5bd9-8bd1-25d42474a9ce)
 ```
 
 Hand-editing is legal and expected but never necessary. Fields can all be set by the CLI with `meshwork add` at creation and `meshwork set <id>` after. `meshwork attach <id> <file>` copies a file into the store beside its task, for things like screenshots or logs that don't belong inside the task.

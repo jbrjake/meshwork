@@ -28,9 +28,9 @@ Three stores, mirroring the README's narratives:
   command runs in, until the next such line. Both siblings are registered
   in a scratch portfolio, so the inbound side of an ask resolves.
 
-`MESHWORK_AUTHOR` is `claude`, standing in for the session shim the README
-says supplies the author, so authored lines (`handoff by …`) read as the
-README's world does. Each command runs under a `MESHWORK_TODAY` stamp one
+The `meshwork` on PATH is the session shim (`hooks/meshwork`) over the
+binary under test, in one session with a fixed id, so authored lines
+(`handoff by …`) carry the author a session's verbs write. Each command runs under a `MESHWORK_TODAY` stamp one
 minute after the last: `ready` orders by (seq, created) with no further
 tiebreaker, so same-minute created stamps would leave tied rows to engine
 luck — the README's row order encodes add order, and a distinct minute per
@@ -45,10 +45,17 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import uuid
 from pathlib import Path
 
 ENGINE = Path(__file__).resolve().parent / "demo-engine"
+SHIM = Path(__file__).resolve().parent.parent / "hooks" / "meshwork"
 ID_SEED = "1"
+# The variables the shim reads a session id from, and the one session the
+# README's world runs in: a fixed id, derived and never typed, so every
+# authored line is the same on every run.
+SESSION_ID_VARS = ("CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_BRIDGE_SESSION_ID")
+SESSION_ID = str(uuid.uuid5(uuid.NAMESPACE_DNS, "readme.meshwork"))
 
 MINTED_ID = re.compile(r"\b[a-z]{2}-[a-z0-9]{7}\b")
 HEREDOC = re.compile(r"<<-?\s*'?(\w+)'?")
@@ -87,8 +94,18 @@ class Segment:
         self.expected = expected  # [(lineno, text)] pasted output
 
 
-def transcript_fences(path):
-    """All fenced blocks whose first content line starts `$ `."""
+def is_transcript(fence):
+    return fence[0][1].startswith("$ ")
+
+
+def is_task_file(fence):
+    """A pasted task file: a fence that opens on frontmatter with an id."""
+    return len(fence) > 1 and fence[0][1] == "---" and fence[1][1].startswith("id: ")
+
+
+def readme_fences(path):
+    """The fenced blocks the replay holds, in document order: the
+    transcripts (first content line starts `$ `) and the pasted task files."""
     fences, cur, in_fence = [], None, False
     for n, raw in enumerate(path.read_text().splitlines(), 1):
         if raw.lstrip().startswith("```"):
@@ -98,7 +115,39 @@ def transcript_fences(path):
             continue
         if in_fence:
             cur.append((n, raw))
-    return [f for f in fences if f and f[0][1].startswith("$ ")]
+    return [f for f in fences if f and (is_transcript(f) or is_task_file(f))]
+
+
+def check_task_file(fence, store, id_map, dump):
+    """A pasted task file is the store's file for that id, whole, as it
+    stands at this point of the document. Returns 0, or 1 after reporting
+    the first line that differs."""
+    pasted_id = fence[1][1][len("id: "):].strip()
+    minted = id_map.get(pasted_id, pasted_id)
+    root = store.path / "docs" / "meshwork"
+    paths = [*root.glob(f"{minted}-*.md"), *root.glob(f"archive/{minted}-*.md")]
+    if not paths:
+        print(f"readme-transcripts: FAIL — README.md:{fence[0][0]} pastes {pasted_id}, which the store does not hold")
+        return 1
+    text = paths[0].read_text()
+    if dump:
+        dump.write(f"== {paths[0].name} at README.md:{fence[0][0]}\n{text}\n")
+    actual = [normalize(l) for l in text.rstrip("\n").split("\n")]
+    want = [(n, normalize(apply_map(id_map, t))) for n, t in fence]
+    for i, (lineno, line) in enumerate(want):
+        if i >= len(actual) or actual[i] != line:
+            print(f"readme-transcripts: FAIL — README.md:{lineno} is not line {i + 1} of the task file")
+            print(f"  pasted (normalized): {line}")
+            print("  the file (normalized):")
+            for real in actual:
+                print(f"    {real}")
+            return 1
+    if len(actual) > len(want):
+        print(f"readme-transcripts: FAIL — the task file pasted at README.md:{fence[0][0]} has {len(actual) - len(want)} more line(s)")
+        for real in actual:
+            print(f"    {real}")
+        return 1
+    return 0
 
 
 def split_segments(fence):
@@ -237,12 +286,29 @@ def build_env(tmp):
     env.pop("CARGO_TARGET_DIR", None)  # the scratch crates build inside the tempdir
     bindir = tmp / "bin"
     bindir.mkdir()
-    (bindir / "meshwork").symlink_to(os.environ["MESHWORK_BIN"])
+    shim = bindir / "meshwork"
+    shim.write_text(session_shim(os.environ["MESHWORK_BIN"]))
+    shim.chmod(0o755)
     env["PATH"] = f"{bindir}:{env.get('PATH', '')}"
     env["MESHWORK_PORTFOLIO"] = str(stage_portfolio(tmp))
-    env["MESHWORK_AUTHOR"] = "claude"  # the session shim's job, in the README's world
+    for name in SESSION_ID_VARS:
+        env.pop(name, None)
+    env[SESSION_ID_VARS[0]] = SESSION_ID
     env["MESHWORK_ID_SEED"] = ID_SEED
     return env
+
+
+def session_shim(binary):
+    """The canonical shim with its last line pointed at the binary under test.
+
+    The author every authored line carries is the shim's to supply, so the
+    replay runs the shim's own lines: what it does with a session id is
+    what the README shows, and a change to it changes the replay.
+    """
+    lines = SHIM.read_text().splitlines()
+    assert lines[-1].startswith("exec "), f"{SHIM} no longer ends on its exec line"
+    assert all(v in "\n".join(lines) for v in SESSION_ID_VARS), f"{SHIM} reads other variables"
+    return "\n".join([*lines[:-1], f'exec "{binary}" "$@"']) + "\n"
 
 
 def grow_id_map(id_map, expected, actual_text):
@@ -279,7 +345,8 @@ def fail(seg, fence_line, divergent, actual_lines):
 
 def main():
     readme = Path(sys.argv[1] if len(sys.argv) > 1 else "README.md")
-    fences = transcript_fences(readme)
+    blocks = readme_fences(readme)
+    fences = [f for f in blocks if is_transcript(f)]
     if not fences:
         print(f"readme-transcripts: FAIL — no `$ ` transcript fences in {readme}")
         return 1
@@ -297,13 +364,28 @@ def main():
         }
         sibling = siblings["demo"]
         id_map, ncmds, clock = {}, 0, minute_clock()
+        # README_REPLAY_DUMP=<file>: every command with its whole real
+        # output, the source a pasted line is copied from.
+        dump = open(os.environ["README_REPLAY_DUMP"], "w") if os.environ.get("README_REPLAY_DUMP") else None
 
-        for idx, fence in enumerate(fences):
+        idx = -1
+        for fence in blocks:
+            if is_task_file(fence):
+                if check_task_file(fence, sibling, id_map, dump):
+                    return 1
+                continue
+            idx += 1
             for seg in split_segments(fence):
                 script = apply_map(id_map, seg.script)
                 if idx > 0 and (cd := CD_SIBLING.fullmatch(script.strip())):
                     sibling = siblings[cd.group(1)]
                 store = acme if idx == 0 else sibling
+                # The README models a session: the shim names the author,
+                # with its session id, and no command names one by hand.
+                if re.search(r"(^|\s)--as(\s|=)", script) or "MESHWORK_AUTHOR=" in script:
+                    print(f"readme-transcripts: FAIL — README.md:{seg.lineno} names an author by hand")
+                    print("  the session shim supplies it, with the session id: drop the flag")
+                    return 1
                 store.pre_command(script)
                 env["MESHWORK_TODAY"] = next(clock)
                 proc = subprocess.run(
@@ -312,6 +394,8 @@ def main():
                     text=True, timeout=300,
                 )
                 ncmds += 1
+                if dump:
+                    dump.write(f"$ {script}\n{proc.stdout}\n")
                 if re.search(r"\bmeshwork add\b", script):
                     grow_id_map(id_map, seg.expected, proc.stdout)
                 actual = [normalize(l) for l in proc.stdout.splitlines() if l.strip()]
@@ -329,7 +413,8 @@ def main():
                         return fail(seg, fence[0][0], (lineno, text), actual)
                     cursor += 1
 
-    print(f"readme-transcripts: OK — {len(fences)} fences, {ncmds} commands replayed clean")
+    files = len(blocks) - len(fences)
+    print(f"readme-transcripts: OK — {len(fences)} fences, {ncmds} commands replayed clean, {files} task file(s) as pasted")
     return 0
 
 
