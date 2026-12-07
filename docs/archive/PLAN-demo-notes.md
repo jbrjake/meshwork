@@ -310,7 +310,7 @@ Author `claude (notes-1)`. Before the session, the replay leaves the report and 
     ```
     This mints `$HISTORY`. Then `meshwork dep add $HISTORY --needs $ASK`, and `meshwork why $HISTORY` answers `blocked by 1` and names the ask. The replay asserts the ask's id in that answer. The story never builds the view; it is the asker's half of an ask, a task held until the ask closes.
 18. `meshwork tree $CASE`. Then `meshwork ready` shows the ask under `asks out` and leaves `$HISTORY` out; the replay asserts both.
-19. `meshwork set $ASK --handoff @handoff.md`. The handoff text: "Not sync order: pull-first changed nothing and the close was refused (comments on the case). The laptop's clock runs about five minutes fast and LWW on wall-clock time let its typo fix beat a rewrite made after it; the evidence is attached to the case. When notesync answers, move to its release; the contract test and the case's re-enactment should both go green."
+19. `meshwork reopen $CASE`: the case cannot close until the library answers, so notes-1 releases it before it stops and notes-2 finds it open, held by no session. Then `meshwork set $ASK --handoff @handoff.md`. The handoff text: "Not sync order: pull-first changed nothing and the close was refused (comments on the case). The laptop's clock runs about five minutes fast and LWW on wall-clock time let its typo fix beat a rewrite made after it; the evidence is attached to the case. When notesync answers, move to its release; the contract test and the case's re-enactment should both go green."
 
 **Commit and tag**
 20. Patch `1d-app-wait-on-ask` marks `reported_gate_rewrite_survives` and `causal_order_survives_fast_clock` with `#[ignore = "waits on @ASK@"]`; the `patch` helper writes `$ASK` in place of the placeholder.
@@ -372,7 +372,7 @@ Author `claude (notes-2)`.
 
 1. `meshwork prime`. It shows:
    - `spec moved under 1 live task ($ASK)`
-   - `doing $CASE … [claimed: claude (notes-1)]`
+   - no `doing` row and no line about a claim: notes-1 released the case
    - under `asks out (1)`: `$ASK → meshwork-demo-notes-sync … answered-by meshwork-demo-notes-sync#$ANSWER (done)`
 
    The replay asserts all three lines appear. Then `meshwork show $ASK` prints notes-1's handoff, and the replay asserts its first sentence.
@@ -382,7 +382,7 @@ Author `claude (notes-2)`.
    - `re-open candidates (1)`: `$LABEL` (sync-1 repinned S4 in Beat 2)
 
    The replay asserts both rows.
-4. Patch `3a-app-notesync-v0.2`: tag `v0.2.0` in Cargo.toml, and the two `#[ignore = "waits on @ASK@"]` lines removed. Then `cargo build` once, so the v0.2.0 fetch and the `Cargo.lock` update happen in the replay, not inside a verify run, whose environment keeps only `PATH`, `HOME`, `CARGO_HOME` and `TMPDIR`. `Cargo.lock` is committed with the bump.
+4. `meshwork start $CASE`: the move to v0.2.0 is the case's own fix, and notes-2 takes up the case notes-1 released. Then patch `3a-app-notesync-v0.2`: tag `v0.2.0` in Cargo.toml, and the two `#[ignore = "waits on @ASK@"]` lines removed. Then `cargo build` once, so the v0.2.0 fetch and the `Cargo.lock` update happen in the replay, not inside a verify run, whose environment keeps only `PATH`, `HOME`, `CARGO_HOME` and `TMPDIR`. `Cargo.lock` is committed with the bump.
 5. `meshwork cover $ASK --repin`, then `meshwork close $ASK`. The contract test is green. Then `meshwork ready` lists `$HISTORY`: closing the ask released the task notes-1 held behind it. The replay asserts the line.
 6. `meshwork reopen $LABEL`, a comment from `label-reopen.md`, then `meshwork set $LABEL --parent $CASE`. The task was done right at day 0; it reopens because the clause it pins changed. The comment says how this differs from what day 0 accepted: day 0 allowed "edited in N minutes" for a change another device made on a fast clock, and now the phone's own edit, made a moment ago on a correct clock, reads that way.
 7. Patch `3b-app-label-test`: `edited_label_never_reads_ahead`. The phone stores the laptop's fast-stamped change, then writes its own; its `list` must not read "edited in …". The replay runs the test once to show the failure line, which reads `edited in 5 minutes`.
