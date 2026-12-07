@@ -6,7 +6,7 @@ category: core/lint
 seq: 330
 verify: run cargo test e2e::lint_explain_refuses_an_unknown_code
 docs:
-  - docs/pending/REVIEW-v0.6.0.md#sloppy
+  - docs/archive/REVIEW-v0.6.0.md#sloppy
 status: done
 created: 2026-12-06T16:49Z
 ---

@@ -10,6 +10,7 @@ Ruled, shipped or superseded:
 - `PLAN-demo-notes.md`: the plan the full demo was built from: the story, the three repos and the beats. The demo is the three public repos `scripts/demo-full.sh` clones.
 - `PLAN-proposals-implementation.md`: the queue built from the six proposal documents, written 2026-09-07; §3 is the ledger of the director's rulings on them.
 - `PROPOSAL-analytics.md`: the derived projection and `stats`, written 2026-09-06; REQUIREMENTS §S is what was ruled in.
+- `REVIEW-v0.6.0.md`: the adversarial review of the v0.6.0 release, written 2026-12-06: 5 critical findings, 13 logic, 6 sloppy, every one fixed. `meshwork tree mw-t3v897v` lists the task for each.
 - `PROPOSAL-spec-traceability.md`: `covers:` and the spec verbs, written 2026-08-14; REQUIREMENTS §T is what was ruled in.
 
 Measurements:

@@ -6,7 +6,7 @@ category: core/lifecycle
 seq: 140
 verify: run cargo test e2e::close_says_an_open_director_question_went_unanswered
 docs:
-  - docs/pending/REVIEW-v0.6.0.md#logic
+  - docs/archive/REVIEW-v0.6.0.md#logic
 status: done
 created: 2026-12-06T16:49Z
 blocked-reason:

@@ -5,7 +5,7 @@ parent: mw-sk392hz
 category: core/edit
 seq: 110
 verify: run cargo test e2e::set_replaces_a_block_value_whole
-docs: [docs/pending/REVIEW-v0.6.0.md#logic, FORMAT.md]
+docs: [docs/archive/REVIEW-v0.6.0.md#logic, FORMAT.md]
 status: done
 created: 2026-12-06T16:49Z
 ---

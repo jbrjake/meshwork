@@ -10,14 +10,11 @@ docs:
   - CLAUDE.md#the-rest-of-the-tree
 status: open
 created: 2026-12-03T16:27Z
-handoff: | # 2026-12-07T16:57Z claude (0556ebc0-2c54-42f1-a0c9-a06a664fc481)
+handoff: | # 2026-12-07T17:08Z claude (0556ebc0-2c54-42f1-a0c9-a06a664fc481)
   Before this task, what the last session left (2026-12-07): every finding
   of the v0.6.0 review is fixed and its umbrella closed, each on its own
-  green gate and commit. None is pushed. `docs/pending/REVIEW-v0.6.0.md`
-  still sits under pending with a line that says it waits on which
-  findings
-  are fixed before the cut; all are, so where the document goes now is the
-  director's to say.
+  green gate and commit. None is pushed. The review itself is closed out:
+  it is `docs/archive/REVIEW-v0.6.0.md`, and nothing about it is open.
   
   What those fixes left that later work can lean on:
   - `store_lock::hold` / `release` / `write`: a writing verb holds an
@@ -115,6 +112,8 @@ notes for shipped releases.
 - 2026-12-03T17:05Z handoff by claude (8ca3d4bd-dd77-4370-be28-b6deced49127)
 - 2026-12-03T17:05Z handoff by claude (8ca3d4bd-dd77-4370-be28-b6deced49127)
 - 2026-12-07T16:57Z handoff by claude (0556ebc0-2c54-42f1-a0c9-a06a664fc481)
+- 2026-12-07T17:07Z handoff by claude (0556ebc0-2c54-42f1-a0c9-a06a664fc481)
+- 2026-12-07T17:08Z handoff by claude (0556ebc0-2c54-42f1-a0c9-a06a664fc481)
 
 ## comments
 - 2026-12-05T18:49Z [claude (f336fb25-621f-44d2-9915-49904302cd1d)] Five documents this task's body names as keeping the old word moved on 2026-12-05 and are now under docs/archive/: ASKS-analytics-and-field-study, FIELD-STUDY-session-transcripts, PLAN-proposals-implementation, PROPOSAL-analytics, PROPOSAL-spec-traceability. docs/reveal-prep.md had four sentences reworded the same day; its count of the old word is unchanged.

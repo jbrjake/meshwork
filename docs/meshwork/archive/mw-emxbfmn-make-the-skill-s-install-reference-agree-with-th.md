@@ -5,7 +5,7 @@ parent: mw-2xxacs1
 category: docs/skill
 seq: 360
 verify: lacks .claude/skills/meshwork/references/install.md /never installs globally/
-docs: [docs/pending/REVIEW-v0.6.0.md#sloppy, .claude/skills/meshwork/references/install.md]
+docs: [docs/archive/REVIEW-v0.6.0.md#sloppy, .claude/skills/meshwork/references/install.md]
 status: done
 created: 2026-12-06T16:49Z
 ---

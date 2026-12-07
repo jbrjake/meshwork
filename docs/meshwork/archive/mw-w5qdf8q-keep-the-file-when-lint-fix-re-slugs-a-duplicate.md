@@ -6,7 +6,7 @@ category: core/lint
 seq: 30
 verify: run cargo test e2e::fix_keeps_a_duplicate_named_without_its_id
 docs:
-  - docs/pending/REVIEW-v0.6.0.md#critical
+  - docs/archive/REVIEW-v0.6.0.md#critical
 status: done
 created: 2026-12-06T16:49Z
 ---

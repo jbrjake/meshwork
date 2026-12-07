@@ -6,7 +6,7 @@ category: core/claims
 seq: 130
 verify: run cargo test e2e::claim_identity_is_one_chain
 docs:
-  - docs/pending/REVIEW-v0.6.0.md#logic
+  - docs/archive/REVIEW-v0.6.0.md#logic
 status: done
 created: 2026-12-06T16:49Z
 blocked-reason:

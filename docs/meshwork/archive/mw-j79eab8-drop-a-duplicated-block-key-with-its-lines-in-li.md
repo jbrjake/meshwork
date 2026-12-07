@@ -6,7 +6,7 @@ category: core/lint
 seq: 200
 verify: run cargo test e2e::fix_drops_a_duplicated_block_whole
 docs:
-  - docs/pending/REVIEW-v0.6.0.md#logic
+  - docs/archive/REVIEW-v0.6.0.md#logic
 status: done
 created: 2026-12-06T16:49Z
 ---

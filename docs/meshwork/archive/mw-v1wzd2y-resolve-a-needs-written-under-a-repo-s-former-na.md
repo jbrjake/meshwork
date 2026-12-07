@@ -5,7 +5,7 @@ parent: mw-sk392hz
 category: core/query
 seq: 240
 verify: run cargo test e2e::portfolio_ready_resolves_a_former_repo_name
-docs: [docs/pending/REVIEW-v0.6.0.md#logic, docs/DESIGN-meshwork.md]
+docs: [docs/archive/REVIEW-v0.6.0.md#logic, docs/DESIGN-meshwork.md]
 status: done
 created: 2026-12-06T16:49Z
 ---

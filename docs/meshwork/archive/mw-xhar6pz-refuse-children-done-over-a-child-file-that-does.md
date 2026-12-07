@@ -6,7 +6,7 @@ category: core/verify
 seq: 230
 verify: run cargo test e2e::children_done_refuses_an_unreadable_child
 docs:
-  - docs/pending/REVIEW-v0.6.0.md#logic
+  - docs/archive/REVIEW-v0.6.0.md#logic
 status: done
 created: 2026-12-06T16:49Z
 ---

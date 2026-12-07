@@ -6,7 +6,7 @@ category: core/edit
 seq: 340
 verify: run cargo test e2e::add_refuses_a_value_that_breaks_the_file
 docs:
-  - docs/pending/REVIEW-v0.6.0.md#sloppy
+  - docs/archive/REVIEW-v0.6.0.md#sloppy
 status: done
 created: 2026-12-06T16:49Z
 ---

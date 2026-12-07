@@ -5,7 +5,7 @@ parent: mw-sk392hz
 category: core/edit
 seq: 190
 verify: run cargo test e2e::union_merge_of_two_sets_is_loud
-docs: [docs/pending/REVIEW-v0.6.0.md#logic, FORMAT.md]
+docs: [docs/archive/REVIEW-v0.6.0.md#logic, FORMAT.md]
 status: done
 created: 2026-12-06T16:49Z
 ---

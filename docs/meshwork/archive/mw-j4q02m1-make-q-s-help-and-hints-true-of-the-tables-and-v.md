@@ -6,7 +6,7 @@ category: core/query
 seq: 350
 verify: run cargo test e2e::q_help_and_hints_hold
 docs:
-  - docs/pending/REVIEW-v0.6.0.md#sloppy
+  - docs/archive/REVIEW-v0.6.0.md#sloppy
 status: done
 created: 2026-12-06T16:49Z
 ---

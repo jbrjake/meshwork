@@ -6,7 +6,7 @@ category: meta/release
 seq: 6
 verify: children done
 docs:
-  - docs/pending/REVIEW-v0.6.0.md#critical
+  - docs/archive/REVIEW-v0.6.0.md#critical
 status: done
 created: 2026-12-06T16:49Z
 ---

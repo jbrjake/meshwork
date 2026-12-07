@@ -5,11 +5,11 @@ category: meta/release
 seq: 5
 verify: children done
 docs:
-  - docs/pending/REVIEW-v0.6.0.md
+  - docs/archive/REVIEW-v0.6.0.md
 status: done
 created: 2026-12-06T16:49Z
 ---
-Umbrella over every finding of the adversarial review of v0.6.0. Three groups under it: critical, logic, sloppy. Each child names its finding by number in docs/pending/REVIEW-v0.6.0.md, where the reproduction is.
+Umbrella over every finding of the adversarial review of v0.6.0. Three groups under it: critical, logic, sloppy. Each child names its finding by number in docs/archive/REVIEW-v0.6.0.md, where the reproduction is.
 
 ## log
 - 2026-12-06T16:49Z created

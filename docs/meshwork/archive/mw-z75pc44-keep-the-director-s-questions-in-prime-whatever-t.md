@@ -5,7 +5,7 @@ parent: mw-sk392hz
 category: product/prime
 seq: 210
 verify: run cargo test e2e::prime_keeps_questions_under_a_long_weather
-docs: [docs/pending/REVIEW-v0.6.0.md#logic, docs/DESIGN-meshwork.md]
+docs: [docs/archive/REVIEW-v0.6.0.md#logic, docs/DESIGN-meshwork.md]
 status: done
 created: 2026-12-06T16:49Z
 ---

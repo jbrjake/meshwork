@@ -6,7 +6,7 @@ category: core/graph
 seq: 90
 verify: run cargo test e2e::parent_cycle_is_refused_and_tree_ends
 docs:
-  - docs/pending/REVIEW-v0.6.0.md#logic
+  - docs/archive/REVIEW-v0.6.0.md#logic
 status: done
 created: 2026-12-06T16:49Z
 ---

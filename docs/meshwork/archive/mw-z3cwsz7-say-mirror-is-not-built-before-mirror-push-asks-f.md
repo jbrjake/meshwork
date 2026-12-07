@@ -6,7 +6,7 @@ category: core/cli
 seq: 280
 verify: run cargo test e2e::mirror_push_says_not_built_first
 docs:
-  - docs/pending/REVIEW-v0.6.0.md#sloppy
+  - docs/archive/REVIEW-v0.6.0.md#sloppy
 status: done
 created: 2026-12-06T16:49Z
 ---

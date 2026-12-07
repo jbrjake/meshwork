@@ -6,7 +6,7 @@ category: core/lint
 seq: 270
 verify: run cargo test e2e::fix_rewrites_the_docs_link_once
 docs:
-  - docs/pending/REVIEW-v0.6.0.md#logic
+  - docs/archive/REVIEW-v0.6.0.md#logic
 status: done
 created: 2026-12-06T16:49Z
 ---

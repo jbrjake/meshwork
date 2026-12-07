@@ -3,7 +3,7 @@ id: mw-5mfaekv
 title: "Review the v0.6.0 release adversarially — critical bugs, security holes, logic errors and sloppiness, written up for the director"
 status: done
 category: meta/release
-verify: exists docs/pending/REVIEW-v0.6.0.md
+verify: exists docs/archive/REVIEW-v0.6.0.md
 docs:
   - docs/release-notes/RELEASE-NOTES-v0.6.0.md
 seq: 5

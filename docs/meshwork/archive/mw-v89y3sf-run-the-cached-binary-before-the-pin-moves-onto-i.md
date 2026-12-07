@@ -5,7 +5,7 @@ parent: mw-sk392hz
 category: plugin/hook
 seq: 160
 verify: run cargo test e2e::plugin_upgrade_refetches_a_binary_that_cannot_run
-docs: [docs/pending/REVIEW-v0.6.0.md#logic, .claude/skills/meshwork/references/install.md]
+docs: [docs/archive/REVIEW-v0.6.0.md#logic, .claude/skills/meshwork/references/install.md]
 status: done
 created: 2026-12-06T16:49Z
 ---

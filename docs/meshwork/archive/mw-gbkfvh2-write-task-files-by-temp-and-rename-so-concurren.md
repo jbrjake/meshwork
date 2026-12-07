@@ -6,7 +6,7 @@ category: core/store
 seq: 250
 verify: run cargo test e2e::concurrent_writes_all_land
 docs:
-  - docs/pending/REVIEW-v0.6.0.md#logic
+  - docs/archive/REVIEW-v0.6.0.md#logic
 status: done
 created: 2026-12-06T16:49Z
 ---

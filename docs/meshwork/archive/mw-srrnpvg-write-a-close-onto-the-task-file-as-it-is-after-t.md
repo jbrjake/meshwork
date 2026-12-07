@@ -6,7 +6,7 @@ category: core/lifecycle
 seq: 50
 verify: run cargo test e2e::close_keeps_writes_made_during_the_verify
 docs:
-  - docs/pending/REVIEW-v0.6.0.md#critical
+  - docs/archive/REVIEW-v0.6.0.md#critical
 status: done
 created: 2026-12-06T16:49Z
 ---

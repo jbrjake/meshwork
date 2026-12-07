@@ -5,7 +5,7 @@ parent: mw-hj3sx0k
 category: core/verify
 seq: 10
 verify: run cargo test e2e::scoping_value_refuses_a_leading_dash
-docs: [docs/pending/REVIEW-v0.6.0.md#critical, docs/DESIGN-meshwork.md#12b-trust-boundary-verify-is-untrusted-input-ruled-2026-08-07]
+docs: [docs/archive/REVIEW-v0.6.0.md#critical, docs/DESIGN-meshwork.md#12b-trust-boundary-verify-is-untrusted-input-ruled-2026-08-07]
 status: done
 created: 2026-12-06T16:49Z
 ---

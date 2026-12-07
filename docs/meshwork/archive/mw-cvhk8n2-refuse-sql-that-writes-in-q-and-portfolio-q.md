@@ -5,7 +5,7 @@ parent: mw-hj3sx0k
 category: core/query
 seq: 60
 verify: run cargo test e2e::q_refuses_statements_that_write
-docs: [docs/pending/REVIEW-v0.6.0.md#critical, .claude/skills/meshwork/references/asks.md]
+docs: [docs/archive/REVIEW-v0.6.0.md#critical, .claude/skills/meshwork/references/asks.md]
 status: done
 created: 2026-12-06T16:49Z
 ---

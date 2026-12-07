@@ -4,7 +4,7 @@ Reviewed at `8bde729`, 142 commits past `v0.5.3`, on 2026-12-06. Scope: critical
 
 Each finding marked **re-run** was reproduced twice in scratch repos with the HEAD binary: once by a reviewer, once independently. **Reviewer only** means one reproduction, not repeated. "In v0.5.3" means the defect predates this release and ships in it unchanged.
 
-Waits on the director: which of these are fixed before the cut.
+Every finding is fixed; `meshwork tree mw-t3v897v` lists the task for each.
 
 ## Critical
 
