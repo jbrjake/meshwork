@@ -114,6 +114,54 @@ pub(super) fn started_elsewhere<'a>(
     rows
 }
 
+/// Whose `doing` tasks are whose, by the chain `start` claims by, so a
+/// claim reads here as it was made: the claims another holds, and the line
+/// for the ones held under a standing name. An author that cannot be read
+/// has claimed nothing, so it holds nothing — the digest never fails over
+/// who is asking.
+pub(super) fn claims<'a>(
+    root: &std::path::Path,
+    tasks: &[&'a Task],
+    now: &str,
+) -> (Vec<Started<'a>>, Option<String>) {
+    let who = super::session::Claimant::resolve(root, None).ok().flatten();
+    let standing = who.as_ref().and_then(|w| under_standing_name(tasks, w));
+    let me = who.map(|w| w.name);
+    (started_elsewhere(tasks, me.as_deref(), now), standing)
+}
+
+/// The `doing` tasks claimed under the store's default author, when that is
+/// who this session is: the name is shared by every session without one of
+/// its own, so the line says the tasks may be this session's and that it
+/// cannot know.
+fn under_standing_name(tasks: &[&Task], who: &super::session::Claimant) -> Option<String> {
+    if !who.standing {
+        return None;
+    }
+    let mut ids: Vec<&str> = tasks
+        .iter()
+        .filter(|t| t.status == Status::Doing && t.claimed_by.as_deref() == Some(&who.name))
+        .map(|t| t.id.as_str())
+        .collect();
+    if ids.is_empty() {
+        return None;
+    }
+    if ids.len() > ROWS {
+        ids.truncate(ROWS);
+        ids.push("\u{2026}");
+    }
+    // Name and ids first, so the clamp can only cost the explanation.
+    Some(clamp_bytes(
+        &format!(
+            "doing under {}, the store's default author: {} \u{2014} yours only if this \
+             session started them; no session author is set",
+            crate::cli::sanitize(&who.name),
+            ids.join(", ")
+        ),
+        LINE_CLAMP,
+    ))
+}
+
 /// The block. First the claims a session may still hold, as one line: the
 /// weather has their titles and claimants, so the line is the instruction
 /// and `shown` ids with their ages. Then the work that was left: the line

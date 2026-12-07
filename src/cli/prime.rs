@@ -150,7 +150,7 @@ pub(crate) fn run(args: &PrimeArgs, json: bool) -> Result<(), String> {
         .and_then(|r| tasks.iter().find(|t| t.id == r[0]).copied());
     let cited = cited_by_next(&store, &foreign, next_task);
     let lead_ask = lead_ask(&inbox, &today);
-    let next_block = next_block_lines(
+    let mut next_block = next_block_lines(
         &tasks,
         queue,
         &cited,
@@ -159,13 +159,10 @@ pub(crate) fn run(args: &PrimeArgs, json: bool) -> Result<(), String> {
         scope_line.as_deref(),
         &today,
     );
-    // Whose `doing` tasks are whose: a session author that cannot be read
-    // has claimed nothing, so it holds nothing — the digest never fails
-    // over who is asking.
-    let me = super::session::author().ok().flatten();
     // To the minute: a claim under a day old is told apart from an older one.
     let now = crate::clock::stamp();
-    let doing_elsewhere = super::prime_doing::started_elsewhere(&tasks, me.as_deref(), &now);
+    let (doing_elsewhere, standing) = super::prime_doing::claims(&root, &tasks, &now);
+    next_block.splice(0..0, standing);
     let director_questions = super::prime_director::held(&tasks, &today);
     let also_ready = also_ready_lines(&tasks, queue);
     let shim = crate::lint_shim::drift(&root);

@@ -20,7 +20,7 @@ fn start_names_linked_docs() {
             "docs/SPEC.md#hinges", "--verify", "true",
         ],
     );
-    let out = stdout_of(&meshwork(&repo).args(["start", &two]).assert().success());
+    let out = stdout_of(&meshwork(&repo).args(["start", &two, "--as", "maya"]).assert().success());
     assert_eq!(
         out,
         format!("{two} open→doing\ndocs: 2 linked — show {two} --docs prints them\n")
@@ -30,14 +30,14 @@ fn start_names_linked_docs() {
         &repo,
         &["add", "Oil the hinge", "--docs", "docs/SPEC.md#hinges", "--verify", "true"],
     );
-    let out = stdout_of(&meshwork(&repo).args(["start", &one]).assert().success());
+    let out = stdout_of(&meshwork(&repo).args(["start", &one, "--as", "maya"]).assert().success());
     assert_eq!(
         out,
         format!("{one} open→doing\ndocs: 1 linked — show {one} --docs prints it\n")
     );
 
     let none = add_task(&repo, "No links");
-    let out = stdout_of(&meshwork(&repo).args(["start", &none]).assert().success());
+    let out = stdout_of(&meshwork(&repo).args(["start", &none, "--as", "maya"]).assert().success());
     assert_eq!(out, format!("{none} open→doing\n"));
 
     // `--json` carries the count, zero included; the other transitions
@@ -96,7 +96,7 @@ fn start_shows_unwired_mentions() {
         ],
     );
 
-    let out = stdout_of(&meshwork(&repo).args(["start", &run]).assert().success());
+    let out = stdout_of(&meshwork(&repo).args(["start", &run, "--as", "maya"]).assert().success());
     let mut rows = [
         format!("  {allocator}  Fix the allocator  [open]"),
         format!("  {rig}  Tune the rig  [doing]"),
@@ -146,7 +146,7 @@ fn start_shows_unwired_mentions() {
     );
 
     // Nothing named, nothing listed.
-    let out = stdout_of(&meshwork(&repo).args(["start", &wired]).assert().success());
+    let out = stdout_of(&meshwork(&repo).args(["start", &wired, "--as", "maya"]).assert().success());
     assert_eq!(out, format!("{wired} open→doing\n"));
 }
 

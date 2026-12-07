@@ -82,7 +82,9 @@ pub(crate) fn start(args: &StartArgs, json: bool) -> Result<(), String> {
     // is the first unit of the work itself. Waive stays a close-time
     // concept for the genuinely unverifiable; this is the not-yet-specified.
     let tasks_dir = root.join("docs").join("meshwork");
-    let claimant = super::notes::resolve_author(&root, args.author.as_deref())?;
+    let who = super::session::Claimant::resolve(&root, args.author.as_deref())?;
+    let standing = who.as_ref().is_some_and(|w| w.standing);
+    let claimant = who.map(|w| w.name);
     // The claimant lands in `claimed-by:` frontmatter — same door
     // (mw-3tzfqmq), whichever link of the identity chain supplied it.
     if let Some(claimant) = claimant.as_deref() {
@@ -97,7 +99,7 @@ pub(crate) fn start(args: &StartArgs, json: bool) -> Result<(), String> {
             // unclaimed one is nobody's: both fall through to the gate.
             if let Some(holder) = claimant.as_deref() {
                 if t.status == Status::Doing && t.claimed_by.as_deref() == Some(holder) {
-                    held(&args.id, holder, json);
+                    held(&args.id, holder, standing, json);
                     return Ok(());
                 }
             }
@@ -128,15 +130,33 @@ pub(crate) fn start(args: &StartArgs, json: bool) -> Result<(), String> {
         Status::Doing,
         carry,
         json,
-    )
+    )?;
+    if let (true, false, Some(name)) = (standing, json, claimant.as_deref()) {
+        println!(
+            "claimed as {}, {}",
+            crate::cli::sanitize(name),
+            super::session::Claimant::STANDING
+        );
+    }
+    Ok(())
 }
 
-/// `start` on a task its claimant already holds: nothing is written.
-fn held(id: &str, holder: &str, json: bool) {
+/// `start` on a task its claimant already holds: nothing is written. Under
+/// a standing name the holder may be another session, and that is said.
+fn held(id: &str, holder: &str, standing: bool, json: bool) {
     if json {
-        crate::cli::emit_json(
-            "start",
-            &serde_json::json!({ "id": id, "from": "doing", "to": "doing", "held": true }),
+        let mut data =
+            serde_json::json!({ "id": id, "from": "doing", "to": "doing", "held": true });
+        if standing {
+            data["told_apart"] = serde_json::Value::Bool(false);
+        }
+        crate::cli::emit_json("start", &data);
+    } else if standing {
+        println!(
+            "{id} is already doing \u{2014} claimed by {}, {}; leave it unless this session \
+             started it",
+            crate::cli::sanitize(holder),
+            super::session::Claimant::STANDING
         );
     } else {
         println!(

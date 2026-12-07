@@ -69,6 +69,64 @@ fn claim_identity_chain_env_then_config() {
     assert!(file_text(&repo, &b).contains("claimed-by: Fixture User"));
 }
 
+/// Director ruling 2026-12-07: `start` and `prime` read who is asking by
+/// one chain, and say when the name is the store's default author — a
+/// person's standing name, which cannot tell one session from another.
+/// Before, `prime` read the environment only: with no session author it
+/// told the claimant to leave its own task, and a second `start` was told
+/// `nothing changed` as if the first session had asked twice.
+#[test]
+fn claim_identity_is_one_chain() {
+    let (_g, repo) = git_repo("work");
+    init_store(&repo);
+    let id = add_task(&repo, "Claimed under the default");
+    let prime = |author: Option<&str>| {
+        let mut cmd = meshwork(&repo);
+        cmd.arg("prime");
+        if let Some(a) = author {
+            cmd.env("MESHWORK_AUTHOR", a);
+        }
+        stdout_of(&cmd.assert().success())
+    };
+
+    // start under the default: the claim lands, and a line of its own says
+    // what the name cannot do.
+    let out = stdout_of(&meshwork(&repo).args(["start", &id]).assert().success());
+    assert!(out.starts_with(&format!("{id} open→doing")), "the transition line keeps its bytes: {out}");
+    assert!(
+        out.contains("Fixture User") && out.contains("default author") && out.contains("told apart"),
+        "{out}"
+    );
+
+    // A second start under the same name is not told it already holds it.
+    let again = stdout_of(&meshwork(&repo).args(["start", &id]).assert().success());
+    assert!(again.contains("is already doing"), "{again}");
+    assert!(again.contains("default author") && again.contains("told apart"), "{again}");
+    assert!(!again.contains("nothing changed"), "it cannot know this session holds it: {again}");
+
+    // prime under the same name: the task is not another session's to
+    // leave, and one line says why it cannot say whose it is.
+    let digest = prime(None);
+    assert!(!digest.contains("may be running"), "{digest}");
+    let line = digest.lines().find(|l| l.contains("default author")).unwrap_or_default();
+    assert!(line.contains(&id) && line.contains("Fixture User"), "{digest}");
+
+    // A session author is told apart as before, on both sides.
+    assert!(prime(Some("sess-b")).contains("may be running"), "another session leaves it");
+    let own = add_task(&repo, "Claimed by a session");
+    let out = stdout_of(
+        &meshwork(&repo).args(["start", &own]).env("MESHWORK_AUTHOR", "sess-a").assert().success(),
+    );
+    assert!(!out.contains("default author"), "{out}");
+    let again = stdout_of(
+        &meshwork(&repo).args(["start", &own]).env("MESHWORK_AUTHOR", "sess-a").assert().success(),
+    );
+    assert!(again.contains("nothing changed"), "{again}");
+    let digest = prime(Some("sess-a"));
+    assert!(!digest.contains("default author"), "{digest}");
+    assert!(digest.contains("may be running"), "the default's claim is another's: {digest}");
+}
+
 #[test]
 fn claim_absent_identity_starts_unclaimed() {
     let (_g, repo) = git_repo("work");

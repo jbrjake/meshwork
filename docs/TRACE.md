@@ -35,7 +35,7 @@ Machine-checked by `verify_meshwork.sh` §6: every MW-* MUST must have a row; `d
 | MW-F1 | `parse::docs_links` | done |
 | MW-F2 | `e2e::show_docs_excerpts` | done |
 | MW-F3 | `lint::anchor_missing_warn`, `lint::anchor_github_slug_and_nearest_heading` | done |
-| MW-K1 | `e2e::comment_attach`, `parse::comment_format` | done |
+| MW-K1 | `e2e::comment_attach`, `parse::comment_format`, `e2e::claim_identity_is_one_chain` | done |
 | MW-K2 | `e2e::comment_attach` | done |
 | MW-K3 | `lint::attachment_size_warn` | done |
 | MW-K4 | `e2e::add_show_roundtrip` | done |

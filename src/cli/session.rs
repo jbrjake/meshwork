@@ -27,6 +27,27 @@ pub(super) fn author() -> Result<Option<String>, String> {
     Ok(Some(author))
 }
 
+/// Who a claim is made as: the one chain `start` and `prime` both read.
+pub(super) struct Claimant {
+    pub(super) name: String,
+    /// The name is the store's `default_author`: a person's standing name,
+    /// shared by every session with no author of its own.
+    pub(super) standing: bool,
+}
+
+impl Claimant {
+    /// What a standing name cannot do, said wherever a claim is read
+    /// under one.
+    pub(super) const STANDING: &'static str = "the store's default author \u{2014} no session \
+        author is set, so this session cannot be told apart from another under that name";
+
+    /// `--as`, then `MESHWORK_AUTHOR`, then the store's `default_author`.
+    pub(super) fn resolve(root: &Path, flag: Option<&str>) -> Result<Option<Self>, String> {
+        let standing = flag.is_none() && author()?.is_none();
+        Ok(super::notes::resolve_author(root, flag)?.map(|name| Self { name, standing }))
+    }
+}
+
 /// What a session did to a task.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Act {
