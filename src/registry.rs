@@ -442,6 +442,41 @@ impl Registry {
                     .map(|e| (e, true))
             })
     }
+
+    /// `former#id` under the repo's present name; `None` for a bare id
+    /// and for a ref that already names an entry or names none.
+    fn canonical_ref(&self, target: &str) -> Option<String> {
+        let (repo, id) = target.split_once('#')?;
+        match self.resolve(repo)? {
+            (entry, true) => Some(format!("{}#{id}", entry.name)),
+            (_, false) => None,
+        }
+    }
+}
+
+/// Rewrite, in the loaded stores, every edge target written under a
+/// repo's former name to the name the union loads that repo by. Edges
+/// join on the literal string, so without this a `needs: old#id` finds
+/// no row among stores that carry `new#id`. Memory only; the files keep
+/// their spelling and lint's `renamed-repo` names the rewrite.
+pub fn canonicalise_refs(registry: &Registry, stores: &mut [RepoStore]) {
+    let fix = |target: &mut String| {
+        if let Some(canonical) = registry.canonical_ref(target) {
+            *target = canonical;
+        }
+    };
+    for store in stores {
+        for entry in &mut store.entries {
+            let ParsedTask::Valid(task) = &mut entry.parsed else {
+                continue;
+            };
+            task.needs.iter_mut().for_each(fix);
+            task.relates.iter_mut().for_each(fix);
+            task.parent.iter_mut().for_each(fix);
+            task.discovered_from.iter_mut().for_each(fix);
+            task.answers.iter_mut().for_each(fix);
+        }
+    }
 }
 
 /// Append one finding — shared with `registry_hygiene`, where the

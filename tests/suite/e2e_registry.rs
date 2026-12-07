@@ -352,3 +352,52 @@ fn registry_overrides_broken_local_loud() {
     let err = String::from_utf8(assert.get_output().stderr.clone()).unwrap();
     assert!(err.contains("HOME"), "{err}");
 }
+
+/// A `needs` written under a repo's former name answers the same in the
+/// portfolio union as it does in the repo that wrote it: held while the
+/// target is open, ready once it is done.
+#[test]
+fn portfolio_ready_resolves_a_former_repo_name() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path().join("home");
+    let alpha = dir.path().join("alpha");
+    aliased_store(&alpha, "al");
+    let beta = dir.path().join("beta");
+    aliased_store(&beta, "be");
+    let portfolio = write_portfolio(
+        dir.path(),
+        "[[repo]]\nname = \"alpha\"\nremote = \"x\"\n\n\
+         [[repo]]\nname = \"beta\"\nremote = \"x\"\naliases = [\"oldbeta\"]\n",
+        Some(&format!(
+            "[paths]\n\"alpha\" = \"{}\"\n\"beta\" = \"{}\"\n",
+            alpha.display(),
+            beta.display()
+        )),
+    );
+    let native = "exists docs/meshwork/config.toml";
+    let target = add_id(&beta, &["add", "Target", "--verify", native]);
+    let waiting = add_id(
+        &alpha,
+        &["add", "Waits on beta", "--verify", native, "--needs", &format!("oldbeta#{target}")],
+    );
+    let ready = |verb: &[&str]| {
+        stdout_of(
+            &meshwork(&alpha)
+                .env("MESHWORK_PORTFOLIO", &portfolio)
+                .env("HOME", &home)
+                .args(verb)
+                .assert()
+                .success(),
+        )
+    };
+
+    for verb in [&["ready"][..], &["portfolio", "ready"][..]] {
+        let out = ready(verb);
+        assert!(!out.contains(&waiting), "{verb:?}: held while the target is open:\n{out}");
+    }
+    meshwork(&beta).args(["close", &target]).assert().success();
+    for verb in [&["ready"][..], &["portfolio", "ready"][..]] {
+        let out = ready(verb);
+        assert!(out.contains(&waiting), "{verb:?}: ready once the target is done:\n{out}");
+    }
+}

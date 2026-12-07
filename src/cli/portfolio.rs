@@ -133,7 +133,8 @@ struct Portfolio {
 fn load_portfolio(prune: bool) -> Result<Portfolio, String> {
     let dir = registry::portfolio_dir()?;
     let reg = registry::load(&dir)?;
-    let (stores, skipped) = registry::load_stores(&reg)?;
+    let (mut stores, skipped) = registry::load_stores(&reg)?;
+    registry::canonicalise_refs(&reg, &mut stores);
     let pruned = if prune {
         crate::registry_hygiene::autoprune_sequence(&dir, &reg, &stores)?
     } else {
