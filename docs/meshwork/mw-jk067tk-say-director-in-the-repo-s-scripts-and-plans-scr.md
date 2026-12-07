@@ -10,7 +10,38 @@ docs:
   - CLAUDE.md#the-rest-of-the-tree
 status: open
 created: 2026-12-03T16:27Z
-handoff: |
+handoff: | # 2026-12-07T16:57Z claude (0556ebc0-2c54-42f1-a0c9-a06a664fc481)
+  Before this task, what the last session left (2026-12-07): every finding
+  of the v0.6.0 review is fixed and its umbrella closed, each on its own
+  green gate and commit. None is pushed. `docs/pending/REVIEW-v0.6.0.md`
+  still sits under pending with a line that says it waits on which
+  findings
+  are fixed before the cut; all are, so where the document goes now is the
+  director's to say.
+  
+  What those fixes left that later work can lean on:
+  - `store_lock::hold` / `release` / `write`: a writing verb holds an
+  advisory lock on `config.toml` (taken in `cli::lock_for`), gives it up
+  around a verify, and every task file is written by rename. A new verb
+  that writes goes in `lock_for`'s list; a new write of a task file goes
+  through `store_lock::write`. `config.toml` itself is written in place.
+  - `lint_codes::CODES` lists every lint code; both constructors of a
+  finding assert theirs is in it, so a new code needs its line there.
+  - `write::yaml_flow_scalar` for an item of an inline list,
+  `write::refuse_unparseable` before a verb writes a file it built.
+  - `registry::canonicalise_refs` reads former repo names as present ones
+  in the portfolio union only.
+  
+  In the tree, uncommitted, from sessions on 2026-12-02 and 2026-12-05,
+  and left as found: docs/pending/SPIKE-prioritization-rubric.md (Appendix
+  A), docs/pending/PROPOSAL-citation-pins.md, scripts/pins/,
+  scripts/rubric/
+  and the archived task file of the citation-pins design. Commit by
+  explicit
+  path so none of it rides along.
+  
+  This task's own handoff, as it was:
+  
   The tool half of the rename is done (the closed sibling under this
   task's
   parent; `tree` shows it): the binary, its tests,
@@ -83,6 +114,7 @@ notes for shipped releases.
 - 2026-12-03T16:58Z handoff by claude (8ca3d4bd-dd77-4370-be28-b6deced49127)
 - 2026-12-03T17:05Z handoff by claude (8ca3d4bd-dd77-4370-be28-b6deced49127)
 - 2026-12-03T17:05Z handoff by claude (8ca3d4bd-dd77-4370-be28-b6deced49127)
+- 2026-12-07T16:57Z handoff by claude (0556ebc0-2c54-42f1-a0c9-a06a664fc481)
 
 ## comments
 - 2026-12-05T18:49Z [claude (f336fb25-621f-44d2-9915-49904302cd1d)] Five documents this task's body names as keeping the old word moved on 2026-12-05 and are now under docs/archive/: ASKS-analytics-and-field-study, FIELD-STUDY-session-transcripts, PLAN-proposals-implementation, PROPOSAL-analytics, PROPOSAL-spec-traceability. docs/reveal-prep.md had four sentences reworded the same day; its count of the old word is unchanged.
