@@ -285,3 +285,57 @@ fn archive_move_refuses_to_overwrite() {
     assert!(err.contains(&format!("archive/{name} is already there")), "{err}");
     untouched(&name, &root_text, &twin, "lint --fix");
 }
+
+/// A body that shows a task file's opening lines outside a fence would
+/// read as a second document once it is in a bundle. `set --body` on a
+/// bundled task refuses it and writes nothing; the same example inside a
+/// fence is a body like any other.
+#[test]
+fn set_body_in_a_bundle_mints_no_task() {
+    let (_g, repo) = git_repo("work");
+    init_store(&repo);
+    let archive = repo.join("docs/meshwork/archive");
+    std::fs::create_dir_all(&archive).unwrap();
+    for n in 1..=120 {
+        let id = format!("wo-c{n:04}");
+        std::fs::write(
+            archive.join(format!("{id}-closed-thing-{n}.md")),
+            format!(
+                "---\nid: {id}\ntitle: Closed thing {n}\nstatus: done\n\
+                 verify: exists docs/meshwork/config.toml\n---\nBody {n}.\n\n\
+                 ## log\n- 2026-08-01 created\n- 2026-08-02 open\u{2192}done\n"
+            ),
+        )
+        .unwrap();
+    }
+    meshwork(&repo).args(["lint", "--fix"]).assert().success();
+    let bundle = std::fs::read_dir(&archive).unwrap().next().unwrap().unwrap().path();
+    let count = || {
+        let out = stdout_of(
+            &meshwork(&repo).args(["q", "SELECT count(*) AS n FROM tasks", "--json"]).assert().success(),
+        );
+        let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+        v["data"]["rows"][0][0].to_string()
+    };
+    let before = std::fs::read_to_string(&bundle).unwrap();
+    let tasks = count();
+
+    let example = "---\nid: wo-zzzz\ntitle: An example\nstatus: open\n---\nIts body.";
+    let err = stderr_of(
+        &meshwork(&repo)
+            .args(["set", "wo-c0007", "--body", &format!("A task file opens so:\n\n{example}")])
+            .assert()
+            .failure(),
+    );
+    assert!(err.contains("would read as a second task") && err.contains("fence"), "{err}");
+    assert_eq!(std::fs::read_to_string(&bundle).unwrap(), before, "a refused set writes nothing");
+
+    meshwork(&repo)
+        .args(["set", "wo-c0007", "--body", &format!("A task file opens so:\n\n```\n{example}\n```")])
+        .assert()
+        .success();
+    assert_eq!(count(), tasks, "the store holds the tasks it held");
+    meshwork(&repo).args(["show", "wo-zzzz"]).assert().failure();
+    let shown = stdout_of(&meshwork(&repo).args(["show", "wo-c0007"]).assert().success());
+    assert!(shown.contains("id: wo-zzzz") && shown.contains("open\u{2192}done"), "{shown}");
+}

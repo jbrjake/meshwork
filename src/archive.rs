@@ -257,6 +257,16 @@ impl Located {
         if !self.bundled {
             return crate::store_lock::write(&self.path, text).map_err(|e| e.to_string());
         }
+        // The bundle is split by its `---` / `id:` openers: a document that
+        // shows one outside a fence would come back as two.
+        if !clean_doc(&format!("{}\n", text.trim_end_matches('\n')), &self.id) {
+            return Err(format!(
+                "{id} is in a bundle, and this text would read as a second task there \
+                 \u{2014} it has a `---` line followed by `id:` outside a fence, or a fence \
+                 that never closes; put the example inside a fence. Nothing was written",
+                id = self.id
+            ));
+        }
         let bundle = std::fs::read_to_string(&self.path).map_err(|e| e.to_string())?;
         let docs = split_bundle(&bundle);
         if !docs.iter().any(|d| d.id == self.id) {

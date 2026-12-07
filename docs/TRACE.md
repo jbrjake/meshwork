@@ -4,7 +4,7 @@ Machine-checked by `verify_meshwork.sh` §6: every MW-* MUST must have a row; `d
 
 | req | tests | status |
 |---|---|---|
-| MW-A1 | `parse::roundtrip_hand_edited`, `e2e::add_show_roundtrip`, `e2e::archive_compact`, `e2e::archive_move_refuses_to_overwrite` | done |
+| MW-A1 | `parse::roundtrip_hand_edited`, `e2e::add_show_roundtrip`, `e2e::archive_compact`, `e2e::archive_move_refuses_to_overwrite`, `e2e::set_body_in_a_bundle_mints_no_task` | done |
 | MW-A2 | `tables::memtable_no_disk`, `e2e::cache_delete_safe` | done |
 | MW-A3 | `e2e::init_layout` (nothing written outside repo, no hooks) | done |
 | MW-A4 | `id::collision_reroll`, `e2e::bare_alias_is_not_an_id`, `e2e::merge_duplicate_id`, `e2e::duplicate_id_fix_reslugs_fewer_inbound`, `e2e::duplicate_id_fix_untracked_copy_loses`, `e2e::fix_keeps_a_duplicate_named_without_its_id` | done |
