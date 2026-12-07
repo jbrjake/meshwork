@@ -25,7 +25,8 @@ versions. The plugin carries the skill, the canonical shim text and a
 SessionStart hook. The hook runs in every session: in a project that carries
 `docs/meshwork/` and `.meshwork-version`, it brings the project to the
 plugin's release — the binary fetched into `~/.meshwork/versions/<tag>/`
-when absent, the pin and the shim rewritten — then injects `prime` through
+when absent or when the file there does not run, the pin and the shim
+rewritten — then injects `prime` through
 the shim. Its first line names what changed and what to commit; a fetch that
 fails changes nothing and says so. Upgrading the plugin is therefore the
 whole upgrade: no project is edited by hand, ever. A project without both
