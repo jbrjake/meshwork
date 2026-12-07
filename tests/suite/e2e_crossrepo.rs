@@ -283,3 +283,49 @@ fn docs_crossrepo_ref() {
     let out = show_docs(true);
     assert!(out.contains("other body."), "the rewritten link resolves: {out}");
 }
+
+/// The repair rewrites the `docs:` item, however the list is written —
+/// inline or with a quoted item — and never a line of the body that
+/// starts with the same path; a second run finds nothing to do.
+#[test]
+fn fix_rewrites_the_docs_link_once() {
+    let (dir, portfolio) = portfolio_fixture();
+    let beta = dir.path().join("beta");
+    std::fs::write(dir.path().join("alpha/DOC.md"), "# Alpha doc\n\nbody.\n").unwrap();
+    let bullet = "- ../alpha/DOC.md is where the contract is written";
+    let mut files = Vec::new();
+    for (title, docs) in [
+        ("Inline list", "docs: [../alpha/DOC.md]"),
+        ("Quoted item", "docs:\n  - \"../alpha/DOC.md\""),
+    ] {
+        let id = add_id(&beta, &["add", title, "--verify", "true", "--body", &format!("Read first:\n{bullet}")]);
+        let path = task_file(&beta, &id);
+        let text = std::fs::read_to_string(&path).unwrap();
+        std::fs::write(&path, text.replacen("\n---\n", &format!("\n{docs}\n---\n"), 1)).unwrap();
+        files.push(path);
+    }
+    let fix = || {
+        stdout_of(
+            &meshwork(&beta)
+                .env("MESHWORK_PORTFOLIO", &portfolio)
+                .args(["lint", "--fix"])
+                .assert()
+                .success(),
+        )
+    };
+
+    fix();
+    let after: Vec<String> = files.iter().map(|p| std::fs::read_to_string(p).unwrap()).collect();
+    for text in &after {
+        let (front, rest) = text[4..].split_once("\n---\n").unwrap();
+        assert!(front.contains("alpha#DOC.md") && !front.contains("../alpha"), "{text}");
+        assert!(rest.contains(bullet), "the body's line is as written:\n{text}");
+        assert_eq!(text.matches("lint --fix: docs:").count(), 1, "{text}");
+    }
+
+    let again = fix();
+    assert!(!again.contains("[path-escape]"), "{again}");
+    for (path, text) in files.iter().zip(&after) {
+        assert_eq!(&std::fs::read_to_string(path).unwrap(), text, "a second run writes nothing");
+    }
+}

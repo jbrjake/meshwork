@@ -342,8 +342,8 @@ fn fix_needs_collision(store: &RepoStore, pass: &mut Pass) -> Result<(), String>
 
 /// A `docs:` item spelled `../<dir>/rest` — refused as `path-escape` —
 /// becomes `<repo>#rest` when the registry resolves `<dir>` (mw-8q0srvb).
-/// Surgical: the one list line changes, the rest of the file is bytes as
-/// written; the repair is logged. No registry, no rewrite.
+/// Surgical: the item changes where the `docs:` list holds it, the body
+/// is bytes as written, and the repair is logged. No registry, no rewrite.
 fn fix_crossrepo_docs(store: &RepoStore, pass: &mut Pass) -> Result<(), String> {
     let today = crate::clock::stamp();
     for entry in &store.entries {
@@ -365,7 +365,7 @@ fn fix_crossrepo_docs(store: &RepoStore, pass: &mut Pass) -> Result<(), String> 
         );
         let mut text = located.read()?;
         for (old, new) in &rewrites {
-            text = text.replacen(&format!("- {old}"), &format!("- {new}"), 1);
+            text = crate::edit::replace_block_item(&text, "docs", old, new)?;
             text = append_section_entry(
                 &text,
                 "log",

@@ -243,7 +243,12 @@ pub fn remove_block_item(text: &str, key: &str, item: &str) -> Result<String, St
 fn block_item_at(fm_lines: &[&str], key_at: usize, item: &str) -> Option<usize> {
     (key_at + 1..block_end(fm_lines, key_at)).find(|i| {
         let written = fm_lines[*i].trim_start().strip_prefix("- ").unwrap_or("");
-        written.split(" #").next().unwrap_or(written).trim() == item
+        let written = written.split(" #").next().unwrap_or(written).trim();
+        let bare = ['"', '\'']
+            .iter()
+            .find_map(|q| written.strip_prefix(*q)?.strip_suffix(*q))
+            .unwrap_or(written);
+        bare == item
     })
 }
 
