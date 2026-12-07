@@ -10,10 +10,38 @@ docs:
   - CLAUDE.md#the-rest-of-the-tree
 status: open
 created: 2026-12-03T16:27Z
-handoff: | # 2026-12-07T18:38Z claude (565f42df-a68d-40cf-902c-363149079e32)
+handoff: | # 2026-12-07T20:36Z claude (b06621e2-549b-4bb4-a808-b51e36e0360d)
+  Where v0.6.0 stands after the pre-release pass of 2026-12-07:
+  
+  - `./scripts/preflight.sh` is the pass. Its last run, at cb360f3, passed
+  30 checks and failed 2, both on files that are the director's: the tree
+  is not clean, and the notes are not committed as they read.
+  - main is on GitHub through cb360f3, and `warm-cache` built that commit
+  green on all four targets. A commit after it needs the same again before
+  a cut: push, `gh workflow run warm-cache --ref main` unless the push
+  touched `Cargo.toml`, `Cargo.lock`, `.cargo/config.toml`,
+  `rust-toolchain.toml` or `warm-cache.yml`, wait for green, re-run the
+  preflight. Never dispatch while a push run is on its way: runs share a
+  concurrency group and the later one cancels the earlier.
+  - The push went over https with gh's sign-in, because the ssh agent held
+  no key: `git -c url."https://github.com/".insteadOf="git@github.com:" -c
+  credential.helper= -c credential.helper='!gh auth git-credential' push
+  origin main`.
+  - Uncommitted and the director's:
+  `docs/release-notes/RELEASE-NOTES-v0.6.0.md` carries one changed line
+  from this pass, the `asks` transcript's author now `claude (<session
+  id>)`, for them to review and commit. The rubric and citation-pins files
+  below are as they were.
+  - meshwork-demo-notes-portfolio is at 79740b6 locally and 9452635 on
+  GitHub. 79740b6 answers jbrubin-net#jb-66pdza5; the director was asked
+  in session whether to push it.
+  - The command for the cut is `scripts/cut-release.sh v0.6.0`.
+  CLAUDE.md's hard boundaries say who runs it and when.
+  
   Before this task, what a session on 2026-12-07 left: every finding
   of the v0.6.0 review is fixed and its umbrella closed, each on its own
-  green gate and commit. None is pushed. The review itself is closed out:
+  green gate and commit, and all of it is on GitHub. The review itself is
+  closed out:
   it is `docs/archive/REVIEW-v0.6.0.md`, and nothing about it is open.
   
   What those fixes left that later work can lean on:
@@ -116,6 +144,8 @@ notes for shipped releases.
 - 2026-12-07T17:08Z handoff by claude (0556ebc0-2c54-42f1-a0c9-a06a664fc481)
 - 2026-12-07T18:33Z handoff by claude (565f42df-a68d-40cf-902c-363149079e32)
 - 2026-12-07T18:38Z handoff by claude (565f42df-a68d-40cf-902c-363149079e32)
+- 2026-12-07T20:36Z handoff by claude (b06621e2-549b-4bb4-a808-b51e36e0360d)
+- 2026-12-07T20:36Z handoff by claude (b06621e2-549b-4bb4-a808-b51e36e0360d)
 
 ## comments
 - 2026-12-05T18:49Z [claude (f336fb25-621f-44d2-9915-49904302cd1d)] Five documents this task's body names as keeping the old word moved on 2026-12-05 and are now under docs/archive/: ASKS-analytics-and-field-study, FIELD-STUDY-session-transcripts, PLAN-proposals-implementation, PROPOSAL-analytics, PROPOSAL-spec-traceability. docs/reveal-prep.md had four sentences reworded the same day; its count of the old word is unchanged.
