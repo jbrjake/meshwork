@@ -10,17 +10,8 @@ docs:
   - CLAUDE.md#the-rest-of-the-tree
 status: open
 created: 2026-12-03T16:27Z
-handoff: | # 2026-12-07T18:33Z claude (565f42df-a68d-40cf-902c-363149079e32)
-  First: `README.md` and `docs/release-notes/RELEASE-NOTES-v0.6.0.md`
-  carry
-  an uncommitted draft the director asked for on 2026-12-07 and is
-  reviewing. Both files are theirs until they commit: do not edit, commit,
-  stash or revert either one. The closed task that drafted it (`search
-  "what changed since the notes were last updated"`) holds what was added
-  and the evidence for each line.
-  
-  Before this task, what the session before that left (2026-12-07): every
-  finding
+handoff: | # 2026-12-07T18:38Z claude (565f42df-a68d-40cf-902c-363149079e32)
+  Before this task, what a session on 2026-12-07 left: every finding
   of the v0.6.0 review is fixed and its umbrella closed, each on its own
   green gate and commit. None is pushed. The review itself is closed out:
   it is `docs/archive/REVIEW-v0.6.0.md`, and nothing about it is open.
@@ -124,6 +115,7 @@ notes for shipped releases.
 - 2026-12-07T17:07Z handoff by claude (0556ebc0-2c54-42f1-a0c9-a06a664fc481)
 - 2026-12-07T17:08Z handoff by claude (0556ebc0-2c54-42f1-a0c9-a06a664fc481)
 - 2026-12-07T18:33Z handoff by claude (565f42df-a68d-40cf-902c-363149079e32)
+- 2026-12-07T18:38Z handoff by claude (565f42df-a68d-40cf-902c-363149079e32)
 
 ## comments
 - 2026-12-05T18:49Z [claude (f336fb25-621f-44d2-9915-49904302cd1d)] Five documents this task's body names as keeping the old word moved on 2026-12-05 and are now under docs/archive/: ASKS-analytics-and-field-study, FIELD-STUDY-session-transcripts, PLAN-proposals-implementation, PROPOSAL-analytics, PROPOSAL-spec-traceability. docs/reveal-prep.md had four sentences reworded the same day; its count of the old word is unchanged.
