@@ -10,113 +10,90 @@ docs:
   - CLAUDE.md#the-rest-of-the-tree
 status: open
 created: 2026-12-03T16:27Z
-handoff: | # 2026-12-07T20:36Z claude (b06621e2-549b-4bb4-a808-b51e36e0360d)
-  Where v0.6.0 stands after the pre-release pass of 2026-12-07:
+handoff: | # 2026-12-07T22:45Z claude (37a1a26a-21d4-47bb-9bed-d2c4473b2dcc)
+  v0.6.0 is released. The director said so in session on 2026-12-07 ("ok,
+  let's cut the 0.6.0 release"):
   
-  - `./scripts/preflight.sh` is the pass. Its last run, at cb360f3, passed
-  30 checks and failed 2, both on files that are the director's: the tree
-  is not clean, and the notes are not committed as they read.
-  - main is on GitHub through cb360f3, and `warm-cache` built that commit
-  green on all four targets. A commit after it needs the same again before
-  a cut: push, `gh workflow run warm-cache --ref main` unless the push
-  touched `Cargo.toml`, `Cargo.lock`, `.cargo/config.toml`,
-  `rust-toolchain.toml` or `warm-cache.yml`, wait for green, re-run the
-  preflight. Never dispatch while a push run is on its way: runs share a
-  concurrency group and the later one cancels the earlier.
-  - The push went over https with gh's sign-in, because the ssh agent held
-  no key: `git -c url."https://github.com/".insteadOf="git@github.com:" -c
+  - The tag is 23c74e6 and main on GitHub is the same commit. The commit
+  that carries this handoff is local.
+  - The release is published with the four binaries and the skill tarball,
+  and its body is the notes file in the tag.
+  - Run after it was published, on macOS arm64: the README's install text
+  at the tag fetched v0.6.0 and it ran, `init` on it wrote a store and the
+  canonical shim, and the plugin hook at the tag moved a store the
+  published v0.5.3 made to v0.6.0 with the real `curl`. The Linux and
+  Windows binaries built green in `release.yml` and were not run.
+  - `scripts/preflight.sh` passed 33 checks of 33 at a435fd0, the commit
+  before the stamps. With no notes file that lacks a tag it stops at its
+  first section, so it has nothing to check until the next notes are
+  drafted.
+  
+  Nothing is uncommitted. What earlier handoffs here called the director's
+  uncommitted work was committed before the cut, as found, because they
+  asked for it in session ("make sure you get random stray files committed
+  first, when they should be"): `docs/pending/PROPOSAL-citation-pins.md`
+  with
+  `scripts/pins/` and the archived task that asked for it, Appendix A of
+  `docs/pending/SPIKE-prioritization-rubric.md` with `scripts/rubric/`,
+  and the one changed line of the v0.6.0 notes.
+  
+  meshwork-demo-notes-portfolio is at 79740b6 locally and 9452635 on
+  GitHub, unpushed. `scripts/demo-full.sh` plays GitHub's copy. The
+  director was told so in the session that cut the release.
+  
+  A push goes over https with gh's sign-in when the ssh agent holds no
+  key: `git -c url."https://github.com/".insteadOf="git@github.com:" -c
   credential.helper= -c credential.helper='!gh auth git-credential' push
-  origin main`.
-  - Uncommitted and the director's:
-  `docs/release-notes/RELEASE-NOTES-v0.6.0.md` carries one changed line
-  from this pass, the `asks` transcript's author now `claude (<session
-  id>)`, for them to review and commit. The rubric and citation-pins files
-  below are as they were.
-  - meshwork-demo-notes-portfolio is at 79740b6 locally and 9452635 on
-  GitHub. 79740b6 answers jbrubin-net#jb-66pdza5; the director was asked
-  in session whether to push it.
-  - The command for the cut is `scripts/cut-release.sh v0.6.0`.
-  CLAUDE.md's hard boundaries say who runs it and when.
+  origin main`. A push that touches no Cargo file starts no build:
+  `gh workflow run warm-cache --ref main` builds main on every target, and
+  it shares a concurrency group with a push run, so the later cancels the
+  earlier.
   
-  Before this task, what a session on 2026-12-07 left: every finding
-  of the v0.6.0 review is fixed and its umbrella closed, each on its own
-  green gate and commit, and all of it is on GitHub. The review itself is
-  closed out:
-  it is `docs/archive/REVIEW-v0.6.0.md`, and nothing about it is open.
-  
-  What those fixes left that later work can lean on:
-  - `store_lock::hold` / `release` / `write`: a writing verb holds an
-  advisory lock on `config.toml` (taken in `cli::lock_for`), gives it up
-  around a verify, and every task file is written by rename. A new verb
-  that writes goes in `lock_for`'s list; a new write of a task file goes
-  through `store_lock::write`. `config.toml` itself is written in place.
-  - `lint_codes::CODES` lists every lint code; both constructors of a
-  finding assert theirs is in it, so a new code needs its line there.
-  - `write::yaml_flow_scalar` for an item of an inline list,
-  `write::refuse_unparseable` before a verb writes a file it built.
-  - `registry::canonicalise_refs` reads former repo names as present ones
-  in the portfolio union only.
-  
-  In the tree, uncommitted, from sessions on 2026-12-02 and 2026-12-05,
-  and left as found: docs/pending/SPIKE-prioritization-rubric.md (Appendix
-  A), docs/pending/PROPOSAL-citation-pins.md, scripts/pins/,
-  scripts/rubric/
-  and the archived task file of the citation-pins design. Commit by
-  explicit
-  path so none of it rides along.
-  
-  This task's own handoff, as it was:
-  
-  The tool half of the rename is done (the closed sibling under this
-  task's
-  parent; `tree` shows it): the binary, its tests,
-  the skill, FORMAT.md, DESIGN, REQUIREMENTS, TRACE and CLAUDE.md say
-  director. This task is what that one did not reach.
+  This task, which is what the tool half of the rename did not reach (the
+  closed sibling under this task's parent; `tree` shows it): the binary,
+  its tests, the skill, FORMAT.md, DESIGN, REQUIREMENTS, TRACE and
+  CLAUDE.md say director.
   
   How the first half was done, and it works here too: a read-only script
   printed every occurrence with its context so each could be judged by
   sense, then `scripts/batch_edit.py` applied five ordered literal rules
   ("an owner" → "a director", "An owner", "OWNER", "Owner", "owner").
-  Judge
-  before substituting: the word has other senses that stay.
+  Judge before substituting: the word has other senses that stay.
   
-  Files, with counts of the word as of the tool commit:
+  Files, with the count of lines that carry the word:
   
   - `scripts/cut-release.sh` 2, `scripts/mine_telemetry.py` 9,
   `scripts/mine_sessions.py` 7, `scripts/mine_cost.py` 1,
   `scripts/survey/` 22 across five files.
-  - `docs/PLAN-meshwork-build.md` 5, `docs/PLAN-demo-notes.md` 3,
-  `docs/reveal-prep.md` 7, `docs/cost-baseline.md` 1,
-  `docs/release-notes/TEMPLATE.md` 1.
+  - `docs/PLAN-meshwork-build.md` 5, `docs/release-notes/TEMPLATE.md` 1.
+  - `docs/pending/reveal-prep.md` 7. `docs/archive/PLAN-demo-notes.md` 3
+  and `docs/archive/cost-baseline.md` 1 are in the archive, with the
+  finished documents.
+  - Tracked since 2026-12-07 and under `scripts/`, so inside this task's
+  title: `scripts/rubric/` says the word on 10 lines of three files
+  (`README.md` 6, `spans.py` 3, `prompts.py` 1). Most of them attribute a
+  quotation of the director. `scripts/pins/` does not say it.
   
   What needs judgment, not substitution:
   
   - The mining and survey scripts read transcripts and the binary's
-  output.
-  The archive holds what earlier builds printed (`--owner`,
+  output. The archive holds what earlier builds printed (`--owner`,
   `owner_questions`, "questions to put to the owner"), so a pattern there
   matches both words, as `WORDS` in `src/lint_prose.rs` does for lint.
   - Live task text that `prime` prints still says owner: the title of
   mw-60rm0vb, and the `handoff:` on mw-cvw8. Retitle with `set --title`;
   the handoff is another session's and is stale by prime's own warning.
   
-  Not this task's to edit, and worth raising in session:
+  Left as written:
   
-  - `docs/release-notes/RELEASE-NOTES-v0.6.0.md`, the director's untracked
-  draft, says director throughout: they asked for that edit in session,
-  and
-  the file stays uncommitted for them. On line 17 the word was a quotation
-  of what agents write in margins ('waiting on …'), changed with the
-  rest.
-  - `scripts/rubric/` and `docs/SPIKE-prioritization-rubric.md` are the
-  director's uncommitted work.
-  - `src/lint.rs:506` prints "in-flight work needs an owner" for a `doing`
-  task nobody claimed. Leave it: that is someone holding a task, not the
-  person a session answers to. The director read it the same way in
-  session ("claimant is talking about owning a task no?").
-  
-  The README is committed with its four renamed lines; the director said
-  "good to commit the readme" in session.
+  - `docs/release-notes/RELEASE-NOTES-v0.6.0.md` is the notes for a
+  shipped release.
+  - `docs/pending/SPIKE-prioritization-rubric.md`, Appendix A included, is
+  a dated study.
+  - `src/lint.rs` prints "in-flight work needs an owner" for a `doing`
+  task nobody claimed: that is someone holding a task, not the person a
+  session answers to. The director read it the same way in session
+  ("claimant is talking about owning a task no?").
 relates: [mw-60rm0vb, mw-cvw8]
 ---
 The working documents and scripts the tool task does not reach:
@@ -146,6 +123,8 @@ notes for shipped releases.
 - 2026-12-07T18:38Z handoff by claude (565f42df-a68d-40cf-902c-363149079e32)
 - 2026-12-07T20:36Z handoff by claude (b06621e2-549b-4bb4-a808-b51e36e0360d)
 - 2026-12-07T20:36Z handoff by claude (b06621e2-549b-4bb4-a808-b51e36e0360d)
+- 2026-12-07T22:44Z handoff by claude (37a1a26a-21d4-47bb-9bed-d2c4473b2dcc)
+- 2026-12-07T22:45Z handoff by claude (37a1a26a-21d4-47bb-9bed-d2c4473b2dcc)
 
 ## comments
 - 2026-12-05T18:49Z [claude (f336fb25-621f-44d2-9915-49904302cd1d)] Five documents this task's body names as keeping the old word moved on 2026-12-05 and are now under docs/archive/: ASKS-analytics-and-field-study, FIELD-STUDY-session-transcripts, PLAN-proposals-implementation, PROPOSAL-analytics, PROPOSAL-spec-traceability. docs/reveal-prep.md had four sentences reworded the same day; its count of the old word is unchanged.
