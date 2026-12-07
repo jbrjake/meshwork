@@ -64,6 +64,9 @@ pub struct Children {
     pub total: usize,
     /// The live ones: id, status, title.
     pub live: Vec<(String, String, String)>,
+    /// Live task files that do not parse. Such a file has no `parent:`
+    /// to read, so any of them may be a child still open.
+    pub unreadable: Vec<String>,
 }
 
 /// The children of `id` in the store under `root`.
@@ -77,10 +80,18 @@ pub fn children(root: &Path, id: &str) -> Result<Children, String> {
     let mut found = Children {
         total: 0,
         live: Vec::new(),
+        unreadable: Vec::new(),
     };
     for entry in &store.entries {
-        let ParsedTask::Valid(task) = &entry.parsed else {
-            continue;
+        let task = match &entry.parsed {
+            ParsedTask::Valid(task) => task,
+            // An archived file was closed or dropped before it moved.
+            ParsedTask::Invalid(_) => {
+                if !entry.file_name.starts_with("archive/") {
+                    found.unreadable.push(entry.file_name.clone());
+                }
+                continue;
+            }
         };
         let names_me = task
             .parent
@@ -107,8 +118,8 @@ pub fn children(root: &Path, id: &str) -> Result<Children, String> {
 /// # Errors
 /// The first failing predicate, with why — a missing/present path, a
 /// non-matching or unreadable `contains`, a `run` that exited nonzero,
-/// timed out, or failed to spawn, or a `children done` with a live child
-/// or no child at all.
+/// timed out, or failed to spawn, or a `children done` with a live child,
+/// no child at all, or a live task file that does not parse.
 pub fn execute(root: &Path, id: &str, preds: &[Predicate]) -> Result<(), String> {
     for p in preds {
         match p {
@@ -116,6 +127,13 @@ pub fn execute(root: &Path, id: &str, preds: &[Predicate]) -> Result<(), String>
             // nothing names is refused, as `lacks` refuses a missing file.
             Predicate::ChildrenDone => {
                 let kids = children(root, id).map_err(|e| format!("children done: {e}"))?;
+                if let Some(file) = kids.unreadable.first() {
+                    return Err(format!(
+                        "children done: {file} does not parse, so its parent cannot be \
+                         read \u{2014} lint names the error, and the arm holds until every \
+                         task file parses"
+                    ));
+                }
                 if kids.total == 0 {
                     return Err(format!(
                         "children done: {id} has no children \u{2014} no task names it as \

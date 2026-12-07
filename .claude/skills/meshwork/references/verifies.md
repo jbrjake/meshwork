@@ -16,7 +16,9 @@ nothing.
 - **Umbrella** (a parent whose children are the work): `children done`. It
   holds when no task naming this one as `parent:` is live, and asks for no
   approval. A task with no children yet is refused, never passed, and a
-  refused close lists the children still live: id, status, title. It sits
+  refused close lists the children still live: id, status, title. A task
+  file that does not parse holds it too, by name, until `lint` is clean of
+  it: its parent cannot be read. It sits
   inside `all(…)` beside a file check when the umbrella has a deliverable
   of its own.
 - **Director-gated hold** (a ruling or a pick only the director makes): not a

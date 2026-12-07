@@ -92,6 +92,39 @@ fn verify_children_done_arm() {
     );
 }
 
+/// A live task file that does not parse has no `parent:` to read, so the
+/// arm cannot say no child is live: it refuses, naming the file, and
+/// passes again once the file parses.
+#[test]
+fn children_done_refuses_an_unreadable_child() {
+    let (_g, repo) = git_repo("work");
+    init_store(&repo);
+    let umbrella = add_id(&repo, &["add", "Umbrella", "--verify", "children done"]);
+    let closed = child_of(&repo, &umbrella, "Closed child");
+    let broken = child_of(&repo, &umbrella, "Broken child");
+    ungated(&repo, &["close", &closed]).assert().success();
+
+    let path = task_file(&repo, &broken);
+    let name = path.file_name().unwrap().to_string_lossy().into_owned();
+    let good = std::fs::read_to_string(&path).unwrap();
+    std::fs::write(&path, good.replacen("status: open", "status: [open", 1)).unwrap();
+
+    for verb in ["verify", "close"] {
+        let err = stderr_of(&ungated(&repo, &[verb, &umbrella]).assert().failure());
+        assert!(
+            err.contains(&format!(
+                "children done: {name} does not parse, so its parent cannot be read"
+            )),
+            "{verb}: {err}"
+        );
+        assert!(!err.contains("--approve"), "{verb}: no approval gate: {err}");
+    }
+
+    std::fs::write(&path, good).unwrap();
+    ungated(&repo, &["close", &broken]).assert().success();
+    ungated(&repo, &["close", &umbrella]).assert().success();
+}
+
 /// The arm is a predicate like any other: it sits inside `all(…)`, lint
 /// reads it as grammar and never as shell, anything but its two words is
 /// refused where it is written, and the help names it.
