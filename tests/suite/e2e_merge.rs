@@ -449,3 +449,81 @@ fn fix_keeps_a_duplicate_named_without_its_id() {
     assert!(shown.contains("Copied by hand"), "{shown}");
     meshwork(&repo).args(["show", &id]).assert().success();
 }
+
+/// Two clones each run `set` on one task: one adds a docs link, the other
+/// sets a category and adds a different link. Neither side touches a line
+/// the other wrote, so git merges without a conflict. The category is
+/// written ahead of the list, so the link the other side wrote cannot land
+/// under it: both sides' `docs:` lines survive as a duplicate key, lint
+/// fails on it, and the category reads as it was set.
+#[test]
+fn union_merge_of_two_sets_is_loud() {
+    let (dir, a) = origin_and_clone_a();
+    init_store(&a);
+    let shared = add_task(&a, "Contested fields");
+    commit_push(&a, "base");
+    let b = clone_b(dir.path());
+
+    meshwork(&a)
+        .args(["set", &shared, "--docs", "README.md"])
+        .assert()
+        .success();
+    commit_push(&a, "a links");
+
+    meshwork(&b)
+        .args(["set", &shared, "--cat", "engine/doors", "--docs", "docs/other.md"])
+        .assert()
+        .success();
+    commit_only(&b, "b files and links");
+    merge_origin(&b);
+
+    let merged = std::fs::read_to_string(task_file(&b, &shared)).unwrap();
+    assert!(
+        merged.contains("\ncategory: engine/doors\ndocs:\n"),
+        "the category is its own line, ahead of the list:\n{merged}"
+    );
+    assert!(merged.contains("  - README.md\n"), "A's link:\n{merged}");
+    assert!(merged.contains("  - docs/other.md\n"), "B's link:\n{merged}");
+    let lint = stdout_of(&meshwork(&b).arg("lint").assert().code(1));
+    assert!(lint.contains("duplicate-key"), "{lint}\n{merged}");
+}
+
+/// One clone refreshes a handoff that ends the frontmatter while the other
+/// sets a key the task did not have. The new key is written ahead of the
+/// block, so the two edits are apart and the merge is what both meant: no
+/// line of the handoff becomes the tail of the new key.
+#[test]
+fn union_merge_keeps_a_new_key_out_of_a_refreshed_handoff() {
+    let (dir, a) = origin_and_clone_a();
+    init_store(&a);
+    let shared = add_task(&a, "Handed on");
+    meshwork(&a)
+        .args(["set", &shared, "--handoff", "Start at the door check."])
+        .assert()
+        .success();
+    commit_push(&a, "base");
+    let b = clone_b(dir.path());
+
+    meshwork(&a)
+        .args(["set", &shared, "--handoff", "The door check is done."])
+        .assert()
+        .success();
+    commit_push(&a, "a hands on");
+
+    meshwork(&b)
+        .args(["set", &shared, "--cat", "engine/doors"])
+        .assert()
+        .success();
+    commit_only(&b, "b files");
+    merge_origin(&b);
+
+    let merged = std::fs::read_to_string(task_file(&b, &shared)).unwrap();
+    meshwork(&b).arg("lint").assert().success();
+    let rows = stdout_of(
+        &meshwork(&b)
+            .args(["q", "--json", "SELECT category, handoff FROM tasks"])
+            .assert()
+            .success(),
+    );
+    assert!(rows.contains(r#""engine/doors","The door check is done."#), "{rows}\n{merged}");
+}

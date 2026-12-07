@@ -14,3 +14,6 @@ Finding 16, one reproduction. `src/cli/lint_fix.rs:306-334` removes the key line
 
 ## log
 - 2026-12-06T16:49Z created
+
+## comments
+- 2026-12-07T14:53Z [claude (9f65b7c0-fee7-4acd-9eec-0a1d06962d64)] From the union-merge fix (mw-djp8302): a duplicated docs: block is now what a clean merge of two set --docs calls produces when either side also added a key, so it is the common input to this repair. Today's repair drops the second key line and the items join the first list, which keeps both links by accident. Dropping the second block whole would lose one side's link; for a duplicated block list the lossless repair is the items of both under the first key.

@@ -37,15 +37,49 @@ fn block_end(lines: &[&str], key_at: usize) -> usize {
     end
 }
 
+/// Which of the frontmatter's trailing block values a new key is written
+/// ahead of.
+#[derive(Clone, Copy)]
+enum Ahead {
+    /// Every one: a single-line value, or a block scalar.
+    Blocks,
+    /// The lists only: a list of maps.
+    Lists,
+}
+
+/// The line a new key is written at. Under `merge=union` two clones that
+/// each add lines at one point get both runs, one after the other, and a
+/// key line both wrote is matched and kept once — so whatever one side
+/// wrote after a block lands, on the other side's copy, under the wrong
+/// key. A new key therefore never follows a block it could be read into:
+/// it goes ahead of the trailing run of them, and only a list's own items
+/// are ever written after its last line.
+fn new_key_at(lines: &[&str], ahead: Ahead) -> usize {
+    let mut at = lines.len();
+    while let Some(key_at) = (0..at)
+        .rev()
+        .find(|i| !lines[*i].starts_with(' ') && !lines[*i].trim().is_empty())
+    {
+        let Some(first) = lines[key_at + 1..at].iter().find(|l| l.starts_with(' ')) else {
+            break;
+        };
+        if matches!(ahead, Ahead::Lists) && !first.trim_start().starts_with("- ") {
+            break;
+        }
+        at = key_at;
+    }
+    at
+}
+
 /// Rebuild the frontmatter with the first `key:` line and its block
 /// replaced by `rendered` (nothing, when `rendered` is None); when the
-/// key is absent, `absent` decides what — if anything — lands before the
-/// closing fence.
+/// key is absent, `absent` decides what — if anything — is written, and
+/// ahead of which trailing blocks ([`new_key_at`]).
 fn replace_block(
     text: &str,
     key: &str,
     rendered: Option<&str>,
-    absent: Option<&str>,
+    absent: Option<(&str, Ahead)>,
 ) -> Result<String, String> {
     let (fm, tail) = split_frontmatter(text)?;
     let prefix = format!("{key}:");
@@ -63,15 +97,15 @@ fn replace_block(
             i += 1;
         }
     }
-    if !replaced {
-        lines.extend(absent);
+    if let (false, Some((line, ahead))) = (replaced, absent) {
+        lines.insert(new_key_at(&lines, ahead), line);
     }
     Ok(format!("---\n{}{tail}", lines.join("\n")))
 }
 
 /// Replace the first `key:` line inside the frontmatter, and every line of
 /// a block value under it, with `key: value` (or a bare `key:` when `value`
-/// is None); insert before the closing fence when the key is absent.
+/// is None); when the key is absent it is written at [`new_key_at`].
 /// Everything else is preserved byte-for-byte.
 ///
 /// # Errors
@@ -82,7 +116,7 @@ pub fn set_scalar(text: &str, key: &str, value: Option<&str>) -> Result<String, 
         Some(v) => format!("{key}: {v}"),
         None => format!("{key}:"),
     };
-    replace_block(text, key, Some(&rendered), Some(&rendered))
+    replace_block(text, key, Some(&rendered), Some((&rendered, Ahead::Blocks)))
 }
 
 /// Remove the first `key:` line — and the block under it, which in
@@ -97,8 +131,8 @@ pub fn remove_scalar(text: &str, key: &str) -> Result<String, String> {
 }
 
 /// Replace `key:` and the block under it with an inline list
-/// (`key: [a, b]`), inserting before the closing fence when absent. Items
-/// pass through [`crate::write::yaml_scalar`].
+/// (`key: [a, b]`), written at [`new_key_at`] when absent. Items pass
+/// through [`crate::write::yaml_scalar`].
 ///
 /// # Errors
 /// When fences are missing, like [`set_scalar`].
@@ -111,12 +145,12 @@ pub fn set_list(text: &str, key: &str, items: &[String]) -> Result<String, Strin
             .collect::<Vec<_>>()
             .join(", ")
     );
-    replace_block(text, key, Some(&rendered), Some(&rendered))
+    replace_block(text, key, Some(&rendered), Some((&rendered, Ahead::Blocks)))
 }
 
 /// Replace `key:` and the block under it with a literal block scalar
-/// (`key: |` + two-space-indented lines), inserting before the closing
-/// fence when the key is absent (mw-0f4j: `set --handoff`).
+/// (`key: |` + two-space-indented lines), written at [`new_key_at`] when
+/// the key is absent (`set --handoff`).
 ///
 /// # Errors
 /// When fences are missing, like [`set_scalar`].
@@ -127,13 +161,15 @@ pub fn set_block(text: &str, key: &str, block_lines: &[String]) -> Result<String
         rendered.push_str("  ");
         rendered.push_str(line);
     }
-    replace_block(text, key, Some(&rendered), Some(&rendered))
+    replace_block(text, key, Some(&rendered), Some((&rendered, Ahead::Blocks)))
 }
 
 /// Replace `key:` and the block under it with a block list of maps —
 /// each entry `  - k: v` then `    k: v` for its remaining pairs — or
-/// remove the key when `entries` is empty (MW-T1: `covers:` pins). Values
-/// pass through [`crate::write::yaml_scalar`].
+/// remove the key when `entries` is empty (MW-T1: `covers:` pins). A new
+/// key is written ahead of the trailing lists only: after a block scalar,
+/// where its entries cannot be read as that scalar's text. Values pass
+/// through [`crate::write::yaml_scalar`].
 ///
 /// # Errors
 /// When fences are missing, like [`set_scalar`].
@@ -152,7 +188,7 @@ pub fn set_entry_list(
             let _ = write!(rendered, "\n{lead}{k}: {}", crate::write::yaml_scalar(v));
         }
     }
-    replace_block(text, key, Some(&rendered), Some(&rendered))
+    replace_block(text, key, Some(&rendered), Some((&rendered, Ahead::Lists)))
 }
 
 /// Whether `key:` writes its list as a flow sequence on the key line
@@ -416,6 +452,39 @@ fn open_fence_at(lines: &[&str]) -> Option<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn new_key_is_written_ahead_of_trailing_blocks() {
+        let text = "---\nid: x\nhandoff: |\n  brief\ndocs:\n  - a.md\n---\n";
+        assert_eq!(
+            set_scalar(text, "category", Some("engine")).unwrap(),
+            "---\nid: x\ncategory: engine\nhandoff: |\n  brief\ndocs:\n  - a.md\n---\n"
+        );
+        assert_eq!(
+            set_list(text, "labels", &["bug".to_string()]).unwrap(),
+            "---\nid: x\nlabels: [bug]\nhandoff: |\n  brief\ndocs:\n  - a.md\n---\n"
+        );
+        let entry = vec![("spec", "s.md#a".to_string())];
+        assert_eq!(
+            set_entry_list(text, "covers", &[entry]).unwrap(),
+            "---\nid: x\nhandoff: |\n  brief\ncovers:\n  - spec: s.md#a\ndocs:\n  - a.md\n---\n"
+        );
+        let linked = "---\nid: x\ndocs:\n  - a.md\n---\n";
+        assert_eq!(
+            set_block(linked, "handoff", &["brief".to_string()]).unwrap(),
+            "---\nid: x\nhandoff: |\n  brief\ndocs:\n  - a.md\n---\n"
+        );
+        // No trailing block: the end, as ever. A key that is present is
+        // rewritten where it stands.
+        assert_eq!(
+            set_scalar("---\nid: x\ndocs: [a.md]\n---\n", "seq", Some("5")).unwrap(),
+            "---\nid: x\ndocs: [a.md]\nseq: 5\n---\n"
+        );
+        assert_eq!(
+            set_scalar(text, "id", Some("y")).unwrap(),
+            "---\nid: y\nhandoff: |\n  brief\ndocs:\n  - a.md\n---\n"
+        );
+    }
 
     #[test]
     fn body_replaces_between_fence_and_tail() {
