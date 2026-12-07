@@ -256,6 +256,14 @@ pub(crate) fn run(args: &SetArgs, json: bool) -> Result<(), String> {
     };
     let applied = apply_fields(args, &root, text.clone(), &current)?;
     if applied.text != text {
+        crate::write::refuse_unparseable(
+            &located
+                .path()
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy(),
+            &applied.text,
+        )?;
         located.write(&applied.text)?;
     }
     // Approve-at-mint (§12b as amended 2026-08-21, mw-51x0wty): replacing

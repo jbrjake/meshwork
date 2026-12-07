@@ -127,6 +127,10 @@ pub(crate) fn run(args: &AddArgs, json: bool) -> Result<(), String> {
     };
     let file = format!("---\n{fm}---\n\n{body}## log\n- {today} created\n");
     let path = tasks_dir.join(format!("{id}-{}.md", slugify(&title)));
+    crate::write::refuse_unparseable(
+        &path.file_name().unwrap_or_default().to_string_lossy(),
+        &file,
+    )?;
     let rel = format!(
         "docs/meshwork/{}",
         path.file_name().unwrap().to_string_lossy()
@@ -266,7 +270,7 @@ fn render_frontmatter(args: &AddArgs, id: &str, title: &str, today: &str) -> Str
     if !args.docs.is_empty() {
         fm.push_str("docs:\n");
         for link in &args.docs {
-            let _ = writeln!(fm, "  - {link}");
+            let _ = writeln!(fm, "  - {}", yaml_scalar(link));
         }
     }
     if let Some(seq) = args.seq {
@@ -379,7 +383,7 @@ pub(crate) fn refuse_malformed(verify: &str) -> Result<(), String> {
 fn scalar_list(items: &[String]) -> String {
     items
         .iter()
-        .map(|s| yaml_scalar(s))
+        .map(|s| crate::write::yaml_flow_scalar(s))
         .collect::<Vec<_>>()
         .join(", ")
 }

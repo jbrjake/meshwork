@@ -141,7 +141,7 @@ pub fn set_list(text: &str, key: &str, items: &[String]) -> Result<String, Strin
         "{key}: [{}]",
         items
             .iter()
-            .map(|i| crate::write::yaml_scalar(i))
+            .map(|i| crate::write::yaml_flow_scalar(i))
             .collect::<Vec<_>>()
             .join(", ")
     );
@@ -243,13 +243,38 @@ pub fn remove_block_item(text: &str, key: &str, item: &str) -> Result<String, St
 fn block_item_at(fm_lines: &[&str], key_at: usize, item: &str) -> Option<usize> {
     (key_at + 1..block_end(fm_lines, key_at)).find(|i| {
         let written = fm_lines[*i].trim_start().strip_prefix("- ").unwrap_or("");
-        let written = written.split(" #").next().unwrap_or(written).trim();
-        let bare = ['"', '\'']
-            .iter()
-            .find_map(|q| written.strip_prefix(*q)?.strip_suffix(*q))
-            .unwrap_or(written);
-        bare == item
+        item_value(written) == item
     })
+}
+
+/// The value of a block-list item as written: a quoted one runs to its
+/// closing quote, escapes undone; a plain one ends at a ` # …` comment.
+fn item_value(written: &str) -> String {
+    let written = written.trim();
+    if let Some(rest) = written.strip_prefix('"') {
+        let mut out = String::new();
+        let mut chars = rest.chars();
+        while let Some(c) = chars.next() {
+            match c {
+                '"' => return out,
+                '\\' => out.extend(chars.next()),
+                _ => out.push(c),
+            }
+        }
+        return out;
+    }
+    if let Some(inner) = written
+        .strip_prefix('\'')
+        .and_then(|r| r.split('\'').next())
+    {
+        return inner.to_string();
+    }
+    written
+        .split(" #")
+        .next()
+        .unwrap_or(written)
+        .trim()
+        .to_string()
 }
 
 /// Append one `  - item` to the indented block list under `key:`, creating
@@ -262,7 +287,7 @@ fn block_item_at(fm_lines: &[&str], key_at: usize, item: &str) -> Option<usize> 
 pub fn append_block_item(text: &str, key: &str, item: &str) -> Result<String, String> {
     let (fm, tail) = split_frontmatter(text)?;
     let prefix = format!("{key}:");
-    let rendered = format!("  - {item}");
+    let rendered = format!("  - {}", crate::write::yaml_scalar(item));
     let fm_lines: Vec<&str> = fm.lines().collect();
     let mut lines: Vec<&str> = Vec::new();
     let mut inserted = false;
@@ -408,7 +433,7 @@ pub fn replace_block_item(text: &str, key: &str, old: &str, new: &str) -> Result
     let comment = fm_lines[i]
         .find(" #")
         .map_or(String::new(), |c| fm_lines[i][c..].to_string());
-    lines[i] = format!("  - {new}{comment}");
+    lines[i] = format!("  - {}{comment}", crate::write::yaml_scalar(new));
     Ok(format!("---\n{}{tail}", lines.join("\n")))
 }
 

@@ -392,7 +392,12 @@ fn render_task(
     if !entry.body.is_empty() {
         let _ = writeln!(text, "{}", entry.body);
     }
-    if !entry.body.contains("## log") {
+    // A heading line of its own, outside a fence: prose that names the
+    // section is no section.
+    let lines: Vec<&str> = entry.body.lines().collect();
+    let fenced = crate::parse::fenced_lines(&lines);
+    let has_log = (0..lines.len()).any(|i| !fenced[i] && lines[i].trim_end() == "## log");
+    if !has_log {
         let _ = write!(text, "\n## log\n- {today} created\n");
     }
     Ok(text)
