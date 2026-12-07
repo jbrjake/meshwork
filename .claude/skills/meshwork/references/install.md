@@ -3,9 +3,12 @@
 Read this only when installing: a project that has no `.meshwork-version`,
 or a machine that has no plugin.
 
-The BINARY never installs globally — no `cargo install`, no bare `meshwork`
-on PATH. Each adopting project commits a `.meshwork-version` file (a release
-tag) and takes its binary from that pinned release of jbrjake/meshwork. The
+An adopting project never runs a bare `meshwork` from PATH. It commits a
+`.meshwork-version` file (a release tag) and takes its binary from that
+pinned release of jbrjake/meshwork, through its shim. A build from source
+(`cargo install --git https://github.com/jbrjake/meshwork`, or `cargo build
+--release` in a clone) is for trying meshwork or working on it: it pins
+nothing, so it is not how a project gets its binary. The
 skill and the upgrade hook arrive through the Claude Code plugin; the plugin
 never carries the binary, and nothing here needs `gh`.
 
