@@ -17,12 +17,16 @@ const LINE_CLAMP: usize = 160;
 pub(crate) const ALSO_READY_FLOOR: usize = 3;
 /// Rows of other sessions' `doing` tasks the dance keeps at minimum.
 const DOING_ELSEWHERE_FLOOR: usize = 3;
+/// Rows of `doing` and `blocked` tasks the weather keeps at minimum.
+const WEATHER_ROWS_FLOOR: usize = 6;
 /// What a cut line says instead of its numbers.
 const CUT: &str = "cut (6KB budget)";
 
 /// What the budget dance has given up so far.
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct Cuts {
+    /// Rows shown of the weather's `doing` and `blocked` tasks.
+    pub weather_rows: usize,
     /// Rows shown of the tasks other sessions left in `doing`.
     pub doing_elsewhere: usize,
     /// The inbox collapsed to its count, oldest age and the listing verb.
@@ -265,24 +269,60 @@ pub(crate) fn json(p: &Pulse) -> serde_json::Value {
     })
 }
 
+/// The weather under the given cuts. Uncut, every line of it. Cut, the
+/// rows of `doing` and `blocked` tasks stop at the floor and one line in
+/// their place counts the rest and names where they are; every other
+/// line of the weather stands.
+pub(crate) fn weather_under(weather: &[String], cuts: &Cuts) -> Vec<String> {
+    let is_row = |l: &String| l.starts_with("- doing ") || l.starts_with("- blocked ");
+    let rows = weather.iter().filter(|l| is_row(l)).count();
+    let shown = cuts.weather_rows;
+    if rows <= shown {
+        return weather.to_vec();
+    }
+    let mut out = Vec::new();
+    let mut seen = 0;
+    for line in weather {
+        if is_row(line) {
+            seen += 1;
+            if seen == shown + 1 {
+                out.push(format!(
+                    "- \u{2026} {} more doing or blocked (6KB budget) \u{2014} `blocked` lists the blocked",
+                    rows - shown
+                ));
+            }
+            if seen > shown {
+                continue;
+            }
+        }
+        out.push(line.clone());
+    }
+    out
+}
+
 fn size(lines: &[String]) -> usize {
     lines.iter().map(|l| l.len() + 1).sum()
 }
 
 /// Build the digest under `budget` bytes, starting from `uncut` and
 /// giving up the least first: the rows of other sessions' `doing` tasks
-/// down to the floor — the weather lists every one of them already; the
+/// down to the floor — the weather lists them too; the
 /// inbox list collapses to a pointer that still carries its count, age
 /// and verb; then also-ready down to the floor, then friction, then
-/// graph. What still overflows after that is the caller's truncation tail.
+/// graph; and last the weather's own rows of `doing` and `blocked` tasks
+/// down to the floor — the one part of the digest with no cap of its
+/// own, so the one that filled the budget above the questions held for
+/// the director and left them to the caller's truncation tail, which
+/// takes whatever still overflows after that.
 pub(crate) fn fit(budget: usize, uncut: Cuts, build: impl Fn(&Cuts) -> Vec<String>) -> Vec<String> {
     let mut cuts = uncut;
-    let steps: [fn(&mut Cuts); 5] = [
+    let steps: [fn(&mut Cuts); 6] = [
         |c| c.doing_elsewhere = c.doing_elsewhere.min(DOING_ELSEWHERE_FLOOR),
         |c| c.inbox = true,
         |c| c.also_ready = c.also_ready.min(ALSO_READY_FLOOR),
         |c| c.friction = true,
         |c| c.graph = true,
+        |c| c.weather_rows = c.weather_rows.min(WEATHER_ROWS_FLOOR),
     ];
     let mut lines = build(&cuts);
     for step in steps {
@@ -301,7 +341,8 @@ mod tests {
 
     /// One six-byte line for each thing a cut can take away.
     fn build(c: &Cuts) -> Vec<String> {
-        let mut lines = vec!["doing"; c.doing_elsewhere];
+        let mut lines = vec!["wrows"; c.weather_rows];
+        lines.extend(vec!["doing"; c.doing_elsewhere]);
         lines.extend(vec!["ready"; c.also_ready]);
         lines.extend((!c.inbox).then_some("inbox"));
         lines.extend((!c.friction).then_some("frict"));
@@ -310,15 +351,16 @@ mod tests {
     }
 
     /// How many of each line a digest fitted to `budget` keeps:
-    /// doing, inbox, ready, friction, graph.
-    fn kept(budget: usize) -> [usize; 5] {
+    /// weather rows, doing, inbox, ready, friction, graph.
+    fn kept(budget: usize) -> [usize; 6] {
         let uncut = Cuts {
+            weather_rows: 8,
             doing_elsewhere: 5,
             also_ready: 9,
             ..Cuts::default()
         };
         let lines = fit(budget, uncut, build);
-        ["doing", "inbox", "ready", "frict", "graph"]
+        ["wrows", "doing", "inbox", "ready", "frict", "graph"]
             .map(|w| lines.iter().filter(|l| *l == w).count())
     }
 
@@ -341,13 +383,14 @@ mod tests {
 
     #[test]
     fn fit_gives_up_the_least_first() {
-        // 5 + 1 + 9 + 1 + 1 lines of six bytes: 102 whole.
-        assert_eq!(kept(102), [5, 1, 9, 1, 1], "everything fits");
-        assert_eq!(kept(101), [3, 1, 9, 1, 1], "other sessions' rows first");
-        assert_eq!(kept(89), [3, 0, 9, 1, 1], "then the inbox");
-        assert_eq!(kept(83), [3, 0, 3, 1, 1], "then also-ready");
-        assert_eq!(kept(47), [3, 0, 3, 0, 1], "then friction");
-        assert_eq!(kept(41), [3, 0, 3, 0, 0], "then graph");
-        assert_eq!(kept(0), [3, 0, 3, 0, 0], "the rest is the caller's tail");
+        // 8 + 5 + 1 + 9 + 1 + 1 lines of six bytes: 150 whole.
+        assert_eq!(kept(150), [8, 5, 1, 9, 1, 1], "everything fits");
+        assert_eq!(kept(149), [8, 3, 1, 9, 1, 1], "other sessions' rows first");
+        assert_eq!(kept(137), [8, 3, 0, 9, 1, 1], "then the inbox");
+        assert_eq!(kept(131), [8, 3, 0, 3, 1, 1], "then also-ready");
+        assert_eq!(kept(95), [8, 3, 0, 3, 0, 1], "then friction");
+        assert_eq!(kept(89), [8, 3, 0, 3, 0, 0], "then graph");
+        assert_eq!(kept(83), [6, 3, 0, 3, 0, 0], "then the weather's rows");
+        assert_eq!(kept(0), [6, 3, 0, 3, 0, 0], "the rest is the caller's tail");
     }
 }

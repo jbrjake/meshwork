@@ -340,7 +340,7 @@ fn prime_footer_names_skill() {
     }
     let out = stdout_of(&meshwork(&big).arg("prime").assert().success());
     assert!(out.len() <= 6144, "budget: {} bytes", out.len());
-    assert!(out.contains("truncated"), "{out}");
+    assert!(out.contains("54 more doing or blocked (6KB budget)"), "{out}");
     let tail: Vec<&str> = out.lines().rev().take(3).collect();
     assert!(
         tail[0].starts_with("mind your context:")

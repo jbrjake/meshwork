@@ -246,3 +246,37 @@ fn close_says_an_open_director_question_went_unanswered() {
     assert!(!out.contains("unanswered"), "{out}");
     assert!(!file_text(&repo, &plain).contains("unanswered"));
 }
+
+/// The weather has a row for every blocked task, and a store with enough
+/// of them filled the budget above the questions, which the truncation
+/// then took with `next →`. The rows are what gives: the digest keeps a
+/// few, says how many it left out and where they are, and the question
+/// and the next task stand.
+#[test]
+fn prime_keeps_questions_under_a_long_weather() {
+    let (_g, repo) = git_repo("work");
+    init_store(&repo);
+    let run = |args: &[&str]| on_day(&repo, "2026-08-02", Some(S1), args);
+    let add = |title: &str| first_line(&run(&["add", title, "--verify", "true"]));
+    let reason = "waiting on the vendor's reply about the firmware that the rig needs";
+    for n in 0..46 {
+        let id = add(&format!("Blocked task number {n} with a title of ordinary length"));
+        run(&["block", &id, "--reason", reason]);
+    }
+    let held = add("Pick the batch surface");
+    run(&["block", &held, "--director", "Flag or reserved label?"]);
+    let next = add("Up next");
+
+    let out = run(&["prime"]);
+    assert!(out.len() <= 6 * 1024, "{} bytes:\n{out}", out.len());
+    assert!(out.contains(PUT_TO_DIRECTOR), "{out}");
+    assert!(out.contains(&format!("- {held} [0d] Flag or reserved label?")), "{out}");
+    assert!(out.contains(&format!("next \u{2192} {next} Up next")), "{out}");
+    assert!(!out.contains("truncated"), "{out}");
+    let rows = out.lines().filter(|l| l.starts_with("- blocked ")).count();
+    assert_eq!(rows, 6, "{out}");
+    assert!(
+        out.contains("- \u{2026} 41 more doing or blocked (6KB budget) \u{2014} `blocked` lists the blocked"),
+        "{out}"
+    );
+}

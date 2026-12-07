@@ -384,7 +384,7 @@ fn prime_budget() {
     assert!(out.contains("open") && out.contains("done"), "counts line:\n{out}");
 
     // Hostile store: 80 giant-titled ready tasks + 40 doing — still ≤6KB,
-    // with the truncation loud.
+    // with what was left out counted on a line of its own.
     let (_g2, big) = git_repo("bulk");
     init_store(&big);
     let long = "very long title segment that pads the line ".repeat(4);
@@ -397,7 +397,11 @@ fn prime_budget() {
     }
     let out = stdout_of(&meshwork(&big).arg("prime").assert().success());
     assert!(out.len() <= 6144, "hostile store: {} bytes", out.len());
-    assert!(out.contains("truncated"), "truncation is explicit:\n{out}");
+    assert!(
+        out.contains("34 more doing or blocked (6KB budget)"),
+        "the cut is explicit:\n{out}"
+    );
+    assert!(out.contains("next \u{2192} "), "the next task outlives it:\n{out}");
 
     // JSON parity.
     let js = stdout_of(&meshwork(&repo).args(["prime", "--json"]).assert().success());

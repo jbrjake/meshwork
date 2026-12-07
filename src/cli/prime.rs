@@ -227,6 +227,7 @@ fn print_digest(digest: &Digest) {
     // one line that must outlive every cut (mw-d539ppk).
     let reserved = TAIL.len() + 1 + FOOTER.len() + 1;
     let uncut = super::pulse::Cuts {
+        weather_rows: usize::MAX,
         doing_elsewhere: super::prime_doing::ROWS,
         also_ready: digest.also_ready.len(),
         ..Default::default()

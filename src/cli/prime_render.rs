@@ -561,7 +561,7 @@ pub(super) fn assemble(d: &Digest, cuts: &super::pulse::Cuts) -> Vec<String> {
     if !pulse_lines.is_empty() || !d.weather.is_empty() {
         lines.push("weather:".to_string());
         lines.append(&mut pulse_lines);
-        lines.extend(d.weather.iter().cloned());
+        lines.append(&mut super::pulse::weather_under(d.weather, cuts));
     }
     lines.extend(d.director_questions.iter().cloned());
     lines.append(&mut inbox_lines(d.inbox, d.today, cuts.inbox));
