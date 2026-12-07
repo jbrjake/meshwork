@@ -28,6 +28,13 @@ pub(crate) struct LintArgs {
     explain: Option<String>,
 }
 
+impl LintArgs {
+    /// Whether this run repairs, and so writes.
+    pub(super) fn fixes(&self) -> bool {
+        self.fix
+    }
+}
+
 /// Heuristic findings and what they judge — printed above the rows on
 /// `--explain <code>`, because a warning that cannot say what it cannot
 /// know is a warning nobody can weigh.

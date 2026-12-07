@@ -255,7 +255,7 @@ impl Located {
     /// I/O, or the bundle no longer holds the id.
     pub fn write(&self, text: &str) -> Result<(), String> {
         if !self.bundled {
-            return std::fs::write(&self.path, text).map_err(|e| e.to_string());
+            return crate::store_lock::write(&self.path, text).map_err(|e| e.to_string());
         }
         let bundle = std::fs::read_to_string(&self.path).map_err(|e| e.to_string())?;
         let docs = split_bundle(&bundle);
@@ -276,7 +276,7 @@ impl Located {
                 }
             })
             .collect();
-        std::fs::write(&self.path, join_docs(&parts)).map_err(|e| e.to_string())
+        crate::store_lock::write(&self.path, &join_docs(&parts)).map_err(|e| e.to_string())
     }
 
     /// The task, parsed — from its own file or its bundle document.
@@ -430,7 +430,7 @@ pub fn compact(tasks_dir: &Path) -> Result<Compacted, String> {
             ));
             continue;
         }
-        std::fs::write(&*path, &candidate).map_err(|e| e.to_string())?;
+        crate::store_lock::write(path, &candidate).map_err(|e| e.to_string())?;
         std::fs::remove_file(&single).map_err(|e| e.to_string())?;
         *bundle = candidate;
         let bundle_name = path
@@ -485,12 +485,12 @@ pub fn extract(tasks_dir: &Path, id: &str) -> Result<PathBuf, String> {
             single.display()
         ));
     }
-    std::fs::write(&single, &text).map_err(|e| e.to_string())?;
+    crate::store_lock::write(&single, &text).map_err(|e| e.to_string())?;
     if rest.is_empty() {
         std::fs::remove_file(&bundle_path).map_err(|e| e.to_string())?;
     } else {
         let parts: Vec<String> = rest.iter().map(|d| doc_text(&bundle, d)).collect();
-        std::fs::write(&bundle_path, join_docs(&parts)).map_err(|e| e.to_string())?;
+        crate::store_lock::write(&bundle_path, &join_docs(&parts)).map_err(|e| e.to_string())?;
     }
     Ok(single)
 }

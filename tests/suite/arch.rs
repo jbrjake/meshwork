@@ -34,6 +34,7 @@ const MODEL_MODULES: &[&str] = &[
     "reached_for.rs",
     "ready_since.rs",
     "registry.rs",
+    "store_lock.rs",
     "registry_hygiene.rs",
     "spec.rs",
     "store.rs",

@@ -115,7 +115,14 @@ pub(crate) fn start(args: &StartArgs, json: bool) -> Result<(), String> {
                         id = args.id
                     ));
                 }
-                Some(verify) => super::red_check::red_check(&root, &path, &args.id, verify)?,
+                // The red-check may run for minutes and may call a verb:
+                // it runs outside the lock, and `transition` reads again.
+                Some(verify) => {
+                    crate::store_lock::release();
+                    let checked = super::red_check::red_check(&root, &path, &args.id, verify);
+                    crate::store_lock::hold(&root)?;
+                    checked?;
+                }
             }
         }
     }
@@ -418,7 +425,7 @@ fn transition(
     crate::store::refuse_occupied(&path, terminal, id)?;
     let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
     let text = rewritten(&text, &task, to, &carry)?;
-    std::fs::write(&path, text).map_err(|e| e.to_string())?;
+    crate::store_lock::write(&path, &text).map_err(|e| e.to_string())?;
     crate::store::relocate_for_status(&path, terminal).map_err(|e| e.to_string())?;
 
     // `start` is where a task's linked documents get read or do not: say

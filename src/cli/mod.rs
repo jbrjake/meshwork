@@ -392,7 +392,63 @@ pub fn run() -> i32 {
         eprintln!("meshwork: {msg}");
         return 1;
     }
-    let result = match &cli.cmd {
+    let result = lock_for(&cli.cmd).and_then(|()| run_verb(&cli));
+    if result.is_ok() {
+        if let Some(id) = written_task(&cli.cmd) {
+            session::note_write(id);
+        }
+    }
+    match result {
+        Ok(()) => 0,
+        Err(msg) => {
+            eprintln!("meshwork: {msg}");
+            1
+        }
+    }
+}
+
+/// A verb that writes task files holds the store's lock from before its
+/// read until it exits, so two of them never edit one text. Outside a
+/// store there is nothing to lock and the verb says so itself.
+fn lock_for(cmd: &Cmd) -> Result<(), String> {
+    let writes = match cmd {
+        Cmd::Add(_)
+        | Cmd::Set(_)
+        | Cmd::Start(_)
+        | Cmd::Block(_)
+        | Cmd::Drop(_)
+        | Cmd::Reopen(_)
+        | Cmd::Close(_)
+        | Cmd::Cover(_)
+        | Cmd::Dep(_)
+        | Cmd::Comment(_)
+        | Cmd::Attach(_)
+        | Cmd::Import(_) => true,
+        Cmd::Lint(args) => args.fixes(),
+        Cmd::Init
+        | Cmd::Show(_)
+        | Cmd::Verify(_)
+        | Cmd::Spec(_)
+        | Cmd::Ready(_)
+        | Cmd::Q(_)
+        | Cmd::Search(_)
+        | Cmd::Stats(_)
+        | Cmd::Asks
+        | Cmd::Blocked(_)
+        | Cmd::Tree(_)
+        | Cmd::Why(_)
+        | Cmd::Prime(_)
+        | Cmd::Mirror(_)
+        | Cmd::Portfolio(_) => false,
+    };
+    match (writes, require_store_root()) {
+        (true, Ok(root)) => crate::store_lock::hold(&root),
+        _ => Ok(()),
+    }
+}
+
+fn run_verb(cli: &Cli) -> Result<(), String> {
+    match &cli.cmd {
         Cmd::Init => init::run(cli.json),
         Cmd::Add(args) => add::run(args, cli.json),
         Cmd::Set(args) => set::run(args, cli.json),
@@ -421,17 +477,5 @@ pub fn run() -> i32 {
         Cmd::Mirror(args) => stubs::mirror(args, cli.json),
         Cmd::Portfolio(args) => portfolio::run(args, cli.json),
         Cmd::Import(args) => stubs::import(args, cli.json),
-    };
-    if result.is_ok() {
-        if let Some(id) = written_task(&cli.cmd) {
-            session::note_write(id);
-        }
-    }
-    match result {
-        Ok(()) => 0,
-        Err(msg) => {
-            eprintln!("meshwork: {msg}");
-            1
-        }
     }
 }

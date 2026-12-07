@@ -119,7 +119,7 @@ pub(crate) fn run(source: &str, dry_run: bool, json: bool) -> Result<(), String>
 
     std::fs::create_dir_all(&tasks_dir).map_err(|e| e.to_string())?;
     for (path, _, text) in &files {
-        std::fs::write(path, text).map_err(|e| e.to_string())?;
+        crate::store_lock::write(path, text).map_err(|e| e.to_string())?;
     }
     // Approve-at-mint (§12b, mw-9dq6850): a batch document is authored
     // through this clone's CLI the same as `add --verify` — record each

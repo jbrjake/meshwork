@@ -156,7 +156,7 @@ fn fix_gitattributes(store: &RepoStore, pass: &mut Pass) -> Result<(), String> {
         text.push_str(line);
         text.push('\n');
     }
-    std::fs::write(&path, text).map_err(|e| e.to_string())?;
+    crate::store_lock::write(&path, &text).map_err(|e| e.to_string())?;
     pass.fixed += 1;
     Ok(())
 }

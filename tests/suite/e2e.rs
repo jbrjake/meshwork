@@ -98,6 +98,7 @@ include!("e2e_claim.rs");
 include!("e2e_close_leaves.rs");
 include!("e2e_comment_identity.rs");
 include!("e2e_commit_trace.rs");
+include!("e2e_concurrent.rs");
 include!("e2e_cover.rs");
 include!("e2e_crossrepo.rs");
 include!("e2e_cycles.rs");

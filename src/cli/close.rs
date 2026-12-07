@@ -141,7 +141,7 @@ fn close_waived(
             head_anchor(root)
         ),
     );
-    std::fs::write(path, out).map_err(|e| e.to_string())?;
+    crate::store_lock::write(path, &out).map_err(|e| e.to_string())?;
     crate::store::relocate_for_status(path, true).map_err(|e| e.to_string())?;
     let afterword = Afterword::read(root, task, author.as_deref());
     if json {
@@ -279,7 +279,12 @@ pub(crate) fn run(args: &CloseArgs, json: bool) -> Result<(), String> {
     // Asked before the verify runs: a close that cannot land is not worth
     // minutes of it.
     crate::store::refuse_occupied(&path, true, &args.id)?;
-    let verdict = routed_verdict(&root, &path, &args.id, verify, args.approve, json)?;
+    // The verify runs outside the store's lock: it may take minutes and
+    // may itself call a verb.
+    crate::store_lock::release();
+    let verdict = routed_verdict(&root, &path, &args.id, verify, args.approve, json);
+    crate::store_lock::hold(&root)?;
+    let verdict = verdict?;
 
     // The verify ran for up to its whole wall clock, and other sessions
     // wrote to the task meanwhile: the edit goes onto the file as it is now.
@@ -298,7 +303,7 @@ pub(crate) fn run(args: &CloseArgs, json: bool) -> Result<(), String> {
                 "log",
                 &format!("{today} {from}→done — verify exit 0{}", head_anchor(&root)),
             );
-            std::fs::write(&path, out).map_err(|e| e.to_string())?;
+            crate::store_lock::write(&path, &out).map_err(|e| e.to_string())?;
             crate::store::relocate_for_status(&path, true).map_err(|e| e.to_string())?;
             let afterword = Afterword::read(&root, &task, author.as_deref());
             if json {
@@ -316,7 +321,7 @@ pub(crate) fn run(args: &CloseArgs, json: bool) -> Result<(), String> {
             // Record the attempt (MW-E2), close nothing.
             let out =
                 append_section_entry(&text, "log", &format!("{today} close attempt — {note}"));
-            std::fs::write(&path, out).map_err(|e| e.to_string())?;
+            crate::store_lock::write(&path, &out).map_err(|e| e.to_string())?;
             super::session::note_write(&args.id);
             Err(format!("{} stays {from}: {stays}", args.id))
         }

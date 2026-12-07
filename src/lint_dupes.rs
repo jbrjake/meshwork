@@ -299,7 +299,7 @@ fn reslug(
         ),
     );
     let new_path = tasks_dir.join(reslugged_name(&side.file_name, old_id, new_id));
-    std::fs::write(&new_path, text).map_err(|e| e.to_string())?;
+    crate::store_lock::write(&new_path, &text).map_err(|e| e.to_string())?;
     if new_path != old_path {
         std::fs::remove_file(&old_path).map_err(|e| e.to_string())?;
     }

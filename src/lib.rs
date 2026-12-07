@@ -35,6 +35,7 @@ pub mod registry;
 pub mod registry_hygiene;
 pub mod spec;
 pub mod store;
+pub mod store_lock;
 pub mod tables;
 pub mod trust;
 pub mod unwired;
