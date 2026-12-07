@@ -3,7 +3,8 @@
 What every candidate dimension of a task rank discriminates on the nine registered stores, the
 key shape those numbers support, a declared-weight rubric run against today's order with every
 disagreement named, and the authored-effort question answered with numbers. Nothing here is
-authored, no format changes, no ruling is made: `mw-ryd25rq` rules on it.
+authored, no format changes, no ruling is made. The owner's reading, and what the rubric still
+needs, are Appendix A.
 
 Measured 2026-09-21T15:47Z on 504 ready tasks of 615 live across portfolio, sazed, leras,
 meshwork, marasi, tensoon, oreseur, wyndam and marasi-applied-r-and-d. Every table regenerates
@@ -422,7 +423,7 @@ because neither is effort).
 
 ## 7. What this spike proposes, and what it leaves to the ruling
 
-For `mw-ryd25rq`:
+For the ruling:
 
 1. **Adopt the rank-space key** (§3): `seq` as the base, `sequence.md` winning outright, an
    unplaced task at the middle, `inherit` as a base rule, four weighted terms in positions, every
@@ -444,3 +445,310 @@ For `mw-ryd25rq`:
 What this spike did not do, by its brief: no code, no format change, no field written, no weight
 fitted. `scripts/mine_rubric.py` is the runnable falsifier — re-run it after any ruling to see
 what the ruled weights do to today's lists before a line of Rust is written.
+
+---
+
+## Appendix A — what the rubric still needs
+
+The owner read this spike on 2026-12-02 and kept its reasoning except on cost: *"i like
+everything about this rubric plan's reasoning EXCEPT i feel like cost needs to be more granular
+than just category, and would work better with that in play, and needs more exploration before
+giving up and asking agents to estimate."* The same reading found the rubric promoting stale and
+parked work on the live stores (A.2), a concern the owner shares. The ruling: *"i've decided it
+needs more work, and won't be part of this next meshwork release."* This appendix holds the open
+questions and ideas for answering them. Every idea in it is a proposal, unruled.
+
+Measured for this appendix on 2026-12-02T15:36Z at meshwork `a8d50db`: the §5 falsifier with
+the §4 weights over 14 registered stores, 803 ready tasks of 1,030 live, with no cost data
+supplied. A.4 says how it was run.
+
+### A.1 Cost needs a measure finer than category
+
+§6 tested one proxy, a category's median tokens, and it failed: it explained 11% of the variance,
+covered 37% of the ready set, and its spread halved in 13 days. That result is about the
+category and about tokens, not about cost. Three limits mean more exploration is owed before an
+authored size is considered:
+
+- **Transcripts are not always there.** The owner, 2026-12-02: *"cost miner cannot assume full
+  transcript archive access, just the standard ~/.claude, and we cannot assume that access will
+  be granted by all users."* Transcripts live on one machine, under one user's `~/.claude`.
+  Claude Code deletes them after 30 days, and the user may never let a miner read them. A miner
+  reads the standard `~/.claude` where the user grants it, and never an archive. Anything a rank
+  takes from transcripts, tokens or the read that starts a span, needs a fallback the store and
+  git can compute on every clone.
+- **Even where transcripts were read, most tokens were never tied to a task.**
+  `docs/archive/cost-baseline.md` (data through 2026-09-08) attributed 39.2M fresh tokens to 266 tasks,
+  while 232.3M fell between tasks. Attribution is the window from `start <id>` to its `close`,
+  and half of closed work then was never started.
+- **Category cannot get finer.** No task in the 14 stores has a category deeper than two levels
+  (0 of 5,943), and 516 have none. The uncategorized were the largest group in both cost tables
+  (87 of 266 tasks in the baseline, 59 of 154 in §6), and the proxy says nothing about them. A
+  finer cost has to come from measures per task.
+
+**Time to completion.** The owner, 2026-12-02: *"we need to consider other forms of cost, like
+time to completion from going into doing."* And, on how to measure it: *"it needs to be the
+entire span from the agent reading the task body to close, not from doing to close. they do
+research first and tend to move to doing only when they are ready to implement. so find when
+they move to doing, then go back to when they read/show, and if they didn't read any other tasks
+in the interim, start with the read, not the doing."* Hours derived from the log are inside the
+fence: REQUIREMENTS records, in the 2026-09-08 scope ruling, that log-derived queue, service and
+age hours are not the rejected time tracking.
+
+**The store sees only the `doing` end of that span.** The `facts` view carries `doing_h`,
+`service_h`, `cycle_h`, `blocked_h`, `actors`, `touches`, `comments`, `close_attempts`, `reopens`
+and `blocks`. A `show` writes nothing, so the read the span starts from is in the session
+transcript alone. Over the 14 stores' `facts` on 2026-12-02:
+
+- 2,543 of 4,747 closed tasks (54%) entered `doing` at all. By month closed: Aug 59%, Sep 39%,
+  Oct 62%, Nov 61%.
+- Their time in `doing` has a median of 0.23 h, and 1,317 of the 2,543 spans are under 15
+  minutes.
+
+**The span, measured from transcripts on 2026-12-02.** Every number here regenerates from
+`scripts/rubric/`, whose README is the method. Only the standard `~/.claude/projects` was read:
+559 session transcripts with file dates 2026-09-25 to 2026-12-02, main chain only, each record
+counted once across files. The session that ran the measurement is left out, because it quotes
+other transcripts' transition lines; before it was excluded, its own transcript added 11 such
+rows.
+
+- **Read:** a `show` header in a tool result (`<id> — <title> [<status>]`), or a `Read`, `cat`,
+  `sed`, `head`, `tail` or `less` of the task's file.
+- **Filing:** an `add` result naming the ids it minted, one event for a batch. Asked whether a
+  task the session filed itself counts from its filing, the owner answered on 2026-12-02:
+  *"yes"*. The measurement treats a filing as a read in every respect, so filing another task
+  in the interim breaks a run as reading one does.
+- **`doing` and `done`:** the transition lines in tool results (`<id> open→doing`).
+- **Rule:** walk back from the task's first `→doing`. A read or filing that names the task moves
+  the start to it; one that names only other tasks ends the walk; other tasks' transitions do
+  not. With nothing reached, the span starts at the `→doing`. It ends at the task's `→done` in
+  the same session.
+
+| tasks started and closed in one session (of 1,089 started) | 1,002 |
+|---|---:|
+| span starts at a read | 207 |
+| span starts at the filing | 295 |
+| starts at the `→doing`: another task was read or filed after the task's last read (batch triage) | 300 |
+| starts at the `→doing`: never read or filed; named before the `start` only by other calls (files the agent wrote, shell and git commands, `set`, `comment`, a `show` piped past its header) | 125 |
+| starts at the `→doing`: nothing before the `start` names it | 75 |
+
+| span | median | p75 | p90 | under 15 min |
+|---|---:|---:|---:|---:|
+| `doing` → done | 0.22 h | 0.51 h | 0.98 h | 527 |
+| the owner's rule | 0.29 h | 0.63 h | 1.10 h | 452 |
+| the owner's rule, reads of linked tasks allowed (`--linked`) | 0.30 h | 0.66 h | 1.13 h | 439 |
+| the owner's rule, started at the last other task's transition inside it (`--clip-at-transitions`) | 0.24 h | 0.54 h | 1.00 h | 507 |
+| the walk ends at another task's transition (`--stop-at-transitions`) | 0.23 h | 0.53 h | 0.99 h | 519 |
+| read → `start`, spans started by a read (207) | 0.02 h | 0.09 h | 0.23 h | — |
+| filing → `start`, spans started by a filing (295) | 0.01 h | 0.17 h | 0.43 h | — |
+
+**Reads of linked tasks.** Whether reading a task linked to the one started should break the
+run is open; the owner wanted it measured. Of the 300 broken runs:
+
+- In 89, every task read in between was linked to the one started: an edge of any kind, either
+  way, or a shared parent. In 75, some were; in 136, none were.
+- The interim ids by link: 611 unlinked; 65 siblings, 54 `relates`, 41 parents or children, 39
+  `answers`, 37 `needs`, 18 `discovered-from`.
+- Letting linked reads through starts 591 spans before the `start` instead of 502, and leaves
+  211 runs broken.
+
+What the numbers say:
+
+- **The time before `start` is real, and often shared with other tasks.** Take `mw-b4753q0`
+  (session `45f7aa02`):
+  - 21:13:33: the agent read it while `mw-xjmt3gg` was in `doing`.
+  - 21:15: it closed `mw-xjmt3gg` and started `mw-rk17z29`.
+  - 21:18: it began this task's red test ("Now `mw-b4753q0` — `close` printing what it leaves
+    behind. Red test first").
+  - 21:22:36: it started the task, by its own account "after writing it".
+  - 21:25:09: it closed the task together with `mw-rk17z29` in one command.
+
+  The read-to-close span is 11.6 minutes against 2.5 in `doing`; the task's own work ran about
+  six minutes, beside another task in `doing`.
+- **Most of the time the rule adds crosses another task's work.** Where the span starts before
+  `start` (499 spans), the time before `start` is a median 8% of the span and 76% at the p90.
+  But 183 of those spans contain another task's `start` or `close`. Clipped at the last such
+  transition, the share falls to a median 3% and 33% at the p90.
+- **Agents hold several tasks at once.** 225 of the 1,002 tasks were in `doing` while another
+  task of the same session was, and under the owner's rule 416 spans overlap another task's
+  span. Per-task wall-clock time cannot simply be summed. Proposed: share each moment of a
+  session among the tasks in hand at it, from first read or filing to close.
+- **A filing is where self-filed work starts.** 295 of the 1,002 tasks start at their filing, a
+  median under a minute before the `start` and 10 minutes at the p75. The store already holds
+  that starting point: the task's `created` stamp.
+- **Batch triage is where the rule declines.** An agent reads several tasks and then starts them
+  one at a time, and the batch read does not mark when each task's work began. Linked reads
+  explain fewer than a third of those runs.
+- **A few long spans carry the hour totals.** Six spans of 8 h or more hold 910 of 1,370 span
+  hours. Any measure weighted by hours is theirs.
+- **The session-start digest does not matter here.** Counting a `SessionStart` digest that leads
+  with the task as a read (`--prime`) starts 37 spans at the digest and changes no figure above
+  by more than 0.01 h.
+- **Short spans stay common under every rule tried:** 452 of 1,002 are under 15 minutes under
+  the owner's rule. Work is cut to session size, so a cost measure has to tell 5 minutes from 50
+  among short tasks, not just find the long tail.
+- **Wall-clock time still counts what is not work.** The cost baseline found 72 meshwork calls
+  whose results took more than five minutes, 16.4 h in all. It attributed the 10.7 h on verbs
+  that run nothing to the owner holding an approval. Overnight gaps land in the span too.
+- **Service time has been read once before.** `PROPOSAL-prioritization.md` §1 found a median of
+  0.20 h and a p90 of 2.8 h over 264 closes, with "the spread across categories" in minutes, and
+  declared cost flat on it. The implementation plan's R-C rejected that reading: wall-clock
+  service time is "the measure a 98%-queue lifetime distorts most". That reading measured
+  `doing` to done, the part of the span the tables above show to be short.
+
+Cost measures per task, from the store, git, or the standard transcripts where a user grants them;
+none is written by an agent:
+
+| measure | what it reads | why it might carry more than category |
+|---|---|---|
+| time to completion | the owner's span: the first qualifying read or filing to `→done`; time shared with other tasks in hand split among them; waits taken out; spans under a floor counted as unmeasured | the work an agent does before `start` is part of the task's cost |
+| sessions to close | distinct actors on the task (`facts.actors`, the shim's session tags), today over the task's whole life; counting only those after its first `doing` is the refinement | a count is robust to overnight gaps and approval holds; a task three sessions wide is not a one-session task |
+| failed tries | `close_attempts`, `reopens`, `blocks` | what the task cost in refusals and rework |
+| code footprint | lines and files changed by the commits attached to the task (`show`'s `commits (N)`) | the size of the change, measured after the fact, from git alone |
+| family cost | any measure above, over closed siblings (same `parent`) and spawn-siblings (same `discovered-from`) | tasks cut from one plan in one batch tend to be cut to one size — a hypothesis to test |
+| doc-section cost | any measure above, over closed tasks citing the same `docs:` anchor | work under one design section is alike; needs the reference-anchor filter of A.2(d) |
+| verify shape | the `verify:` kind and target — `run cargo test package=… target=…` against `contains`/`exists`/`lacks` | the verify says whether the work is code or prose, and in which crate |
+| nearest neighbours | the median measure of the k closed tasks most like this one: shared anchor, family, category, verify target | renders as "costs like A, B, C", which `placed by:` can print |
+| sunk work | time already spent since the first qualifying read (or in `doing`, where only the store is read), sessions that touched it without closing, reopens (`pulse`'s thrash) | per task, not per category: a task that has eaten three sessions is not a median task |
+| body shape | body length, numbered steps, files and symbols named | cheap and probably weak — tested, not assumed |
+
+Two gaps keep the span out of the store:
+
+- **A read leaves no trace.** `show` writes nothing, so only a transcript knows when an agent
+  first read a task. One shape that needs no transcript: `show` stamps the first read of each
+  task in the per-clone `.cache/`. That is the place the owner chose on 2026-11-18 for the
+  upstream-closures bookmark, *"(b) .cache/ line, moved by the read"* (`mw-pepfjnw`). The stamp
+  is per clone and lost with the cache, but it reaches every user without asking for transcript
+  access.
+- **A transition records no actor.** No close in this store carries one (0 of 284). So the store
+  cannot tell that the session which filed a task is the one that started it, which is the
+  condition for counting from `created`. Nor can it derive the interval from a session's previous
+  close to this one, the work time of a task never started. The shim already supplies the
+  session author, and recording it on every transition would make both derivable.
+
+Each is a format addition, and each needs a ruling.
+
+How to test them, proposed:
+
+1. **Predict forward, fit nothing.** For tasks closed after a cut date, each measure predicts from
+   tasks closed before it. Score the explained variance and the rank correlation, with
+   category's own score on the same target as the floor. Report coverage of the ready set beside
+   each score. Use two cut dates, because §6's drift from 24.2× to 9.6× is the failure this
+   guards against.
+2. **Measure the bar an estimate sets.** §6 assumed an authored size would beat the proxy and
+   never measured it. Have agents size already-closed tasks blind, from the title, body and links
+   only, with nothing written to any store, and score their guesses the same way. That score is
+   what an authored field would buy.
+3. **Decide on the comparison.** A derived measure that reaches the blind estimates' score needs
+   no authored field. Only if nothing derived comes close does an authored size come back to a
+   ruling, with that comparison attached.
+
+Open beside these: which cost the rank should mean. The store sees time in `doing`, sessions to
+close and failed tries. The span from the read, the tokens the API bills and the prompts the
+owner pays in are all seen only by transcripts. Each may order work differently, and the choice
+is the owner's.
+
+### A.2 The rubric rewards stale and parked work
+
+The 2026-12-02 run on meshwork, before that day's re-sequencing:
+
+| task | today | rubric | what moved it |
+|---|---:|---:|---|
+| `mw-ex5x0y2`, bands and placement: the mechanism rejected 2026-09-20 | 2 | **1** | almost −2.0, unlock −1.6, docs −1.0 |
+| `mw-cvw8`, the GitHub mirror: deferred indefinitely 2026-08-14 | 4 | **2** | unlock −2.6 |
+| `mw-xcmp7b8`, a `set --docs` defect with no `seq` | 11 | 5 | unplaced → the middle; almost −1.7, docs −1.3 |
+
+The rubric would have sent the next session to bands sooner than `seq` did. Each move has a
+mechanical cause:
+
+- **The bands task's "almost done" is a shared reference anchor.** Its −2.0 comes from
+  `FORMAT.md#§-config-toml`, which it shares with three closed tasks on unrelated work: `mw-5rgq9ka`
+  (the spec version pin), `mw-1bb2542` (the store as the versioning unit) and `mw-p2q2fxd`
+  (registering the views), closed between 2026-08-20 and 2026-09-08. No other task cites its own
+  proposal's §4 or §6. A format spec's section is a reference, not a family, and the term cannot
+  tell the two apart.
+- **Unlock counts dependents whatever their placement.** The bands task's two dependents sit at
+  `seq` 610 and 620, behind it. The mirror's five (`mw-wm9w` … `mw-v4ej`) sit at 910–960, its own
+  parked chain. Neither set is urgent, and both lift the task they wait on.
+- **The store has no parked state.** The mirror is parked by a `seq` convention and a log line.
+  The rubric's only exemption is the `owner` label, which the mirror does not carry. §5's
+  sensitivity run saw the un-parking only at `unlock = −3`; in this 11-task ready set it happens
+  at the declared −1.
+- **A dropped blocker releases its dependents silently.** The bands task became ready on
+  2026-10-12, when its ruling task `mw-ryd25rq` was dropped as superseded. Across the 14 stores,
+  three live tasks became ready that way: both bands-lane tasks and
+  `marasi-applied-r-and-d#ar-dwfpjbw`.
+
+Ideas, proposed:
+
+a. **Unlock counts only what waits sooner.** A dependent adds to `unlock` only when it is placed
+   ahead of the task, or it is weighted by its own position, so a parked chain adds nothing. Both
+   lifts above go to zero. It also makes the term say what §2's reason for keeping it says, "a
+   prerequisite is as urgent as what waits on it": that reason is about how urgent the waiting
+   tasks are, not how many there are.
+b. **Parking is a state, not a number.** Work deferred by a ruling is blocked with the ruling as
+   its reason, or held as an owner question, so it leaves the ready set. A rank orders only the
+   ready set, so no term can reach parked work. The 900-band `seq` convention retires with it.
+c. **A task released by a drop goes to triage.** When a task's last open blocker was dropped
+   rather than done, the task is flagged, as a triage line or a lint code, until someone reads
+   it. A dropped blocker often means the premise moved. The signal is rare (three in 14 stores),
+   and each case is worth one look.
+d. **A shared anchor counts as a family only when it is specific.** Count doc peers only when
+   they share the task's origin (same parent, same `discovered-from`, filed in the same batch),
+   or down-weight an anchor by how many unrelated families cite it. §2's hub table shows the
+   extreme.
+e. **"Almost done" needs momentum.** A family whose last close is older than the triage age is
+   stalled, not nearly finished: the term is zero and the task goes to triage. The bands anchor's
+   three peers closed 12 to 15 weeks before the run.
+f. **Staleness triages, never ranks.** §2's posture for age extends to every staleness signal: a
+   task released by a drop; a linked section edited after the task was filed (the case study's
+   "a link carries no age", §3.6); a handoff citing dropped tasks (`handoff-cites-closed`). Such a
+   task enters the decision queue and takes no term.
+
+### A.3 A declared weight does more as the stores grow
+
+| pooled over the ready set | 2026-09-21 (§2, §5) | 2026-12-02 |
+|---|---:|---:|
+| stores; ready of live | 9; 504 of 615 | 14; 803 of 1,030 |
+| `unlock` active | 7% | 11% |
+| `sib_done` active | 11% | 22% |
+| `spawn_done` active | 11% | 20% |
+| `doc_peers_done` active | 23% | 51% |
+| top-10 pairs ordered by `doc_peers_done` | 31% | 65% |
+| stores whose top-10 membership changes | 2 of 9 | 5 of 14 |
+
+The set of stores grew, so the two columns are not one population, but the direction is plain:
+the graph and the doc links grow denser as stores mature, and the same declared weights reorder
+more each month. §5's reading, "a re-ordering of the owner's list, not a replacement for it",
+held on 2026-09-21. Ideas, proposed:
+
+- Bound how far a task can move in total, by a fixed number of places or by a share of the
+  ready set. In an 11-task set, two places is a fifth of the list.
+- State each weight against the store's own spread of that term's values.
+- Re-run the falsifier on a cadence, and treat a change in top-10 membership as a prompt to
+  review the weights.
+
+### A.4 The falsifier has to run first
+
+`scripts/mine_rubric.py` has not run since `22393cd` (2026-09-22), and nothing reported it:
+
+- It calls `now_utc`, `med` and `cat2` from `scripts/mine_rank.py`, and that commit removed all
+  three.
+- `base_of` computes `d["seq"] - d["inherit_gain"]`, which raises on an unsequenced task with a
+  placed live dependent. No such task existed on 2026-09-21. The intended value is
+  `(seq or 999999) - inherit_gain`.
+
+`scripts/rubric/run_rubric.py` restores the three helpers from `8ffff9d` and patches that
+expression in memory. It produced the 2026-12-02 run; `mine_rubric.py` itself is unchanged. Two more things want fixing with it:
+
+- Its ready set includes outbound asks (`mw-9g064kv` ranks first in its "today" column), which
+  `ready` has listed separately since R-B.
+- Its cost term reads `mine_cost.py --json`, a transcript miner, which that run did not supply.
+  Under A.1 the term reads the store's `facts`, which every clone can compute.
+
+Proposed: repair it and give its `--check` a place in the gate, so the instrument that has to
+judge every weight cannot break silently again.
+
+### A.5 Held meanwhile
+
+`mw-ex5x0y2` and `mw-jzga8yj` are blocked as owner questions, and `mw-3qvv4ar` and `mw-2dp07vg`
+wait on the first. All four are rewritten to the rubric once it is ruled.
