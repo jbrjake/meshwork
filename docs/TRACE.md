@@ -49,7 +49,7 @@ Machine-checked by `verify_meshwork.sh` §6: every MW-* MUST must have a row; `d
 | MW-H3 | `e2e::mirror_idempotent` | planned |
 | MW-H4 | `e2e::mirror_status_reports_only` | planned |
 | MW-H5 | `e2e::offline_all` | done |
-| MW-I1 | `e2e::merge_concurrent_worktrees` | done |
+| MW-I1 | `e2e::merge_concurrent_worktrees`, `e2e::set_replaces_a_block_value_whole` | done |
 | MW-I2 | `e2e::merge_union_poison`, `e2e::invalid_visible` | done |
 | MW-J1 | gate §§1–2 + Cargo.toml dep review (done at B0) | planned |
 | MW-J2 | gate §§4–5 | planned |

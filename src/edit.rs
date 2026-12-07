@@ -69,34 +69,20 @@ fn replace_block(
     Ok(format!("---\n{}{tail}", lines.join("\n")))
 }
 
-/// Replace the first `key:` line inside the frontmatter with `key: value`
-/// (or a bare `key:` when `value` is None); insert before the closing fence
-/// when the key is absent. Everything else is preserved byte-for-byte.
+/// Replace the first `key:` line inside the frontmatter, and every line of
+/// a block value under it, with `key: value` (or a bare `key:` when `value`
+/// is None); insert before the closing fence when the key is absent.
+/// Everything else is preserved byte-for-byte.
 ///
 /// # Errors
 /// When the text has no frontmatter fences — that file is invalid and
 /// should be repaired by lint, not edited blind.
 pub fn set_scalar(text: &str, key: &str, value: Option<&str>) -> Result<String, String> {
-    let (fm, tail) = split_frontmatter(text)?;
     let rendered = match value {
         Some(v) => format!("{key}: {v}"),
         None => format!("{key}:"),
     };
-    let prefix = format!("{key}:");
-    let mut lines: Vec<String> = Vec::new();
-    let mut replaced = false;
-    for line in fm.lines() {
-        if !replaced && line.starts_with(&prefix) {
-            lines.push(rendered.clone());
-            replaced = true;
-        } else {
-            lines.push(line.to_string());
-        }
-    }
-    if !replaced {
-        lines.push(rendered);
-    }
-    Ok(format!("---\n{}{tail}", lines.join("\n")))
+    replace_block(text, key, Some(&rendered), Some(&rendered))
 }
 
 /// Remove the first `key:` line — and the block under it, which in

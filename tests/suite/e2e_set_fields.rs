@@ -273,3 +273,50 @@ fn set_body_keeps_the_tail_past_an_unclosed_fence() {
     let err = stderr_of(&meshwork(&repo).args(["add", "--batch", "batch.md"]).assert().failure());
     assert!(err.contains("batch task 1") && err.contains("never closes"), "{err}");
 }
+
+/// A key whose value is a block — `verify: |`, `title: >-`,
+/// `blocked-reason: |`, as `add --batch` passes them through — is replaced
+/// whole by the verb that rewrites it. Before, the key line alone was
+/// replaced and the old value's lines read on as the end of the new one.
+#[test]
+fn set_replaces_a_block_value_whole() {
+    let (_g, repo) = git_repo("work");
+    init_store(&repo);
+    let batch = "---\n\
+                 title: >-\n  A folded\n  old title\n\
+                 verify: >-\n  all(exists old-one.txt,\n  exists old-two.txt)\n\
+                 category: core/edit\n\
+                 ---\nThe body stays.\n";
+    let out = meshwork(&repo).args(["add", "--batch", "-"]).write_stdin(batch).assert().success();
+    let id = stdout_of(&out).lines().next().unwrap().to_string();
+    let read = || std::fs::read_to_string(task_file(&repo, &id)).unwrap();
+    let field = |name: &str| -> serde_json::Value {
+        let out = meshwork(&repo).args(["show", &id, "--json"]).assert().success();
+        let v: serde_json::Value = serde_json::from_str(&stdout_of(&out)).unwrap();
+        v["data"][name].clone()
+    };
+
+    meshwork(&repo).args(["set", &id, "--verify", "exists new.txt"]).assert().success();
+    assert_eq!(field("verify"), "exists new.txt", "{}", read());
+    assert!(!read().contains("old-one") && !read().contains("old-two"), "{}", read());
+
+    meshwork(&repo).args(["set", &id, "--title", "New title"]).assert().success();
+    assert_eq!(field("title"), "New title", "{}", read());
+    assert!(!read().contains("old title"), "{}", read());
+
+    // Leaving blocked clears the reason: every line of one written by hand.
+    let blocked = read().replacen(
+        "status: open\n",
+        "status: blocked\nblocked-reason: |\n  old reason, line one\n  old reason, line two\n",
+        1,
+    );
+    std::fs::write(task_file(&repo, &id), blocked).unwrap();
+    meshwork(&repo).args(["reopen", &id]).assert().success();
+    assert!(!read().contains("old reason"), "{}", read());
+    meshwork(&repo).args(["block", &id, "--reason", "new reason"]).assert().success();
+    assert_eq!(field("blocked_reason"), "new reason", "{}", read());
+
+    // The keys around the blocks and the body are as they were.
+    let text = read();
+    assert!(text.contains("category: core/edit\n") && text.contains("The body stays."), "{text}");
+}
