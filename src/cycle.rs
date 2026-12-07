@@ -2,7 +2,7 @@
 //! reports a cycle that is already in the store (`lint::check_cycles`);
 //! this is the question the write verbs ask first.
 
-use crate::parse::ParsedTask;
+use crate::parse::{ParsedTask, Task};
 use crate::store::RepoStore;
 use std::collections::{BTreeMap, VecDeque};
 
@@ -14,18 +14,25 @@ pub type Edges = BTreeMap<String, Vec<String>>;
 /// report.
 #[must_use]
 pub fn needs_edges(store: &RepoStore) -> Edges {
+    edges_of(store, |t| t.needs.clone())
+}
+
+/// The `parent` edge of every task that parses: child to parent.
+#[must_use]
+pub fn parent_edges(store: &RepoStore) -> Edges {
+    edges_of(store, |t| t.parent.iter().cloned().collect())
+}
+
+fn edges_of(store: &RepoStore, targets: impl Fn(&Task) -> Vec<String>) -> Edges {
     store
         .entries
         .iter()
         .filter_map(|e| match &e.parsed {
-            ParsedTask::Valid(t) => Some((
-                t.id.clone(),
-                t.needs
-                    .iter()
-                    .filter(|n| !n.contains('#'))
-                    .cloned()
-                    .collect(),
-            )),
+            ParsedTask::Valid(t) => {
+                let mut to = targets(t);
+                to.retain(|id| !id.contains('#'));
+                Some((t.id.clone(), to))
+            }
             ParsedTask::Invalid(_) => None,
         })
         .collect()

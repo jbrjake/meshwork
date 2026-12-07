@@ -11,7 +11,7 @@ Machine-checked by `verify_meshwork.sh` §6: every MW-* MUST must have a row; `d
 | MW-A5 | `lint::description_size_warn`, `e2e::show_caps` | done |
 | MW-A6 | `parse::unknown_field_warns` | done |
 | MW-B1 | `tables::edge_kinds`, `e2e::dep_edit`, `e2e::dep_add_block_style_needs` | done |
-| MW-B2 | `lint::cycle_needs`, `lint::cycle_parent`, `e2e::needs_cycle_is_refused_and_lint_ends` | done |
+| MW-B2 | `lint::cycle_needs`, `lint::cycle_parent`, `e2e::needs_cycle_is_refused_and_lint_ends`, `e2e::parent_cycle_is_refused_and_tree_ends` | done |
 | MW-B3 | `e2e::crossrepo_resolution`, `lint::parent_crossrepo_error` | done |
 | MW-B4 | `query::category_segment_prefix` | done |
 | MW-B5 | `query::labels_orthogonal` | done |

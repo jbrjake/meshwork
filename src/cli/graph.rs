@@ -70,67 +70,81 @@ pub(crate) fn tree(args: &super::transition::IdArg, json: bool) -> Result<(), St
         cursor = parent;
     }
 
+    let walk = Walk {
+        tasks: &tasks,
+        children: &children,
+        levels: &levels,
+    };
     if json {
-        let node = tree_json(&args.id, base_depth, &tasks, &children, &levels);
+        let node = walk.json(&args.id, base_depth, &mut Vec::new());
         crate::cli::emit_json("tree", &node);
     } else {
-        render_tree_text(&args.id, base_depth, 0, &tasks, &children, &levels);
+        walk.text(&args.id, base_depth, &mut Vec::new());
     }
     Ok(())
 }
 
+/// The walk down `parent` edges. `above` holds the tasks between the root
+/// and the one being printed, so a task that comes round again — a parent
+/// cycle, which only a merge or a hand edit can write — is printed once
+/// more, marked, and not descended into.
+struct Walk<'a> {
+    tasks: &'a TaskMap<'a>,
+    children: &'a BTreeMap<&'a str, Vec<&'a str>>,
+    levels: &'a [String],
+}
+
+impl<'a> Walk<'a> {
+    fn json(&self, id: &'a str, depth: usize, above: &mut Vec<&'a str>) -> serde_json::Value {
+        let task = self.tasks.get(id);
+        let mut node = serde_json::json!({
+            "id": id,
+            "title": task.map(|t| t.title.clone()),
+            "status": task.map(|t| t.status.as_str()),
+            "level": level_label(self.levels, depth),
+            "children": [],
+        });
+        if above.contains(&id) {
+            node["cycle"] = serde_json::Value::Bool(true);
+            return node;
+        }
+        above.push(id);
+        node["children"] = self
+            .children
+            .get(id)
+            .into_iter()
+            .flatten()
+            .map(|kid| self.json(kid, depth + 1, above))
+            .collect();
+        above.pop();
+        node
+    }
+
+    fn text(&self, id: &'a str, depth: usize, above: &mut Vec<&'a str>) {
+        let pad = "  ".repeat(above.len());
+        if above.contains(&id) {
+            println!("{pad}{id} (a parent cycle: it is above — `lint` names the loop)");
+            return;
+        }
+        let label = level_label(self.levels, depth).map_or(String::new(), |l| format!("[{l}] "));
+        match self.tasks.get(id) {
+            Some(t) => println!(
+                "{pad}{id} {label}{} ({})",
+                crate::cli::sanitize(&t.title),
+                t.status.as_str()
+            ),
+            None => println!("{pad}{id} {label}(missing)"),
+        }
+        above.push(id);
+        for kid in self.children.get(id).into_iter().flatten() {
+            self.text(kid, depth + 1, above);
+        }
+        above.pop();
+    }
+}
+
 fn level_label(levels: &[String], depth: usize) -> Option<&str> {
     levels.get(depth).map(String::as_str)
-}
-
-fn tree_json(
-    id: &str,
-    depth: usize,
-    tasks: &TaskMap<'_>,
-    children: &BTreeMap<&str, Vec<&str>>,
-    levels: &[String],
-) -> serde_json::Value {
-    let task = tasks.get(id);
-    let kids: Vec<serde_json::Value> = children
-        .get(id)
-        .map(|ids| {
-            ids.iter()
-                .map(|c| tree_json(c, depth + 1, tasks, children, levels))
-                .collect()
-        })
-        .unwrap_or_default();
-    serde_json::json!({
-        "id": id,
-        "title": task.map(|t| t.title.clone()),
-        "status": task.map(|t| t.status.as_str()),
-        "level": level_label(levels, depth),
-        "children": kids,
-    })
-}
-
-fn render_tree_text(
-    id: &str,
-    depth: usize,
-    indent: usize,
-    tasks: &TaskMap<'_>,
-    children: &BTreeMap<&str, Vec<&str>>,
-    levels: &[String],
-) {
-    let pad = "  ".repeat(indent);
-    let label = level_label(levels, depth).map_or(String::new(), |l| format!("[{l}] "));
-    match tasks.get(id) {
-        Some(t) => println!(
-            "{pad}{id} {label}{} ({})",
-            crate::cli::sanitize(&t.title),
-            t.status.as_str()
-        ),
-        None => println!("{pad}{id} {label}(missing)"),
-    }
-    if let Some(kids) = children.get(id) {
-        for kid in kids {
-            render_tree_text(kid, depth + 1, indent + 1, tasks, children, levels);
-        }
-    }
 }
 
 pub(crate) fn why(args: &super::transition::IdArg, json: bool) -> Result<(), String> {

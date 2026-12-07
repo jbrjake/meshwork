@@ -184,6 +184,22 @@ fn check_targets(args: &SetArgs, tasks_dir: &std::path::Path) -> Result<(), Stri
     Ok(())
 }
 
+/// A task is never its own parent, nor the child of a task under it.
+fn refuse_parent_cycle(root: &std::path::Path, id: &str, parent: &str) -> Result<(), String> {
+    if parent == id {
+        return Err(format!("{id} cannot be its own parent"));
+    }
+    let store = crate::store::load_repo(root).map_err(|e| e.to_string())?;
+    let edges = crate::cycle::parent_edges(&store);
+    match crate::cycle::closing(&edges, id, parent) {
+        Some(path) => Err(format!(
+            "{id} cannot go under {parent} — that closes a cycle: {} — nothing changed",
+            path.join(" → ")
+        )),
+        None => Ok(()),
+    }
+}
+
 pub(crate) fn run(args: &SetArgs, json: bool) -> Result<(), String> {
     if nothing_to_set(args) {
         return Err(
@@ -202,6 +218,9 @@ pub(crate) fn run(args: &SetArgs, json: bool) -> Result<(), String> {
         super::add::refuse_malformed(verify)?;
     }
     check_targets(args, &tasks_dir)?;
+    if let Some(parent) = &args.parent {
+        refuse_parent_cycle(&root, &args.id, parent)?;
+    }
 
     let text = located.read()?;
     // What the lists hold today — an append must not lose it.
