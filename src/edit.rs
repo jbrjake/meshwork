@@ -149,13 +149,21 @@ pub fn set_list(text: &str, key: &str, items: &[String]) -> Result<String, Strin
 }
 
 /// Replace `key:` and the block under it with a literal block scalar
-/// (`key: |` + two-space-indented lines), written at [`new_key_at`] when
-/// the key is absent (`set --handoff`).
+/// (`key: | # note` + two-space-indented lines), written at
+/// [`new_key_at`] when the key is absent (`set --handoff`). The note is a
+/// YAML comment and no part of the value. It says which write this was,
+/// so the key lines of two clones' writes differ and a union merge of
+/// them is a duplicate key, never one block holding the lines of both.
 ///
 /// # Errors
 /// When fences are missing, like [`set_scalar`].
-pub fn set_block(text: &str, key: &str, block_lines: &[String]) -> Result<String, String> {
-    let mut rendered = format!("{key}: |");
+pub fn set_block(
+    text: &str,
+    key: &str,
+    note: &str,
+    block_lines: &[String],
+) -> Result<String, String> {
+    let mut rendered = format!("{key}: | # {note}");
     for line in block_lines {
         rendered.push('\n');
         rendered.push_str("  ");
@@ -311,7 +319,9 @@ pub fn strip_stranded_block(text: &str) -> Option<(String, usize)> {
             continue;
         }
         if !line.starts_with(' ') {
-            let value = line.split_once(':').map_or("", |(_, v)| v.trim());
+            // A block indicator may carry a comment (`key: | # note`).
+            let value = line.split_once(':').map_or("", |(_, v)| v);
+            let value = value.split(" #").next().unwrap_or(value).trim();
             owner_opens_block = matches!(value, "" | "|" | "|-" | "|+" | ">" | ">-" | ">+");
         }
         kept.push(line);
@@ -471,8 +481,8 @@ mod tests {
         );
         let linked = "---\nid: x\ndocs:\n  - a.md\n---\n";
         assert_eq!(
-            set_block(linked, "handoff", &["brief".to_string()]).unwrap(),
-            "---\nid: x\nhandoff: |\n  brief\ndocs:\n  - a.md\n---\n"
+            set_block(linked, "handoff", "s1", &["brief".to_string()]).unwrap(),
+            "---\nid: x\nhandoff: | # s1\n  brief\ndocs:\n  - a.md\n---\n"
         );
         // No trailing block: the end, as ever. A key that is present is
         // rewritten where it stands.
@@ -531,8 +541,8 @@ mod tests {
             out,
             "---\nid: x\nstatus: open\ndocs:\n  - A.md\n\n  - B.md\nverify: \"true\"\n---\n\nbody\n"
         );
-        let out = set_block(BLANK_BEARING, "handoff", &["new".to_string()]).unwrap();
-        assert!(out.contains("handoff: |\n  new\ndocs:"), "{out}");
+        let out = set_block(BLANK_BEARING, "handoff", "s1", &["new".to_string()]).unwrap();
+        assert!(out.contains("handoff: | # s1\n  new\ndocs:"), "{out}");
         let out = set_list(BLANK_BEARING, "docs", &["C.md".to_string()]).unwrap();
         assert!(out.contains("  two\ndocs: [C.md]\nverify:"), "{out}");
         let out = append_block_item(BLANK_BEARING, "docs", "C.md").unwrap();

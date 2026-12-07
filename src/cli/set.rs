@@ -409,15 +409,22 @@ fn apply_fields(
         if payload.trim().is_empty() {
             text = remove_scalar(&text, "handoff")?;
         } else {
-            text = set_block(&text, "handoff", &wrap(&payload, HANDOFF_WRAP))?;
             // MW-S10 (mw-2n6zkx9): the voice gets an author and an age —
             // a log line prime renders as `[handoff by <author>, Nd]`, so
             // a previous session's voice never reads as a director ruling.
-            let mut entry = format!("{} handoff", crate::clock::stamp());
-            if let Some(author) = crate::cli::notes::resolve_author(root, None)? {
+            // The key line carries the same two, so two clones' writes
+            // never share it.
+            let stamp = crate::clock::stamp();
+            let author = crate::cli::notes::resolve_author(root, None)?;
+            let mut entry = format!("{stamp} handoff");
+            let mut note = stamp;
+            if let Some(author) = &author {
                 entry.push_str(" by ");
-                entry.push_str(&author);
+                entry.push_str(author);
+                note.push(' ');
+                note.push_str(author);
             }
+            text = set_block(&text, "handoff", &note, &wrap(&payload, HANDOFF_WRAP))?;
             text = append_section_entry(&text, "log", &entry);
         }
         set_fields.push("handoff");

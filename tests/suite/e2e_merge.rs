@@ -578,3 +578,50 @@ fn fix_drops_a_duplicated_block_whole() {
         "{fixed}"
     );
 }
+
+/// Two clones each write a handoff on one task. The key line carries the
+/// stamp and the author of the write, so the two sides' lines differ and
+/// the merge leaves both blocks under a duplicate key: lint fails on it
+/// and the repair keeps one brief whole, never the two run together.
+#[test]
+fn union_merge_of_two_handoffs_is_loud() {
+    let (dir, a) = origin_and_clone_a();
+    init_store(&a);
+    let shared = add_task(&a, "Handed on twice");
+    commit_push(&a, "base");
+    let b = clone_b(dir.path());
+
+    let hand = |repo: &Path, who: &str, brief: &str| {
+        meshwork(repo)
+            .env("MESHWORK_AUTHOR", who)
+            .env("MESHWORK_TODAY", "2026-08-18T09:00Z")
+            .args(["set", &shared, "--handoff", brief])
+            .assert()
+            .success();
+    };
+    hand(&a, "claude (aaaa1111)", "Start at the door check.");
+    commit_push(&a, "a hands on");
+    hand(&b, "claude (bbbb2222)", "Start at the hinge.");
+    commit_only(&b, "b hands on");
+    merge_origin(&b);
+
+    let merged = std::fs::read_to_string(task_file(&b, &shared)).unwrap();
+    assert!(
+        merged.contains("\nhandoff: | # 2026-08-18T09:00Z claude (aaaa1111)\n  Start at the door check.\n"),
+        "{merged}"
+    );
+    assert!(
+        merged.contains("\nhandoff: | # 2026-08-18T09:00Z claude (bbbb2222)\n  Start at the hinge.\n"),
+        "{merged}"
+    );
+    let lint = stdout_of(&meshwork(&b).arg("lint").assert().code(1));
+    assert!(lint.contains("duplicate-key"), "{lint}\n{merged}");
+
+    meshwork(&b).args(["lint", "--fix"]).assert().success();
+    meshwork(&b).arg("lint").assert().success();
+    let fixed = std::fs::read_to_string(task_file(&b, &shared)).unwrap();
+    let fm = fixed.split("\n---").next().unwrap();
+    assert_eq!(fm.matches("\nhandoff:").count(), 1, "{fixed}");
+    assert_eq!(fm.matches("Start at the").count(), 1, "one brief, whole:\n{fixed}");
+    assert!(fixed.contains("lint --fix: dropped duplicate `handoff: | # "), "{fixed}");
+}

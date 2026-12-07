@@ -71,7 +71,8 @@ fn field_setters() {
         .success();
     assert!(stdout_of(&out).contains(&format!("{id} handoff set")));
     let text = std::fs::read_to_string(&path).unwrap();
-    assert!(text.contains("handoff: |\n"), "{text}");
+    // The key line says which write this was, as a comment.
+    assert!(text.contains("\nhandoff: | # 20"), "{text}");
     for line in text.lines().filter(|l| l.starts_with("  ") && l.contains("governor")) {
         assert!(line.len() <= 74, "wrapped ≤72 + indent: {line}");
     }
@@ -80,7 +81,9 @@ fn field_setters() {
         .assert()
         .success();
     let text = std::fs::read_to_string(&path).unwrap();
-    assert!(text.contains("handoff: |\n  Short note.\n"), "{text}");
+    let under = text.split("\nhandoff: | # ").nth(1).and_then(|r| r.split_once('\n'));
+    assert!(under.is_some_and(|(_, rest)| rest.starts_with("  Short note.\n")), "{text}");
+    assert_eq!(text.matches("\nhandoff:").count(), 1, "{text}");
     assert!(!text.contains("governor"), "old block fully replaced: {text}");
 
     // The » lines in prime come from exactly this block (DESIGN §7b).
