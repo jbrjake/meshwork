@@ -240,6 +240,45 @@ fn plugin_upgrade_failed_fetch_changes_nothing() {
     );
 }
 
+/// The release arrives and cannot be put in the cache — here the cache
+/// path is taken by a file, as a full disk or an unwritable home would
+/// refuse it. That is a failed fetch: the pin and the shim stay, and the
+/// first line says so. Before, the pin moved onto a binary that was not
+/// there and the line said the binary was fetched.
+#[test]
+fn plugin_upgrade_failed_move_changes_nothing() {
+    let home = tempfile::tempdir().unwrap();
+    let project = adopter_behind(home.path());
+    stage_release(home.path());
+    let tag = plugin_tag();
+    let versions = home.path().join(".meshwork/versions");
+    std::fs::create_dir_all(&versions).unwrap();
+    std::fs::write(versions.join(&tag), "in the way\n").unwrap();
+
+    let out = run_hook(home.path(), &project);
+    let stdout = stdout_text(&out);
+    assert!(out.status.success(), "a failed move never fails the session start");
+    let first = stdout.lines().next().unwrap_or_default();
+    assert!(
+        first.contains("could not fetch")
+            && first.contains(&tag)
+            && first.contains(OLD_TAG)
+            && first.contains("nothing changed"),
+        "loud, naming both releases: {first}"
+    );
+    assert!(!stdout.contains("is now at"), "nothing claims the upgrade happened: {stdout}");
+    assert_eq!(
+        std::fs::read_to_string(project.join(".meshwork-version")).unwrap(),
+        format!("{OLD_TAG}\n"),
+        "the pin stays"
+    );
+    assert_eq!(
+        std::fs::read_to_string(project.join("docs/meshwork/meshwork")).unwrap(),
+        STALE_SHIM,
+        "the shim stays"
+    );
+}
+
 /// The hook acts only on a pinned adopter, and primes only where the
 /// project's own settings do not: a repo without a store, a store without
 /// a pin (built from source), and an adopter still carrying the per-repo

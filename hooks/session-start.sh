@@ -84,8 +84,15 @@ if [ ! -x "$bin" ]; then
   elif curl -fsSL --retry 2 -o "$tmp/release.tar.gz" "$url" </dev/null 2>"$err" \
     && tar -xzf "$tmp/release.tar.gz" -C "$tmp" 2>>"$err" \
     && [ -x "$tmp/meshwork" ]; then
-    mkdir -p "$(dirname "$bin")" && mv -f "$tmp/meshwork" "$bin"
-    changed="$changed binary"
+    # A release that cannot be put in the cache did not arrive.
+    if mkdir -p "$(dirname "$bin")" 2>>"$err" \
+      && mv -f "$tmp/meshwork" "$bin" 2>>"$err" \
+      && [ -x "$bin" ]; then
+      changed="$changed binary"
+    else
+      why=$(tail -n 1 "$err" 2>/dev/null)
+      why=${why:-could not write $bin}
+    fi
   else
     why=$(tail -n 1 "$err" 2>/dev/null)
     why=${why:-$url held no meshwork binary}
