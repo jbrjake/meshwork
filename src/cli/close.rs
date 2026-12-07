@@ -88,15 +88,24 @@ fn head_anchor(root: &std::path::Path) -> String {
 /// voice belongs to whatever is up next (mw-e8hg2kt). A failed verify
 /// keeps both: the task is still someone's claimed work (mw-tb6gdr9),
 /// still handing itself off.
-fn scrub_on_close(task: &crate::parse::Task, text: &str) -> Result<String, String> {
+fn scrub_on_close(task: &crate::parse::Task, text: &str, today: &str) -> Result<String, String> {
+    use super::director_question::{unanswered_entry, REASON};
     let text = if task.claimed_by.is_some() {
         remove_scalar(text, "claimed-by")?
     } else {
         text.to_string()
     };
-    // A question held for the director is state, and a closed task holds none.
-    let text = if task.director_question.is_some() {
-        remove_scalar(&text, "director-question")?
+    // A question held for the director is state, and a closed task holds
+    // none: it goes, the log says it went unanswered, and a reason that
+    // only named it goes with it.
+    let text = if let Some(question) = task.director_question.as_deref() {
+        let text = remove_scalar(&text, "director-question")?;
+        let text = if task.blocked_reason.as_deref() == Some(REASON) {
+            set_scalar(&text, "blocked-reason", None)?
+        } else {
+            text
+        };
+        append_section_entry(&text, "log", &unanswered_entry(today, question))
     } else {
         text
     };
@@ -149,6 +158,8 @@ fn close_waived(
 /// What a close that happened says under its transition line: what it
 /// leaves behind, then the session's tally.
 struct Afterword {
+    /// The question for the director the task held as it closed.
+    unanswered: Option<String>,
     leaves: super::close_leaves::Leaves,
     tally: Option<super::session::Tally>,
 }
@@ -158,12 +169,16 @@ impl Afterword {
     fn read(root: &std::path::Path, task: &crate::parse::Task, author: Option<&str>) -> Self {
         super::session::record(root, author, super::session::Act::Closed, &[&task.id]);
         Self {
+            unanswered: super::director_question::unanswered(task).map(str::to_string),
             leaves: super::close_leaves::gather(task),
             tally: super::session::Tally::read(root, author),
         }
     }
 
     fn print(&self) {
+        if let Some(question) = &self.unanswered {
+            super::director_question::print_unanswered(question);
+        }
         self.leaves.print();
         if let Some(tally) = &self.tally {
             println!("{}", tally.line());
@@ -171,6 +186,9 @@ impl Afterword {
     }
 
     fn into_json(self, data: &mut serde_json::Value) {
+        if let Some(question) = self.unanswered {
+            data["director_question_unanswered"] = question.into();
+        }
         data["leaves"] = self.leaves.json();
         data["session"] = super::session::tally_json(self.tally.as_ref());
     }
@@ -234,7 +252,7 @@ pub(crate) fn run(args: &CloseArgs, json: bool) -> Result<(), String> {
                 args.id
             ));
         }
-        let out = scrub_on_close(&task, &text)?;
+        let out = scrub_on_close(&task, &text, &today)?;
         return close_waived(&path, &root, &args.id, reason, &out, &today, &task, json);
     }
 
@@ -258,7 +276,7 @@ pub(crate) fn run(args: &CloseArgs, json: bool) -> Result<(), String> {
         Ok(()) => {
             uncommitted_notice(&root, &args.id, verify);
             let author = super::session::author()?;
-            let out = scrub_on_close(&task, &text)?;
+            let out = scrub_on_close(&task, &text, &today)?;
             let out = set_scalar(&out, "status", Some("done"))?;
             let out = append_section_entry(
                 &out,

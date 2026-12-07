@@ -28,6 +28,31 @@ pub(super) fn print_release(id: &str) {
     println!("prime leads with it until it is answered: reopen {id} --answer \"<their words>\"");
 }
 
+/// The question a task takes to the archive when it is closed or dropped
+/// while it holds one.
+pub(super) fn unanswered(task: &crate::parse::Task) -> Option<&str> {
+    task.director_question
+        .as_deref()
+        .filter(|_| task.status == Status::Blocked)
+}
+
+/// The log entry of a question that left with its task, ahead of the
+/// transition that took it.
+pub(super) fn unanswered_entry(stamp: &str, question: &str) -> String {
+    format!("{stamp} question for the director went unanswered \u{2014} {question}")
+}
+
+/// Under the transition line of a close or a drop that took a question
+/// with it.
+pub(super) fn print_unanswered(question: &str) {
+    println!(
+        "{}",
+        crate::cli::sanitize(&format!(
+            "the question held for the director went unanswered: {question}"
+        ))
+    );
+}
+
 /// The question `id` holds, when it is blocked on one.
 pub(super) fn held(root: &std::path::Path, id: &str) -> Option<String> {
     let tasks_dir = root.join("docs").join("meshwork");

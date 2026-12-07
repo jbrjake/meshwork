@@ -430,6 +430,7 @@ fn transition(
         Vec::new()
     };
     let dropped = (verb == "drop").then(|| super::dropped::Dropped::of(&task));
+    let unanswered = super::director_question::unanswered(&task).filter(|_| carry.answer.is_none());
     // A held question, or its answer, says so on the transition line.
     let director_note = match (carry.director, carry.answer) {
         (Some(_), _) => Some(super::director_question::REASON),
@@ -448,6 +449,9 @@ fn transition(
             data["director_question"] = task.director_question.clone().into();
             data["answer"] = answer.text.as_str().into();
         }
+        if let Some(question) = unanswered {
+            data["director_question_unanswered"] = question.into();
+        }
         if let Some(dropped) = &dropped {
             data["ask_to"] = dropped.ask_to().into();
         }
@@ -464,6 +468,9 @@ fn transition(
         println!("{id} {}→{}{note}", task.status.as_str(), to.as_str());
         if carry.director.is_some() {
             super::director_question::print_release(id);
+        }
+        if let Some(question) = unanswered {
+            super::director_question::print_unanswered(question);
         }
         if let Some(dropped) = &dropped {
             dropped.print(id);
@@ -498,7 +505,9 @@ fn rewritten(
     to: Status,
     carry: &Carry,
 ) -> Result<String, String> {
-    use super::director_question::{answer_comment, block_note, ANSWERED, REASON};
+    use super::director_question::{
+        answer_comment, block_note, unanswered, unanswered_entry, ANSWERED, REASON,
+    };
     let (reason, claim) = (carry.reason, carry.claim);
     let mut text = set_scalar(text, "status", Some(to.as_str()))?;
     // A held question is its own reason when no prose came with it: a
@@ -523,6 +532,12 @@ fn rewritten(
             }
         }
         _ => {}
+    }
+    // Only an answer releases a question; one that leaves any other way
+    // is logged as unanswered, ahead of the transition that took it.
+    if let (None, Some(question)) = (carry.answer, unanswered(task)) {
+        let entry = unanswered_entry(&crate::clock::stamp(), question);
+        text = append_section_entry(&text, "log", &entry);
     }
     if let Some(claimant) = claim {
         text = set_scalar(&text, "claimed-by", Some(&yaml_scalar(claimant)))?;

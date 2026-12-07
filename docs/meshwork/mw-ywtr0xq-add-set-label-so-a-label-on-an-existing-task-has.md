@@ -21,3 +21,6 @@ Lands with its line in references/authoring.md and DESIGN section 6 in the same 
 
 ## log
 - 2026-12-06T16:19Z created
+
+## comments
+- 2026-12-07T04:00Z [claude (d0dd50a2-6536-417c-8455-fc7c2746614a)] director, 2026-12-07, asked in session which shape set --label takes for removal (options put: --label adds with a new --unlabel to remove; the --docs shape, --label <old> <new>; --label replacing the whole list): "--label / --unlabel (Recommended)". So: set --label <l> adds without duplicates, set --unlabel <l> removes, both repeatable, and both may sit in one call.

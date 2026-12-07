@@ -182,3 +182,67 @@ fn block_director_question_replaced_and_released() {
     let other = add_task(&repo, "Another");
     meshwork(&repo).args(["block", &other]).assert().failure();
 }
+
+const WENT_UNANSWERED: &str = "the question held for the director went unanswered: Which rig?";
+
+/// A task closed or dropped while it holds a question goes through, and
+/// says so: a line of its own under the transition line, an entry of its
+/// own in the log, and no reason left in the archive that names a question
+/// the file no longer holds.
+#[test]
+fn close_says_an_open_director_question_went_unanswered() {
+    let (_g, repo) = git_repo("work");
+    init_store(&repo);
+    let run = |args: &[&str]| stdout_of(&meshwork(&repo).args(args).assert().success());
+    let held = |title: &str| {
+        let verify = "exists docs/meshwork/config.toml";
+        let id = add_id(&repo, &["add", title, "--verify", verify]);
+        run(&["block", &id, "--director", "Which rig?"]);
+        id
+    };
+    let cases: [(&str, &[&str], &str); 3] = [
+        ("close", &[], "blocked\u{2192}done (verify exit 0)"),
+        ("close", &["--waive", "moot"], "blocked\u{2192}done (waived: moot)"),
+        ("drop", &["--reason", "superseded"], "blocked\u{2192}dropped"),
+    ];
+    for (verb, rest, line) in cases {
+        let id = held(&format!("Held through {verb} {}", rest.len()));
+        let out = run(&[&[verb, id.as_str()], rest].concat());
+        let lines: Vec<&str> = out.lines().collect();
+        assert_eq!(lines[0], format!("{id} {line}"), "the transition line keeps its bytes:\n{out}");
+        assert_eq!(lines[1], WENT_UNANSWERED, "{out}");
+
+        let text = file_text(&repo, &id);
+        assert!(!text.contains("director-question:"), "{text}");
+        assert!(!text.contains("blocked-reason: a question for the director"), "{text}");
+        let log: Vec<&str> = text.lines().rev().take(2).collect();
+        assert!(
+            log[1].ends_with(" question for the director went unanswered \u{2014} Which rig?"),
+            "the entry before the transition:\n{text}"
+        );
+        assert!(log[0].contains(" blocked\u{2192}"), "the transition is the last entry:\n{text}");
+    }
+    let lint = run(&["lint"]);
+    assert!(!lint.contains("director-gate-in-prose"), "{lint}");
+
+    // A program reads the same from `--json`.
+    for (verb, rest) in [("close", vec![]), ("drop", vec!["--reason", "superseded"])] {
+        let id = held(&format!("Held through {verb} for a program"));
+        let out = run(&[vec![verb, id.as_str(), "--json"], rest].concat());
+        let json: serde_json::Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(json["data"]["director_question_unanswered"], "Which rig?", "{out}");
+    }
+
+    // A prose reason given beside the question stays, as any reason does.
+    let id = add_id(&repo, &["add", "Both", "--verify", "exists docs/meshwork/config.toml"]);
+    run(&["block", &id, "--reason", "two rigs stand", "--director", "Which rig?"]);
+    assert!(run(&["close", &id]).contains(WENT_UNANSWERED));
+    assert!(file_text(&repo, &id).contains("blocked-reason: two rigs stand\n"));
+
+    // No question held, nothing said.
+    let plain = add_id(&repo, &["add", "Plain", "--verify", "exists docs/meshwork/config.toml"]);
+    run(&["block", &plain, "--reason", "waiting on a rig"]);
+    let out = run(&["close", &plain]);
+    assert!(!out.contains("unanswered"), "{out}");
+    assert!(!file_text(&repo, &plain).contains("unanswered"));
+}
