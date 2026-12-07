@@ -184,23 +184,19 @@ pub fn tasks_dir(root: &Path) -> PathBuf {
 /// tasks stay fully loaded and queryable — only the clutter moves.
 pub const ARCHIVE_SUBDIR: &str = "archive";
 
-/// Move a task file into (`terminal`) or out of (live) the archive,
-/// returning its new path; a file already in the right place is untouched.
-///
-/// # Errors
-/// I/O failures creating the target dir or renaming.
-pub fn relocate_for_status(path: &Path, terminal: bool) -> std::io::Result<PathBuf> {
+/// Where a task file belongs for its status — `archive/` when `terminal`,
+/// the root when live — or `None` when it is there.
+fn relocation(path: &Path, terminal: bool) -> std::io::Result<Option<PathBuf>> {
     let parent = path
         .parent()
         .ok_or_else(|| std::io::Error::other("task file has no parent dir"))?;
     let in_archive = parent.file_name().is_some_and(|n| n == ARCHIVE_SUBDIR);
     if terminal == in_archive {
-        return Ok(path.to_path_buf());
+        return Ok(None);
     }
     let file_name = path
         .file_name()
-        .ok_or_else(|| std::io::Error::other("task file has no file name"))?
-        .to_owned();
+        .ok_or_else(|| std::io::Error::other("task file has no file name"))?;
     let target_dir = if terminal {
         parent.join(ARCHIVE_SUBDIR)
     } else {
@@ -209,8 +205,57 @@ pub fn relocate_for_status(path: &Path, terminal: bool) -> std::io::Result<PathB
             .ok_or_else(|| std::io::Error::other("archive dir has no parent"))?
             .to_path_buf()
     };
-    std::fs::create_dir_all(&target_dir)?;
-    let target = target_dir.join(file_name);
+    Ok(Some(target_dir.join(file_name)))
+}
+
+/// Refuse the move `relocate_for_status` would make when a file already
+/// sits where this one would land: a merge can leave a task's file in the
+/// root and in `archive/` both, and a rename would replace one with the
+/// other. A verb asks before it writes, so a refusal changes nothing.
+///
+/// # Errors
+/// The target exists; the message names both files and the way out.
+pub fn refuse_occupied(path: &Path, terminal: bool, id: &str) -> Result<(), String> {
+    let Some(target) = relocation(path, terminal).map_err(|e| e.to_string())? else {
+        return Ok(());
+    };
+    if !target.exists() {
+        return Ok(());
+    }
+    let name = target
+        .file_name()
+        .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+    let (there, here) = if terminal {
+        (format!("{ARCHIVE_SUBDIR}/{name}"), name.clone())
+    } else {
+        (name.clone(), format!("{ARCHIVE_SUBDIR}/{name}"))
+    };
+    Err(format!(
+        "docs/meshwork/{there} is already there \u{2014} two files carry {id}, and this would \
+         replace one with the other: compare it with docs/meshwork/{here}, delete the one to \
+         lose, then retry \u{2014} neither file changed"
+    ))
+}
+
+/// Move a task file into (`terminal`) or out of (live) the archive,
+/// returning its new path; a file already in the right place is untouched.
+///
+/// # Errors
+/// I/O failures creating the target dir or renaming, and a target that
+/// already exists: a move never replaces a file.
+pub fn relocate_for_status(path: &Path, terminal: bool) -> std::io::Result<PathBuf> {
+    let Some(target) = relocation(path, terminal)? else {
+        return Ok(path.to_path_buf());
+    };
+    if target.exists() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::AlreadyExists,
+            format!("{} is already there", target.display()),
+        ));
+    }
+    if let Some(dir) = target.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
     std::fs::rename(path, &target)?;
     Ok(target)
 }

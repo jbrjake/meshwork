@@ -202,6 +202,7 @@ fn fix_misplaced(store: &RepoStore, pass: &mut Pass) -> Result<(), String> {
         } else {
             tasks_dir.join(&entry.file_name)
         };
+        crate::store::refuse_occupied(&path, terminal, &t.id)?;
         crate::store::relocate_for_status(&path, terminal).map_err(|e| e.to_string())?;
     }
     Ok(())

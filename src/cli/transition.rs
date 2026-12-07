@@ -412,12 +412,13 @@ fn transition(
     } else {
         located.path().to_path_buf()
     };
-    let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
-    let text = rewritten(&text, &task, to, &carry)?;
-    std::fs::write(&path, text).map_err(|e| e.to_string())?;
     // Terminal tasks live in archive/; reopen brings the file back
     // (mw-45e2qf4 — the graph never notices, only the directory does).
     let terminal = matches!(to, Status::Done | Status::Dropped);
+    crate::store::refuse_occupied(&path, terminal, id)?;
+    let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+    let text = rewritten(&text, &task, to, &carry)?;
+    std::fs::write(&path, text).map_err(|e| e.to_string())?;
     crate::store::relocate_for_status(&path, terminal).map_err(|e| e.to_string())?;
 
     // `start` is where a task's linked documents get read or do not: say

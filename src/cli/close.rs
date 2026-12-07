@@ -263,6 +263,7 @@ pub(crate) fn run(args: &CloseArgs, json: bool) -> Result<(), String> {
 
     if let Some(reason) = &args.waive {
         check_waive_reason(&args.id, reason)?;
+        crate::store::refuse_occupied(&path, true, &args.id)?;
         let out = scrub_on_close(&task, &text, &today)?;
         return close_waived(&path, &root, &args.id, reason, &out, &today, &task, json);
     }
@@ -275,6 +276,9 @@ pub(crate) fn run(args: &CloseArgs, json: bool) -> Result<(), String> {
         ));
     };
 
+    // Asked before the verify runs: a close that cannot land is not worth
+    // minutes of it.
+    crate::store::refuse_occupied(&path, true, &args.id)?;
     let verdict = routed_verdict(&root, &path, &args.id, verify, args.approve, json)?;
 
     // The verify ran for up to its whole wall clock, and other sessions

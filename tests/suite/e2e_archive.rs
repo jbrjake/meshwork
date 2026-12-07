@@ -227,3 +227,61 @@ fn archive_compact() {
         "--fix below the threshold leaves the archive alone"
     );
 }
+
+/// The root and `archive/` both hold a task's file — a modify/delete merge
+/// resolved by keeping both. No verb moves one onto the other: `close`,
+/// `drop` and `lint --fix` refuse before they write, name both files, and
+/// leave each byte for byte.
+#[test]
+fn archive_move_refuses_to_overwrite() {
+    let (_g, repo) = git_repo("work");
+    init_store(&repo);
+    let store = repo.join("docs/meshwork");
+    std::fs::create_dir_all(store.join("archive")).unwrap();
+    // The root copy as `status` leaves it, and the archived twin.
+    let pair = |title: &str, root_status: &str| {
+        let id = add_task(&repo, title);
+        let live = task_file(&repo, &id);
+        let name = live.file_name().unwrap().to_owned();
+        let text = std::fs::read_to_string(&live).unwrap();
+        let twin = text.replace("status: open\n", "status: done\n") + "the other side's words\n";
+        std::fs::write(store.join("archive").join(&name), &twin).unwrap();
+        let root_text = text.replace("status: open\n", &format!("status: {root_status}\n"));
+        std::fs::write(&live, &root_text).unwrap();
+        (id, name.to_string_lossy().into_owned(), root_text, twin)
+    };
+    let untouched = |name: &str, root_text: &str, twin: &str, by: &str| {
+        let root = std::fs::read_to_string(store.join(name)).unwrap();
+        assert_eq!(root, root_text, "{by} wrote to the root file");
+        let archived = std::fs::read_to_string(store.join("archive").join(name)).unwrap();
+        assert_eq!(archived, twin, "{by} replaced the archived file");
+    };
+
+    let verbs: [(&str, &[&str]); 3] = [
+        ("close", &[]),
+        ("close", &["--waive", "moot"]),
+        ("drop", &["--reason", "moot"]),
+    ];
+    for (n, (verb, rest)) in verbs.into_iter().enumerate() {
+        let (id, name, root_text, twin) = pair(&format!("Kept twice {n}"), "open");
+        let out = meshwork(&repo).args([&[verb, id.as_str()], rest].concat()).assert().failure();
+        let err = stderr_of(&out);
+        assert!(
+            err.contains(&format!(
+                "docs/meshwork/archive/{name} is already there \u{2014} two files carry {id}"
+            )),
+            "{verb}: {err}"
+        );
+        assert!(err.contains(&format!("docs/meshwork/{name}")), "{verb}: {err}");
+        assert!(err.contains("neither file changed"), "{verb}: {err}");
+        untouched(&name, &root_text, &twin, verb);
+    }
+
+    // A terminal file in the root is `misplaced`, and its repair is the
+    // same move.
+    let (id, name, root_text, twin) = pair("Kept twice, both done", "done");
+    let out = meshwork(&repo).args(["lint", &id, "--fix"]).assert().failure();
+    let err = stderr_of(&out);
+    assert!(err.contains(&format!("archive/{name} is already there")), "{err}");
+    untouched(&name, &root_text, &twin, "lint --fix");
+}
