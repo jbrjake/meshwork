@@ -46,7 +46,8 @@ is the change you mean to commit. Either way, read what it logged, commit.
 
 ## Codes that want your hand
 
-`lint --explain <code>` prints one code's rows alone. Every finding says what
+`lint --explain <code>` prints one code's rows alone, and refuses a code lint
+does not have, naming the nearest. Every finding says what
 is wrong; these are the ones no `--fix` settles:
 
 - `needs-behind` — a task is placed after work that needs it. Report it. The

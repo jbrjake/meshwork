@@ -115,6 +115,9 @@ const FOLDED: &[(&str, &str, &str)] = &[
 ];
 
 pub(crate) fn run(args: &LintArgs, json: bool) -> Result<(), String> {
+    if let Some(code) = args.explain.as_deref() {
+        refuse_unknown_code(code)?;
+    }
     let root = crate::cli::require_store_root()?;
     let mut store = load_repo(&root).map_err(|e| e.to_string())?;
     let scope = Scope::resolve(&store, args.id.as_deref(), args.session)?;
@@ -247,6 +250,25 @@ fn print_row(f: &Finding) {
         crate::cli::sanitize(&f.subject),
         crate::cli::sanitize(&f.message)
     );
+}
+
+/// A code lint does not have is refused: `no <code> findings` under a
+/// misspelt code would read as a clean store. The codes it resembles are
+/// named, or all of them when it resembles none.
+fn refuse_unknown_code(code: &str) -> Result<(), String> {
+    if crate::lint_codes::known(code) {
+        return Ok(());
+    }
+    let near = crate::lint_codes::near(code);
+    let (lead, list) = if near.is_empty() {
+        ("the codes", crate::lint_codes::CODES.join(", "))
+    } else {
+        ("nearest", near.join(", "))
+    };
+    Err(format!(
+        "lint has no code `{}` \u{2014} {lead}: {list}",
+        crate::cli::sanitize(code)
+    ))
 }
 
 /// `--explain <code>` is one code's report (mw-4ccvmff): the heuristic's

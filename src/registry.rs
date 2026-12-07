@@ -488,6 +488,10 @@ pub(crate) fn push(
     subject: &str,
     message: String,
 ) {
+    debug_assert!(
+        crate::lint_codes::known(code),
+        "{code} is not in lint_codes::CODES"
+    );
     out.push(Finding {
         severity,
         code: code.to_string(),

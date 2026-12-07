@@ -27,6 +27,7 @@ const MODEL_MODULES: &[&str] = &[
     "lint_tail.rs",
     "lint_verify.rs",
     "lint_views.rs",
+    "lint_codes.rs",
     "parse.rs",
     "paths.rs",
     "provenance.rs",

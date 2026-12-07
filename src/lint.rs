@@ -42,6 +42,10 @@ pub struct Finding {
 }
 
 pub(crate) fn finding(severity: Severity, code: &str, subject: &str, message: String) -> Finding {
+    debug_assert!(
+        crate::lint_codes::known(code),
+        "{code} is not in lint_codes::CODES"
+    );
     Finding {
         severity,
         code: code.to_string(),
