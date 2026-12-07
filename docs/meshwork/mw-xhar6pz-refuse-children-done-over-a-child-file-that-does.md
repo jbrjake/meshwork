@@ -9,27 +9,30 @@ docs:
   - docs/pending/REVIEW-v0.6.0.md#logic
 status: open
 created: 2026-12-06T16:49Z
-handoff: |
-  Thirteen logic findings of the v0.6.0 review are fixed; the last three,
+handoff: | # 2026-12-07T15:38Z claude (9f65b7c0-fee7-4acd-9eec-0a1d06962d64)
+  Fourteen logic findings of the v0.6.0 review are fixed; the last four,
   each on its own green gate and commit, are the union-merge fold (new
   keys are written ahead of the frontmatter's trailing blocks,
   `edit::new_key_at`), the duplicate-key repair (`src/dup_keys.rs`: a
   later occurrence goes with its lines, a second plain list's items join
-  the first) and prime's budget (the weather's doing and blocked rows are
-  the last step of `pulse::fit`). None is pushed. `tree mw-sk392hz` shows
-  what is left; this task is the next of its siblings by seq that can be
-  worked.
+  the first), prime's budget (the weather's doing and blocked rows are the
+  last step of `pulse::fit`) and the stamped handoff key line (`handoff: |
+  # <stamp> <author>`, so two clones' handoffs merge into a duplicate
+  key). None is pushed. `tree mw-sk392hz` shows what is left; this task is
+  the next of its siblings by seq.
   
   Nothing is written for this one: no test, no code. Its body is the
   reproduction.
   
-  The sibling ahead of it by seq, the union merge of two handoffs, is held
-  and prime leads with what it asks: its comment has the two designs and
-  what each costs. It was filed by the union-merge fix, not by the review.
+  README.md carries an uncommitted draft the director asked for and has
+  not reviewed: the pasted task file's handoff line with its comment, and
+  one sentence on it in the concurrency paragraph. It is his to commit;
+  leave it out of every commit.
   
   What this session's fixes left that later tasks can lean on:
   - `edit::block_end` is `pub(crate)`: the end of the lines a frontmatter
   key owns.
+  - `edit::set_block` takes the note that goes after the block indicator.
   - `dup_keys::repair(text)` returns the repaired text and a `Dropped` per
   later occurrence; `Dropped::log_note` is its log entry.
   - `pulse::Cuts` has a row count per cut and a new step goes in `fit`'s
@@ -52,3 +55,4 @@ Finding 18, one reproduction. `src/verify_exec.rs:82-84` skips a child that is n
 - 2026-12-06T16:49Z created
 - 2026-12-07T15:14Z handoff by claude (9f65b7c0-fee7-4acd-9eec-0a1d06962d64)
 - 2026-12-07T15:14Z handoff by claude (9f65b7c0-fee7-4acd-9eec-0a1d06962d64)
+- 2026-12-07T15:38Z handoff by claude (9f65b7c0-fee7-4acd-9eec-0a1d06962d64)
