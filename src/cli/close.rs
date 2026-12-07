@@ -232,6 +232,28 @@ impl Live {
     }
 }
 
+/// A waive reason lands in `waived:` and on a log line, so it is one line
+/// of real text, checked before anything is written: no control
+/// character, not empty, and not the template (mw-xb9prd6).
+fn check_waive_reason(id: &str, reason: &str) -> Result<(), String> {
+    crate::cli::reject_controls("reason", reason, false)?;
+    if reason.trim().is_empty() {
+        return Err(format!(
+            "cannot waive {id}: --waive is empty — it takes the reason the check cannot exist"
+        ));
+    }
+    if reason
+        .find('<')
+        .is_some_and(|open| reason[open..].contains('>'))
+    {
+        return Err(format!(
+            "refusing to waive {id}: the reason carries a placeholder (`<…>`) — write the \
+             real reason the check cannot exist"
+        ));
+    }
+    Ok(())
+}
+
 pub(crate) fn run(args: &CloseArgs, json: bool) -> Result<(), String> {
     let root = crate::cli::require_store_root()?;
     let tasks_dir = root.join("docs").join("meshwork");
@@ -240,18 +262,7 @@ pub(crate) fn run(args: &CloseArgs, json: bool) -> Result<(), String> {
     let today = crate::clock::stamp();
 
     if let Some(reason) = &args.waive {
-        // A reason still carrying its `<placeholder>` is the template,
-        // not a reason (mw-xb9prd6) — refused before anything is written.
-        if reason
-            .find('<')
-            .is_some_and(|open| reason[open..].contains('>'))
-        {
-            return Err(format!(
-                "refusing to waive {}: the reason carries a placeholder (`<…>`) — write the \
-                 real reason the check cannot exist",
-                args.id
-            ));
-        }
+        check_waive_reason(&args.id, reason)?;
         let out = scrub_on_close(&task, &text, &today)?;
         return close_waived(&path, &root, &args.id, reason, &out, &today, &task, json);
     }
