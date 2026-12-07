@@ -62,9 +62,16 @@ fi
 bin=$HOME/.meshwork/versions/$tag/meshwork
 changed=
 
+# Whether the file at $1 is the release: it is there and it runs. A file
+# that is executable and cut short, as an interrupted download leaves it,
+# is not.
+runs() {
+  [ -x "$1" ] && "$1" --help >/dev/null 2>&1 </dev/null
+}
+
 # The binary first: a pin moved ahead of the binary behind it breaks every
-# verb, so nothing else moves until the release is on disk.
-if [ ! -x "$bin" ]; then
+# verb, so nothing else moves until the release is on disk and runs.
+if ! runs "$bin"; then
   case $(uname -sm) in
     "Darwin arm64")  target=aarch64-apple-darwin ;;
     "Linux aarch64") target=aarch64-unknown-linux-gnu ;;
@@ -84,8 +91,11 @@ if [ ! -x "$bin" ]; then
   elif curl -fsSL --retry 2 -o "$tmp/release.tar.gz" "$url" </dev/null 2>"$err" \
     && tar -xzf "$tmp/release.tar.gz" -C "$tmp" 2>>"$err" \
     && [ -x "$tmp/meshwork" ]; then
-    # A release that cannot be put in the cache did not arrive.
-    if mkdir -p "$(dirname "$bin")" 2>>"$err" \
+    # A release that does not run, or cannot be put in the cache, did not
+    # arrive.
+    if ! runs "$tmp/meshwork"; then
+      why="the binary in $url does not run on this machine"
+    elif mkdir -p "$(dirname "$bin")" 2>>"$err" \
       && mv -f "$tmp/meshwork" "$bin" 2>>"$err" \
       && [ -x "$bin" ]; then
       changed="$changed binary"

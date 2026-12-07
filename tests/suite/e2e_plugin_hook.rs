@@ -142,3 +142,71 @@ fn plugin_hook_primes_despite_allow_rule() {
         );
     }
 }
+
+/// A file in the cache that is executable and cannot run — what an
+/// interrupted download leaves — is not the release: the hook fetches
+/// again and replaces it, whether the pin is behind or already on it.
+/// Before, `-x` was the whole test, the pin moved onto the file, and every
+/// later session said only that prime failed.
+#[test]
+fn plugin_upgrade_refetches_a_binary_that_cannot_run() {
+    use std::os::unix::fs::PermissionsExt;
+    let tag = plugin_tag();
+    for pinned_on_it in [false, true] {
+        let home = tempfile::tempdir().unwrap();
+        let project = adopter_behind(home.path());
+        stage_release(home.path());
+        let cached = home.path().join(".meshwork/versions").join(&tag).join("meshwork");
+        std::fs::create_dir_all(cached.parent().unwrap()).unwrap();
+        std::fs::write(&cached, b"\x7fELF\x02\x01\x01 cut short").unwrap();
+        std::fs::set_permissions(&cached, std::fs::Permissions::from_mode(0o755)).unwrap();
+        if pinned_on_it {
+            std::fs::write(project.join(".meshwork-version"), format!("{tag}\n")).unwrap();
+            std::fs::write(project.join("docs/meshwork/meshwork"), canonical_shim()).unwrap();
+        }
+
+        let out = run_hook(home.path(), &project);
+        let stdout = stdout_text(&out);
+        assert!(out.status.success(), "pinned_on_it={pinned_on_it}");
+        let first = stdout.lines().next().unwrap_or_default();
+        assert!(
+            first.contains(&format!("is now at {tag}")) && first.contains("fetched the binary"),
+            "pinned_on_it={pinned_on_it}: the first line says the binary was fetched: {stdout}"
+        );
+        assert!(!stdout.contains("prime failed"), "pinned_on_it={pinned_on_it}: {stdout}");
+        assert!(!fetch_calls(home.path()).is_empty(), "the release was asked for again");
+        let now = std::fs::read_to_string(&cached).unwrap_or_default();
+        assert!(now.starts_with("#!/bin/sh\nexec "), "the cache holds the release: {now:?}");
+    }
+
+    // A release that arrives and cannot run is a failed fetch.
+    let home = tempfile::tempdir().unwrap();
+    let project = adopter_behind(home.path());
+    let stage = home.path().join("stage");
+    std::fs::create_dir_all(&stage).unwrap();
+    std::fs::write(stage.join("meshwork"), b"\x7fELF\x02\x01\x01 cut short").unwrap();
+    std::fs::set_permissions(stage.join("meshwork"), std::fs::Permissions::from_mode(0o755))
+        .unwrap();
+    let canned = home.path().join("canned");
+    std::fs::create_dir_all(&canned).unwrap();
+    let tar = std::process::Command::new("tar")
+        .arg("-czf")
+        .arg(canned.join(release_asset(&tag)))
+        .arg("-C")
+        .arg(&stage)
+        .arg("meshwork")
+        .status()
+        .unwrap();
+    assert!(tar.success());
+    let stdout = stdout_text(&run_hook(home.path(), &project));
+    let first = stdout.lines().next().unwrap_or_default();
+    assert!(
+        first.contains("could not fetch") && first.contains("does not run"),
+        "a release that cannot run says so: {stdout}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(project.join(".meshwork-version")).unwrap(),
+        format!("{OLD_TAG}\n"),
+        "the pin stays"
+    );
+}

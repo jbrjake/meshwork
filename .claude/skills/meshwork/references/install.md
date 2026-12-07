@@ -45,10 +45,13 @@ sed -n 's/.*"version": *"\([^"]*\)".*/v\1/p' "<skill base directory>/../../../.c
 VER=$(cat .meshwork-version)
 TARGET=aarch64-apple-darwin   # or aarch64-unknown-linux-gnu / x86_64-unknown-linux-gnu
 DEST=~/.meshwork/versions/$VER
-if [ ! -x "$DEST/meshwork" ]; then
-  mkdir -p "$DEST"
+if ! "$DEST/meshwork" --help >/dev/null 2>&1; then
+  TMP=$(mktemp -d)   # never extract into the cache: a cut download stays there
   curl -fsSL "https://github.com/jbrjake/meshwork/releases/download/$VER/meshwork-$VER-$TARGET.tar.gz" \
-    | tar -xz -C "$DEST"
+    | tar -xz -C "$TMP" \
+    && "$TMP/meshwork" --help >/dev/null \
+    && mkdir -p "$DEST" && mv -f "$TMP/meshwork" "$DEST/meshwork"
+  rm -rf "$TMP"
 fi
 "$DEST/meshwork" --help >/dev/null && echo "meshwork $VER ready"
 ```
