@@ -116,8 +116,9 @@ impl clap::Args for DocsEdits {
                 .num_args(1..=2)
                 .action(clap::ArgAction::Append)
                 .help(
-                    "Doc link `path#§-anchor` to append — or two links, `<old> <new>`, \
-                     replacing one in place; repeatable",
+                    "Doc link `path[#anchor]` to append, the anchor a heading's slug \
+                     (`repo#path[#anchor]` for a registered sibling's doc) — or two links, \
+                     `<old> <new>`, replacing one in place; repeatable",
                 ),
         )
     }

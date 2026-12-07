@@ -105,6 +105,7 @@ include!("e2e_cycles.rs");
 include!("e2e_demo.rs");
 include!("e2e_drop.rs");
 include!("e2e_forgiveness.rs");
+include!("e2e_help.rs");
 include!("e2e_format_marker.rs");
 include!("e2e_graph.rs");
 include!("e2e_handoff_blocks.rs");

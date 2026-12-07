@@ -15,7 +15,12 @@ pub(crate) struct LintArgs {
     /// One task: its findings alone and, with --fix, its repairs alone.
     #[arg(conflicts_with = "session")]
     id: Option<String>,
-    /// Repair union-poisoned duplicate keys and re-slug duplicate IDs.
+    /// Repair what is mechanical, logged in the file it touches: duplicate
+    /// keys and duplicate ids, lines a merge stranded in the frontmatter,
+    /// content strayed past the tail sections, a
+    /// task on the wrong side of archive/ and an archive past its loose-file
+    /// threshold, a `../` docs path to a registered repo, the union
+    /// attribute lines, a stale shim.
     #[arg(long)]
     fix: bool,
     /// The tasks this session wrote to: their findings alone and, with

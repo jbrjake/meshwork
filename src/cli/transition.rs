@@ -27,12 +27,13 @@ pub(crate) struct StartArgs {
 }
 
 #[derive(clap::Args)]
+#[command(group(clap::ArgGroup::new("why").required(true).multiple(true).args(["reason", "director"])))]
 pub(crate) struct BlockArgs {
     /// Task id (e.g. az-k7f3).
     pub(super) id: String,
     /// Blocker + unblock condition — a bare "blocked" helps no one at
     /// session start. Required unless --director is given.
-    #[arg(long, required_unless_present = "director", value_name = "TEXT")]
+    #[arg(long, value_name = "TEXT")]
     reason: Option<String>,
     /// A question only the director can answer, held as state: prime leads
     /// with it until `reopen --answer` records the reply.

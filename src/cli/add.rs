@@ -45,15 +45,18 @@ pub(crate) struct AddArgs {
     /// The ask (`repo#id`) this task answers; nothing is sent.
     #[arg(long = "answers", value_name = "GID")]
     answers: Option<String>,
-    /// The close gate: a verify predicate — `exists`/`absent`/`contains`/
-    /// `run cargo …`, or `all(…)`; `verify --help` has the grammar. Text
-    /// that is not keyword-led is legacy shell behind the approval gate.
+    /// The close gate: a verify predicate — `exists`, `absent`, `contains`,
+    /// `lacks`, `run cargo …`, `children done`, or `all(…)` of them;
+    /// `verify --help` has the grammar. Text that is not keyword-led is
+    /// legacy shell behind the approval gate.
     #[arg(long, value_name = "PREDICATE")]
     verify: Option<String>,
     /// Per-repo order weight, lower sooner; gaps of 10.
     #[arg(long, value_name = "N")]
     seq: Option<i64>,
-    /// Doc link `path#§-anchor`; repeatable.
+    /// Doc link `path[#anchor]`, the anchor a heading's slug and the
+    /// excerpt that section; `repo#path[#anchor]` for a registered
+    /// sibling's doc; repeatable.
     #[arg(long = "docs", alias = "doc", value_name = "LINK")]
     docs: Vec<String>,
     /// Body prose at creation. `@<file>` reads the file, `-` reads

@@ -63,7 +63,7 @@ enum Cmd {
     Init,
     /// Create a task file and print its id.
     Add(add::AddArgs),
-    /// Field edits without opening the file: --seq, --docs, --handoff.
+    /// Edit a task's fields without opening the file; each flag sets one.
     Set(set::SetArgs),
     /// Full single-task view; last-3 comments by default.
     Show(show::ShowArgs),
@@ -112,7 +112,7 @@ enum Cmd {
     Asks,
     /// The ≤6KB session-start digest.
     Prime(prime::PrimeArgs),
-    /// Structural checks; --fix repairs merge damage.
+    /// Structural checks; --fix repairs what is mechanical.
     Lint(lint::LintArgs),
     /// Append-only GitHub view (not built yet).
     Mirror(stubs::MirrorArgs),
