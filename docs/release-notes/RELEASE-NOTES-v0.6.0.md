@@ -98,7 +98,7 @@ asks in (0):
 asks out (1):
   0 unanswered · 0 being answered · 1 answered and not yet closed here
   sa-55fckbk  → governor  Expose the wakeup interval as a config knob  (0d)  answered-by governor#go-16q4g4j (done)
-      | 2026-08-06T09:20Z [claude] The knob is wakeup_ms in config/engine.toml. It defaults to 1500 and anything under 50 is clamped.
+      | 2026-08-06T09:20Z [claude (f6becfe7-275e-5bd9-8bd1-25d42474a9ce)] The knob is wakeup_ms in config/engine.toml. It defaults to 1500 and anything under 50 is clamped.
   next: sa-55fckbk — the oldest answered: read what it was told, adopt that, close it and commit before taking another
 ```
 
