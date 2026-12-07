@@ -10,7 +10,7 @@ docs:
   - CLAUDE.md#the-rest-of-the-tree
 status: open
 created: 2026-12-03T16:27Z
-handoff: | # 2026-12-07T22:45Z claude (37a1a26a-21d4-47bb-9bed-d2c4473b2dcc)
+handoff: | # 2026-12-07T22:49Z claude (37a1a26a-21d4-47bb-9bed-d2c4473b2dcc)
   v0.6.0 is released. The director said so in session on 2026-12-07 ("ok,
   let's cut the 0.6.0 release"):
   
@@ -37,9 +37,11 @@ handoff: | # 2026-12-07T22:45Z claude (37a1a26a-21d4-47bb-9bed-d2c4473b2dcc)
   `docs/pending/SPIKE-prioritization-rubric.md` with `scripts/rubric/`,
   and the one changed line of the v0.6.0 notes.
   
-  meshwork-demo-notes-portfolio is at 79740b6 locally and 9452635 on
-  GitHub, unpushed. `scripts/demo-full.sh` plays GitHub's copy. The
-  director was told so in the session that cut the release.
+  meshwork-demo-notes-portfolio is on GitHub at 79740b6, pushed because
+  the director asked in session ("push the demo repo"). After the push
+  `scripts/demo-full.sh` played it through from GitHub twice: on the
+  release the three demo repos pin, v0.5.2, and on this build with
+  `MESHWORK_BIN`.
   
   A push goes over https with gh's sign-in when the ssh agent holds no
   key: `git -c url."https://github.com/".insteadOf="git@github.com:" -c
@@ -125,6 +127,7 @@ notes for shipped releases.
 - 2026-12-07T20:36Z handoff by claude (b06621e2-549b-4bb4-a808-b51e36e0360d)
 - 2026-12-07T22:44Z handoff by claude (37a1a26a-21d4-47bb-9bed-d2c4473b2dcc)
 - 2026-12-07T22:45Z handoff by claude (37a1a26a-21d4-47bb-9bed-d2c4473b2dcc)
+- 2026-12-07T22:49Z handoff by claude (37a1a26a-21d4-47bb-9bed-d2c4473b2dcc)
 
 ## comments
 - 2026-12-05T18:49Z [claude (f336fb25-621f-44d2-9915-49904302cd1d)] Five documents this task's body names as keeping the old word moved on 2026-12-05 and are now under docs/archive/: ASKS-analytics-and-field-study, FIELD-STUDY-session-transcripts, PLAN-proposals-implementation, PROPOSAL-analytics, PROPOSAL-spec-traceability. docs/reveal-prep.md had four sentences reworded the same day; its count of the old word is unchanged.
