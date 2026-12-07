@@ -11,7 +11,13 @@ on:
     paths:
       - Cargo.toml
       - Cargo.lock
+      - .cargo/config.toml
+      - rust-toolchain.toml
       - .github/workflows/warm-cache.yml
+  # By hand (gh workflow run warm-cache --ref main): the one build of main on every
+  # target before a tag. scripts/preflight.sh waits for a green run at HEAD, because
+  # the tag build publishes the release before it compiles anything.
+  workflow_dispatch:
 concurrency:
   group: warm-cache
   cancel-in-progress: true
@@ -40,5 +46,9 @@ jobs:
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2 — pin by known-good SHA, never tag
         with:
           shared-key: release-${{ matrix.target }}
+          # .cargo/config.toml puts cargo's intermediates under ~/.cargo/build, outside
+          # target/, and rust-cache saves only the paths it is given. release.yml names
+          # the same list: a cache is restored only by the paths it was saved with.
+          cache-directories: ~/.cargo/build
       - name: build
         run: cargo build --release --locked

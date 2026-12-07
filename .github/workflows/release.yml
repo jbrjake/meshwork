@@ -72,6 +72,9 @@ jobs:
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2 — pin by known-good SHA, never tag
         with:
           shared-key: release-${{ matrix.target }}
+          # The same list warm-cache.yml saves with: cargo's intermediates are under
+          # ~/.cargo/build (.cargo/config.toml), outside target/.
+          cache-directories: ~/.cargo/build
           # Tag builds must not write caches (they'd be unreachable from other
           # tags anyway); warm-cache.yml on main owns the writes.
           save-if: false
