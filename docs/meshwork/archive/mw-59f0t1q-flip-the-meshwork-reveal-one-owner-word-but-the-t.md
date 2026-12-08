@@ -1,37 +1,18 @@
 ---
 id: mw-59f0t1q
 title: "Flip the meshwork reveal — one owner word, gated on the v0.5.0 cut: the fixes the field study found in real use land before strangers arrive"
-status: open
+status: done
 category: reveal
 labels: [owner-call]
 needs: [mw-jf47g1h, mw-8ex271k, mw-nq6rew9, jbrubin-net#jb-y78vrvq]
 seq: 180
 created: 2026-08-21T18:21Z
-handoff: |
-  The gate is v0.5.0, and the reason is adoption rather than risk: the
-  reveal's purpose is to get a usable tool in front of people and find out
-  whether it attracts users who make it better, so the fixes twenty-five
-  sessions of real use turned up land before the first stranger meets it.
-  30 of the 34 field-study tasks are closed; the three in `needs:` are the
-  remainder — the asks verb (mw-jf47g1h), portfolio search (mw-8ex271k),
-  the skill ritual for what changed (mw-nq6rew9). mw-ryd25rq is the fourth
-  and reads as superseded by the 09-20 rulings and mw-v4d2hwt; close it
-  with that reason or reopen it, but it is not a reveal blocker either way.
-  NOT prerequisites: the GitHub mirror block (plan/m3 mw-cvw8, mw-wm9w,
-  mw-vmzg, mw-ws31, mw-a413; plan/m4 mw-v4ej), deferred by owner ruling
-  and explicitly outside the v0.5.0 scope.
-  Everything else the reveal once waited on is closed: path confinement
-  (mw-2pz0zqc), terminal-escape sanitization (mw-8fmsws3), mint-side
-  control chars (mw-3tzfqmq), and the portfolio licence call
-  (portfolio#po-g55b2d1, STRUCK 2026-08-21 — "nothing goes public that the
-  owner wouldn't share as MIT"; meshwork ships MIT with LICENSE committed).
-  The unpushed commits on this repo are the v0.5.0 work in flight, not
-  push debt. Owner ruling 2026-08-22: the owner flips the reveal himself,
-  outside agent sessions.
+waived: "owner, 2026-12-08: \"i was saying you can cross this off, and consider meshwork flipped to public. the repo is public. the project site is live.\" The owner posts to the blog 12-09, then Mastodon and the Latent Space Discord."
 ---
 
 ## log
 - 2026-08-21T18:21Z created
+- 2026-12-08T22:19Z open→done — waived: owner, 2026-12-08: "i was saying you can cross this off, and consider meshwork flipped to public. the repo is public. the project site is live." The owner posts to the blog 12-09, then Mastodon and the Latent Space Discord. @ 959b7f0
 
 ## comments
 - 2026-08-22T01:43Z [claude (session_016iEafFdzwyKAtsU3AEMhaU)] Owner ruling 2026-08-22: the owner flips the reveal himself, outside agent sessions. Task stays open as his marker; no agent action pending on it.
