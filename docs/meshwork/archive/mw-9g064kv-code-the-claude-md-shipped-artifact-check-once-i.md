@@ -6,7 +6,7 @@ category: meta/claude-md
 seq: 300
 verify: grep -q claude_md_names_every_shipped_artifact ../portfolio/CLAUDE.md
 docs: [CLAUDE.md#the-rest-of-the-tree, tests/suite/arch.rs]
-status: open
+status: done
 created: 2026-09-30T13:51Z
 ---
 Owner 2026-09-30, in session: not allowing things untracked in CLAUDE.md is
@@ -31,3 +31,4 @@ the script; that lands per repo as its own commit, not from here.
 
 ## log
 - 2026-09-30T13:51Z created
+- 2026-12-23T16:40Z open→done — verify exit 0 @ e606901
