@@ -9,6 +9,92 @@ seq: 24
 docs: [src/verify_exec.rs, src/cli/close.rs]
 status: open
 created: 2026-12-23T18:30Z
+relates: [mw-t7n1tnq, mw-8v57nrg]
+handoff: | # 2026-12-23T22:53Z claude (b4885666-3c64-4d05-a27d-d6addf556a86)
+  The parse and the model are in, and nothing spawns through a runner yet.
+  Read this task's
+  comment of 2026-12-23 first: it lists what the parse left here.
+  
+  **What exists (HEAD 2a8f630).**
+  - `verify_on::On` is the parsed `on=`: `platform`, `arch`, `range`.
+  `Range::takes` and
+  `Version::leads` judge a version.
+  - `runner::load(root)` returns the clone's runners in the order a `run`
+  tries them, `here` last,
+  and refuses a file that is not whole. `runner::choose(&runners, on,
+  only)` picks one or returns
+  the refusal that names the need and every runner. `runner::ONLY_ENV` is
+  `MESHWORK_RUNNER`;
+  nothing reads the variable yet. `Description::parse` reads what
+  `describe` prints (trim the
+  newline first), and its `Display` is the text to compare against the
+  file's record.
+  - `Predicate::Run { argv, on }`. In `verify_exec::execute` the `on:
+  Some` arm refuses and the
+  `on: None` arm runs here as it always has. So a `run` with no `on=`
+  ignores `runners.toml`
+  today: the route has to send it to the first runner the file lists (the
+  director's ruling 1 on
+  mw-9t3t1d0).
+  
+  **The shape I would build.**
+  - A module of its own, `src/verify_route.rs`, on `MODEL_MODULES` in
+  `tests/suite/arch.rs`:
+  `verify_exec.rs` is 410 lines and `cli/close.rs` 542.
+  - `execute` chooses a runner for every `run` before it evaluates any
+  predicate, so
+  `all(run on=macos …, run on=linux …)` is refused with nothing
+  spawned when one has no runner.
+  - For a runner other than `here`: spawn `<command…> describe` and then
+  `<command…> run <argv…>`
+  through `verify_exec::spawn_capped`, which already pins the cwd and
+  scrubs the env. Join a
+  relative `command[0]` to the root first. The argv is `spawn_argv(argv)`.
+  The clock is the
+  runner's `timeout`, or `run_timeout()`. The verdict is
+  `require_non_vacuous` on the output, as
+  here.
+  - `execute` returns where each `run` ran. `cli/close.rs::Verdict` is
+  `Result<(), (String,
+  String)>` and has three readers: `close` (the done line),
+  `cli/verify.rs`, and
+  `cli/red_check.rs`, which treats every `Err` as red.
+  - The done line is `{today} {from}→done — verify exit
+  0{head_anchor}` in `close::run`. A pass
+  with a `run` off the machine appends ` on <name> (<description>)`, each
+  runner in order. A pass
+  here alone keeps its bytes: README.md line 71 pastes one, and
+  `./scripts/check-readme-transcripts.sh` holds it.
+  - The stub runner goes in `tests/bin/` beside `gh` and `curl`. The
+  child's env is scrubbed to
+  PATH, HOME, CARGO_HOME and TMPDIR, so the stub takes its orders from its
+  own arguments in
+  `runners.toml` (a state directory, a description) and from files in that
+  directory, never from
+  the environment.
+  
+  **Tests TRACE already names for MW-E7.** `e2e::runner_routes_a_run`,
+  `e2e::runner_refuses_when_none_satisfies`,
+  `e2e::runner_refuses_a_description_that_differs`,
+  `e2e::runner_down_never_builds_here`. `lint::verify_no_runner` is
+  mw-t7n1tnq's. MW-E6's row has
+  all three of its tests and stays `planned`: no `run` that carries `on=`
+  can pass until this lands,
+  so flip E6 and E7 together here.
+  
+  **Lands in the same commit.** A skill reference for what a runner
+  command must do and what
+  `runners.toml` holds, with its map row
+  (`arch_skill::skill_map_routes_every_reference`); homelab
+  builds `lab box verify` against it. CLAUDE.md's line for the stub and
+  for the clone's file.
+  DESIGN §6 rows for `close` and `verify` if their output changes.
+  
+  **After it.** mw-jnqm5rs plays the route against a dev box on halo. It
+  waits on mw-8v57nrg: the
+  director wants the box at 8 GiB and a dev box is 16, 32 or 64. Put that
+  to him before opening
+  one.
 ---
 
 `close`, `verify` and `start`'s red-check share the route. A runner's command is called two ways,
@@ -29,6 +115,7 @@ is what homelab builds against.
 
 ## log
 - 2026-12-23T18:30Z created
+- 2026-12-23T22:53Z handoff by claude (b4885666-3c64-4d05-a27d-d6addf556a86)
 
 ## comments
 - 2026-12-23T22:41Z [claude (b4885666-3c64-4d05-a27d-d6addf556a86)] What the parse left for this task, read in the code at baa649a:
