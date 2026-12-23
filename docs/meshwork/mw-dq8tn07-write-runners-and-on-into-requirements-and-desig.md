@@ -8,7 +8,7 @@ seq: 21
 docs: [docs/DESIGN-meshwork.md#12b-trust-boundary, docs/REQUIREMENTS-meshwork.md]
 status: open
 created: 2026-12-23T18:30Z
-handoff: | # 2026-12-23T18:31Z claude (d79f758a-4727-4975-9363-262316184140)
+handoff: | # 2026-12-23T18:32Z claude (d79f758a-4727-4975-9363-262316184140)
   The tree under mw-9t3t1d0 is filed on the director's ruling of
   2026-12-23, quoted in its body.
   Nothing is written but the tasks. This task is first: the contract in
@@ -57,7 +57,9 @@ handoff: | # 2026-12-23T18:31Z claude (d79f758a-4727-4975-9363-262316184140)
   work as the old
   version. The fix is a describe call the runner answers, refused on a
   mismatch.
-  Recommended: leave it out of the first cut.
+  Recommended: in the first cut, since a setting that can fail to hold in
+  silence is a
+  defect; it adds one call to what a runner program must answer.
   3. 176 of sazed's 207 shell verifies of the 30 days to 2026-12-23 carry
   `--manifest-path`,
   which the grammar cannot spell, so they will not route. Recommended: a
@@ -77,3 +79,4 @@ work as the old version; a `run` with no `on=` closes on whatever runner the clo
 - 2026-12-23T18:30Z created
 - 2026-12-23T18:31Z handoff by claude (d79f758a-4727-4975-9363-262316184140)
 - 2026-12-23T18:31Z handoff by claude (d79f758a-4727-4975-9363-262316184140)
+- 2026-12-23T18:32Z handoff by claude (d79f758a-4727-4975-9363-262316184140)
