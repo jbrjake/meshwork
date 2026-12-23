@@ -185,6 +185,7 @@ pub fn execute(root: &Path, id: &str, preds: &[Predicate]) -> Result<(), String>
                 ));
             }
             Predicate::Run { argv, on: None } => {
+                confine_manifest(root, argv)?;
                 let spawned = spawn_argv(argv);
                 let out = run_argv(root, &spawned, run_timeout(), OUTPUT_CAP)
                     .map_err(|e| format!("run {}: {e}", argv.join(" ")))?;
@@ -195,12 +196,26 @@ pub fn execute(root: &Path, id: &str, preds: &[Predicate]) -> Result<(), String>
     Ok(())
 }
 
+/// A `manifest=` value is a path the tool will read, so it is confined
+/// like every DSL path before anything is spawned (MW-N6): a manifest
+/// reached through a symlink that leaves the repo would build code the
+/// repo does not hold.
+fn confine_manifest(root: &Path, argv: &[String]) -> Result<(), String> {
+    for arg in argv {
+        if let Some(path) = arg.strip_prefix(crate::verify_dsl::MANIFEST_PREFIX) {
+            safe_join(root, path).map_err(|e| format!("run {}: {e}", argv.join(" ")))?;
+        }
+    }
+    Ok(())
+}
+
 /// The argv the executor spawns for a `run` predicate: the tokens as
-/// written, with `package=<crate>` and `target=<name>` spelled as
-/// `--package=<crate>` and `--test=<name>` (MW-N1). Flag and value are
-/// one argv element, so a value can never stand where cargo reads a
-/// flag. This is the only place author text becomes a flag, and only
-/// from these two prefixes.
+/// written, with `package=<crate>`, `target=<name>` and `manifest=<path>`
+/// spelled as `--package=<crate>`, `--test=<name>` and
+/// `--manifest-path=<path>` (MW-N1, MW-N6). Flag and value are one argv
+/// element, so a value can never stand where cargo reads a flag. This is
+/// the only place author text becomes a flag, and only from these
+/// prefixes.
 #[must_use]
 pub fn spawn_argv(argv: &[String]) -> Vec<String> {
     let mut out = Vec::with_capacity(argv.len());

@@ -119,3 +119,99 @@ fn scoping_value_refuses_a_leading_dash() {
         assert!(err.contains("leading dash"), "{bad}: {err}");
     }
 }
+
+/// MW-N6: a repo whose tests sit in a second workspace closes on them with
+/// no shell. The real cargo, on a crate with no dependencies: from the
+/// repo's root it finds no manifest, with `manifest=` it runs that
+/// workspace's test, and a filter that matches nothing there is still no
+/// pass.
+#[test]
+fn manifest_runs_a_second_workspaces_tests() {
+    let (_g, repo) = git_repo("work");
+    init_store(&repo);
+    let krate = repo.join("tools/calc");
+    std::fs::create_dir_all(krate.join("src")).unwrap();
+    std::fs::write(
+        krate.join("Cargo.toml"),
+        "[package]\nname = \"calc\"\nversion = \"0.0.0\"\nedition = \"2021\"\n\n[workspace]\n",
+    )
+    .unwrap();
+    std::fs::write(
+        krate.join("src/lib.rs"),
+        "#[test]\nfn two_is_two() {\n    assert_eq!(1 + 1, 2);\n}\n",
+    )
+    .unwrap();
+
+    // The executor hands `cargo` only PATH/HOME/CARGO_HOME/TMPDIR, and the
+    // harness pins HOME to the tempdir, where rustup finds no toolchain:
+    // borrow the real HOME and keep the registry hermetic.
+    let home = std::env::var("HOME").unwrap();
+    let empty = repo.join("no-portfolio");
+    std::fs::create_dir_all(&empty).unwrap();
+    let close = |verify: &str| {
+        let id = add_id(&repo, &["add", verify, "--verify", verify]);
+        let mut c = meshwork(&repo);
+        c.env("HOME", &home)
+            .env("MESHWORK_PORTFOLIO", &empty)
+            .args(["close", &id]);
+        c.assert()
+    };
+
+    let err = stderr_of(&close("run cargo test two_is_two").failure());
+    assert!(err.contains("Cargo.toml"), "no manifest at the root: {err}");
+
+    close("run cargo test manifest=tools/calc/Cargo.toml two_is_two").success();
+
+    let err = stderr_of(&close("run cargo test manifest=tools/calc/Cargo.toml no_such_test").failure());
+    assert!(err.contains("vacuous"), "{err}");
+}
+
+/// MW-N6: the manifest is confined like every DSL path. One reached
+/// through a symlink that leaves the repo is refused before cargo is
+/// spawned, at `start` and at `close`; one inside the repo reaches cargo
+/// as `--manifest-path=<path>`, flag and value in one element.
+#[test]
+fn manifest_through_a_symlink_out_of_the_repo_is_refused() {
+    let (guard, repo) = git_repo("work");
+    init_store(&repo);
+    let outside = guard.path().join("outside");
+    std::fs::create_dir_all(&outside).unwrap();
+    std::fs::write(outside.join("Cargo.toml"), "[package]\nname = \"out\"\n").unwrap();
+    std::os::unix::fs::symlink(&outside, repo.join("vendor")).unwrap();
+    std::fs::create_dir_all(repo.join("crates/engine")).unwrap();
+    std::fs::write(repo.join("crates/engine/Cargo.toml"), "[package]\nname = \"engine\"\n").unwrap();
+    let (path, record) = recording_cargo(&repo);
+
+    let leak = "run cargo test manifest=vendor/Cargo.toml two_is_two";
+    let id = add_id(&repo, &["add", "leak", "--verify", leak]);
+    let started = meshwork(&repo)
+        .env("PATH", &path)
+        .args(["start", &id])
+        .assert();
+    assert!(
+        !record.exists(),
+        "start spawned cargo on a manifest outside the repo: {}",
+        stderr_of(&started)
+    );
+    let err = stderr_of(
+        &meshwork(&repo)
+            .env("PATH", &path)
+            .args(["close", &id])
+            .assert()
+            .failure(),
+    );
+    assert!(!record.exists(), "close spawned cargo: {err}");
+    assert!(err.contains("vendor/Cargo.toml") && err.contains("escapes the repo"), "{err}");
+
+    let inside = "run cargo test manifest=crates/engine/Cargo.toml spill::";
+    let id = add_id(&repo, &["add", "inside", "--verify", inside]);
+    meshwork(&repo)
+        .env("PATH", &path)
+        .args(["close", &id])
+        .assert()
+        .success();
+    assert_eq!(
+        std::fs::read_to_string(&record).unwrap().trim(),
+        "test --manifest-path=crates/engine/Cargo.toml spill::"
+    );
+}

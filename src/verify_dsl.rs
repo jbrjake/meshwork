@@ -29,7 +29,8 @@
 //! `target=<name>` are the dash-free spellings of `-p`/`--test`, which
 //! the executor — never this parser — writes into the argv as
 //! `--package=<crate>`/`--test=<name>`, flag and value in one element
-//! (MW-N1/N2).
+//! (MW-N1/N2); `manifest=<path>` is `--manifest-path` the same way, its
+//! value a repo-relative path to a `Cargo.toml` (MW-N6).
 //! Regex patterns are stored raw, delimiter-checked only; they may not
 //! contain `,` inside `all(…)`.
 
@@ -47,7 +48,8 @@ pub const GRAMMAR_HELP: &str = "Verify grammar (the close gate; one predicate, o
   lacks <path> <token|/regex/> the file exists and does not match — a missing file refuses
   run cargo test|build|fmt <args...>   spawned argv-style, never a shell; args carry
                                no leading dash (letters, digits, _ . : / = -);
-                               package=<crate> and target=<name> spell -p and --test
+                               package=<crate> and target=<name> spell -p and --test;
+                               manifest=<path> names a second workspace's Cargo.toml
   run on=<platform>[-<arch>[-<range>]] cargo ...   the pass must come from that platform:
                                macos, windows, linux or a distribution's id; then aarch64,
                                x86_64 or any; then a version range, N (with its point
@@ -61,7 +63,7 @@ Anything not keyword-led is legacy shell: it runs only behind the per-clone appr
 /// One line naming the grammar — for refusals at authoring time.
 pub const GRAMMAR_LINE: &str = "exists|absent <path> · contains|lacks <path> <token|/regex/> · \
                                 run [on=<platform>[-<arch>[-<range>]]] cargo test|build|fmt <args> \
-                                [package=<crate> target=<name>] \
+                                [package=<crate> target=<name> manifest=<path>] \
                                 · children done · all(p, p)";
 
 /// The refusal for a keyword-led verify that does not parse — the same
@@ -146,10 +148,18 @@ const ON_PREFIX: &str = "on=";
 
 const KEYWORDS: &[&str] = &["exists", "absent", "contains", "lacks", "run", "children"];
 
-/// Dash-free spellings of the two flags a scoped `cargo test` needs
-/// (MW-N1): token prefix → the flag the executor writes. A typed flag
+/// Dash-free spellings of the flags a scoped `cargo` run needs (MW-N1,
+/// MW-N6): token prefix → the flag the executor writes. A typed flag
 /// refuses naming its spelling (MW-N2).
-pub const SCOPING_TOKENS: &[(&str, &str)] = &[("package=", "--package"), ("target=", "--test")];
+pub const SCOPING_TOKENS: &[(&str, &str)] = &[
+    ("package=", "--package"),
+    ("target=", "--test"),
+    (MANIFEST_PREFIX, "--manifest-path"),
+];
+
+/// The token that names the `Cargo.toml` a `run cargo` is for (MW-N6).
+/// Its value is a path, so the executor confines it before it spawns.
+pub const MANIFEST_PREFIX: &str = "manifest=";
 
 /// Classify one `verify:` string. Parsing only — nothing here executes.
 #[must_use]
@@ -356,6 +366,12 @@ fn run(rest: &str) -> Result<Predicate, String> {
             return Err(format!("bad arg token: {arg}"));
         }
         scoping_token_ok(sub, arg)?;
+        let again = |a: &String| a.starts_with(MANIFEST_PREFIX);
+        if arg.starts_with(MANIFEST_PREFIX) && argv.iter().any(again) {
+            return Err(format!(
+                "a run takes one {MANIFEST_PREFIX} — {tool} reads one manifest"
+            ));
+        }
         argv.push(arg.to_string());
     }
     Ok(Predicate::Run { argv, on })
@@ -364,9 +380,10 @@ fn run(rest: &str) -> Result<Predicate, String> {
 /// A dash-led arg refuses (flags are the injection surface); the refusal
 /// names the dash-free spelling where one exists (MW-N2).
 fn dash_refusal(arg: &str) -> String {
-    let spelled = match arg {
+    let spelled = match arg.split('=').next().unwrap_or(arg) {
         "-p" | "--package" => Some("package=<crate>"),
         "--test" => Some("target=<name>"),
+        "--manifest-path" => Some("manifest=<path>"),
         _ => None,
     };
     match spelled {
@@ -378,6 +395,8 @@ fn dash_refusal(arg: &str) -> String {
 /// `package=<crate>` is legal on `test` and `build`, `target=<name>` on
 /// `test`; each value is one crate-or-target name (letters, digits, `_`,
 /// `-`), never empty, never dash-led, never another `=` (MW-N1).
+/// `manifest=<path>` is legal on every subcommand, and its value is a
+/// path (MW-N6).
 fn scoping_token_ok(sub: &str, arg: &str) -> Result<(), String> {
     for (prefix, flag) in SCOPING_TOKENS {
         let Some(value) = arg.strip_prefix(prefix) else {
@@ -385,7 +404,8 @@ fn scoping_token_ok(sub: &str, arg: &str) -> Result<(), String> {
         };
         let allowed = match *flag {
             "--package" => matches!(sub, "test" | "build"),
-            _ => sub == "test",
+            "--test" => sub == "test",
+            _ => return manifest_ok(value),
         };
         if !allowed {
             return Err(format!("{prefix}<name> is not a cargo {sub} token"));
@@ -402,6 +422,24 @@ fn scoping_token_ok(sub: &str, arg: &str) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// A `manifest=` value: a repo-relative path, held to the class every DSL
+/// path is, to a file named `Cargo.toml`. Cargo reads the flag's value as
+/// a path and nothing else, and a value that leads with a dash is refused
+/// all the same, as every scoping value is.
+fn manifest_ok(value: &str) -> Result<(), String> {
+    if value.starts_with('-') {
+        return Err(format!(
+            "bad {MANIFEST_PREFIX} value: {value:?} — a path carries no leading dash"
+        ));
+    }
+    if value.rsplit('/').next() != Some("Cargo.toml") {
+        return Err(format!(
+            "{MANIFEST_PREFIX} names a Cargo.toml of the repo: {value:?}"
+        ));
+    }
+    path_token(value).map(|_| ())
 }
 
 /// ASCII-alphanumeric plus `extra`, non-empty.

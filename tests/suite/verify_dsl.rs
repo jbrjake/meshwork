@@ -542,4 +542,5 @@ fn exec_output_capped() {
     assert!(out.starts_with("1\n"), "capped from the head: {out}");
 }
 
+include!("verify_dsl_manifest.rs");
 include!("verify_dsl_on.rs");

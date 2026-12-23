@@ -39,6 +39,11 @@ nothing.
   file refuses rather than passes.
 - **Scoped test run**: `run cargo test package=<crate> target=<name>
   <filter>` spells `-p` and `--test` without a leading dash in the verify.
+- **Tests in a second workspace** (a `Cargo.toml` the repo's root does not
+  reach): `run cargo test manifest=crates/engine/Cargo.toml <filter>`
+  spells `--manifest-path`. The path is repo-relative and ends in
+  `Cargo.toml`; `build` and `fmt` take it too. A verify that was shell
+  only for `--manifest-path` is recast this way.
 - **A pass from one platform** (work that only one kind of machine can
   prove): `run on=<platform>[-<arch>[-<range>]] cargo test <filter>`, the
   token between `run` and the tool. The platform is `macos`, `windows`,

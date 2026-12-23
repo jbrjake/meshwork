@@ -91,3 +91,18 @@ run on=macos on=linux cargo test spill::
 run cargo test on=macos spill::
 run on=macos
 run on=macos;id cargo test spill::
+# --- MW-N6: manifest=, the Cargo.toml a run cargo is for ---
+run cargo test manifest=crates/engine/Cargo.toml package=engine target=suite spill::
+run cargo build manifest=tools/Cargo.toml
+run cargo fmt manifest=Cargo.toml
+run on=ubuntu-x86_64 cargo test manifest=crates/engine/Cargo.toml spill::
+run cargo test --manifest-path crates/engine/Cargo.toml spill::
+run cargo test --manifest-path=crates/engine/Cargo.toml spill::
+run cargo test manifest=crates/engine spill::
+run cargo test manifest=crates/engine/cargo.toml spill::
+run cargo test manifest=/etc/Cargo.toml spill::
+run cargo test manifest=../sibling/Cargo.toml spill::
+run cargo test manifest=--config/Cargo.toml spill::
+run cargo test manifest=a=b/Cargo.toml spill::
+run cargo test manifest=a/Cargo.toml manifest=b/Cargo.toml spill::
+run cargo test manifest= spill::

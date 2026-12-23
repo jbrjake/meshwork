@@ -147,7 +147,8 @@ missing.
 exists <path>  absent <path>  (exists: one * in the last segment)
 contains <path> <literal|/regex/>  lacks <path> <literal|/regex/>
 run [on=<platform>] cargo test|build|fmt <args…>  argv-spawned, no
-  leading dashes; package=<crate> target=<name> = -p/--test
+  leading dashes; package=<crate> target=<name> manifest=<path> =
+  -p/--test/--manifest-path
 children done  an umbrella: no child of this task is live
 all(<pred>, <pred>, …)
 ```
