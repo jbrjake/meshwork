@@ -34,6 +34,7 @@ pub mod reached_for;
 pub mod ready_since;
 pub mod registry;
 pub mod registry_hygiene;
+pub mod runner;
 pub mod spec;
 pub mod store;
 pub mod store_lock;

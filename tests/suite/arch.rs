@@ -37,6 +37,7 @@ const MODEL_MODULES: &[&str] = &[
     "registry.rs",
     "store_lock.rs",
     "registry_hygiene.rs",
+    "runner.rs",
     "spec.rs",
     "store.rs",
     "tables.rs",

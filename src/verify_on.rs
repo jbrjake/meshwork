@@ -32,7 +32,9 @@ impl Arch {
         }
     }
 
-    fn parse(word: &str) -> Option<Self> {
+    /// The architecture a word names, if it is one of the two.
+    #[must_use]
+    pub fn parse(word: &str) -> Option<Self> {
         [Self::Aarch64, Self::X86_64]
             .into_iter()
             .find(|arch| arch.as_str() == word)
@@ -78,6 +80,16 @@ impl Version {
             .find(|o| o.is_ne())
             .unwrap_or(std::cmp::Ordering::Equal)
     }
+
+    /// Is `other` this version or one of its point releases? `24` leads
+    /// `24.04`, and `24.04` leads `24.04.1`.
+    #[must_use]
+    pub fn leads(&self, other: &Self) -> bool {
+        self.0
+            .iter()
+            .enumerate()
+            .all(|(i, part)| other.0.get(i).copied().unwrap_or(0) == *part)
+    }
 }
 
 /// The versions a `run` takes a pass from.
@@ -99,6 +111,19 @@ impl Range {
         match text.strip_suffix('+') {
             Some(low) => Version::parse(low).map(Self::AtLeast),
             None => Version::parse(text).map(Self::Line),
+        }
+    }
+
+    /// Is a version in the range? The last end of `N..M` is in with its
+    /// point releases, as `N` alone is: `22..24` takes 24.04.
+    #[must_use]
+    pub fn takes(&self, version: &Version) -> bool {
+        match self {
+            Self::Line(line) => line.leads(version),
+            Self::AtLeast(low) => version.order(low).is_ge(),
+            Self::Between(low, high) => {
+                version.order(low).is_ge() && (version.order(high).is_le() || high.leads(version))
+            }
         }
     }
 }

@@ -18,6 +18,7 @@ mod parse;
 mod perf;
 mod query;
 mod ride_along;
+mod runner;
 mod stub_curl;
 mod stub_gh;
 mod synth;
