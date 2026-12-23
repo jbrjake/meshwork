@@ -13,14 +13,16 @@
 //! predicate:= "exists" path-or-glob | "absent" path
 //!           | "contains" path (literal | "/" regex "/")
 //!           | "lacks" path (literal | "/" regex "/")
-//!           | "run" runner-argv
+//!           | "run" ["on=" platform] tool-argv
 //!           | "children" "done"
 //! ```
+//! `on=` names the platform a `run`'s pass must come from; its own
+//! grammar is `verify_on`'s, and it never joins the argv.
 //! `children done` reads the store, never a path: it holds when no task
 //! naming this one as `parent:` is live, and refuses a task nothing names.
 //! Paths are repo-relative: no leading `/` or `-`, no `..` segment; an
 //! `exists` path may carry one `*` inside its last segment (MW-N4).
-//! Runner argvs are per-runner grammars, not an argv[0] allowlist
+//! Tool argvs are per-tool grammars, not an argv[0] allowlist
 //! (Cursor GHSA-hf2x-r83r-qw5q / Flowise: allowlists fall to argument
 //! injection) — today `cargo test|build|fmt`, every arg in a tight
 //! character class with no leading dash; `package=<crate>` and
@@ -30,6 +32,8 @@
 //! (MW-N1/N2).
 //! Regex patterns are stored raw, delimiter-checked only; they may not
 //! contain `,` inside `all(…)`.
+
+use crate::verify_on::On;
 
 /// The grammar as help text — printed by `verify --help` and
 /// `close --help`, so the shapes that close accepts are one `--help`
@@ -44,6 +48,10 @@ pub const GRAMMAR_HELP: &str = "Verify grammar (the close gate; one predicate, o
   run cargo test|build|fmt <args...>   spawned argv-style, never a shell; args carry
                                no leading dash (letters, digits, _ . : / = -);
                                package=<crate> and target=<name> spell -p and --test
+  run on=<platform>[-<arch>[-<range>]] cargo ...   the pass must come from that platform:
+                               macos, windows, linux or a distribution's id; then aarch64,
+                               x86_64 or any; then a version range, N (with its point
+                               releases), N+ or N..M — on=macos, on=ubuntu-x86_64-24.04+
   children done                an umbrella: no task naming this one as parent is live —
                                a task nothing names as parent refuses
   all(<pred>, <pred>, ...)     every predicate must hold
@@ -52,7 +60,8 @@ Anything not keyword-led is legacy shell: it runs only behind the per-clone appr
 
 /// One line naming the grammar — for refusals at authoring time.
 pub const GRAMMAR_LINE: &str = "exists|absent <path> · contains|lacks <path> <token|/regex/> · \
-                                run cargo test|build|fmt <args> [package=<crate> target=<name>] \
+                                run [on=<platform>[-<arch>[-<range>]]] cargo test|build|fmt <args> \
+                                [package=<crate> target=<name>] \
                                 · children done · all(p, p)";
 
 /// The refusal for a keyword-led verify that does not parse — the same
@@ -104,11 +113,14 @@ pub enum Predicate {
         /// Literal token or raw regex.
         pattern: Pattern,
     },
-    /// A known runner with a class-checked argv.
+    /// A known tool with a class-checked argv.
     Run {
-        /// Full argv, runner first, tokens as written — the executor spells
+        /// Full argv, tool first, tokens as written — the executor spells
         /// `package=`/`target=` as `--package=`/`--test=` when it spawns.
         argv: Vec<String>,
+        /// The platform the pass must come from (MW-E6); `None` is
+        /// satisfied by every runner. Never part of the argv.
+        on: Option<On>,
     },
     /// No task naming this one as its parent is live — the umbrella's
     /// check. The one predicate about the store and not a path; a task
@@ -125,9 +137,12 @@ pub enum Pattern {
     Regex(String),
 }
 
-/// Per-runner argv grammars: runner → allowed first args (subcommands).
+/// Per-tool argv grammars: tool → allowed first args (subcommands).
 /// Everything after the subcommand is a tight-class arg.
-const RUNNERS: &[(&str, &[&str])] = &[("cargo", &["test", "build", "fmt"])];
+const TOOLS: &[(&str, &[&str])] = &[("cargo", &["test", "build", "fmt"])];
+
+/// The token that names where a `run`'s pass must come from.
+const ON_PREFIX: &str = "on=";
 
 const KEYWORDS: &[&str] = &["exists", "absent", "contains", "lacks", "run", "children"];
 
@@ -216,7 +231,7 @@ fn predicate(p: &str) -> Result<Predicate, String> {
                 Predicate::Contains { path, pattern }
             })
         }
-        "run" => run_argv(rest).map(|argv| Predicate::Run { argv }),
+        "run" => run(rest),
         "children" if rest == "done" => Ok(Predicate::ChildrenDone),
         "children" => Err("children takes one word: `children done`".into()),
         "" => Err("empty predicate".into()),
@@ -294,26 +309,48 @@ fn pattern(pat: &str) -> Result<Pattern, String> {
     Ok(Pattern::Literal(pat.to_string()))
 }
 
-/// Per-runner grammar: known runner, known subcommand, tight-class args
-/// with no leading dash — flags are the injection surface, so no flags.
-fn run_argv(rest: &str) -> Result<Vec<String>, String> {
-    let mut toks = rest.split_whitespace();
-    let runner = toks.next().ok_or("run needs <runner> <subcommand> …")?;
-    let subs = RUNNERS
+/// A `run`: an optional `on=` token, then the tool's argv. Per-tool
+/// grammar: known tool, known subcommand, tight-class args with no
+/// leading dash — flags are the injection surface, so no flags. `on=` is
+/// read here and kept out of the argv; anywhere but between `run` and the
+/// tool it refuses, since cargo would take it for a filter that matches
+/// nothing.
+fn run(rest: &str) -> Result<Predicate, String> {
+    let mut toks = rest.split_whitespace().peekable();
+    let on = match toks.peek().and_then(|t| t.strip_prefix(ON_PREFIX)) {
+        Some(text) => {
+            toks.next();
+            Some(On::parse(text)?)
+        }
+        None => None,
+    };
+    let tool = toks.next().ok_or("run needs <tool> <subcommand> …")?;
+    if tool.starts_with(ON_PREFIX) {
+        return Err("a run takes one on= — all(…) over two runs asks for a pass from each".into());
+    }
+    let subs = TOOLS
         .iter()
-        .find(|(r, _)| *r == runner)
+        .find(|(t, _)| *t == tool)
         .map(|(_, subs)| *subs)
-        .ok_or_else(|| format!("unknown runner: {runner}"))?;
+        .ok_or_else(|| format!("unknown tool: {tool}"))?;
     let sub = toks
         .next()
-        .ok_or_else(|| format!("{runner} needs a subcommand"))?;
+        .ok_or_else(|| format!("{tool} needs a subcommand"))?;
     if !subs.contains(&sub) {
-        return Err(format!("{runner} {sub} is not in the runner grammar"));
+        return Err(format!(
+            "{tool} {sub} is not in the grammar: {tool} takes {}",
+            subs.join(", ")
+        ));
     }
-    let mut argv = vec![runner.to_string(), sub.to_string()];
+    let mut argv = vec![tool.to_string(), sub.to_string()];
     for arg in toks {
         if arg.starts_with('-') {
             return Err(dash_refusal(arg));
+        }
+        if arg.starts_with(ON_PREFIX) {
+            return Err(format!(
+                "{arg} sits between run and the tool: run {arg} {tool} {sub} …"
+            ));
         }
         if !class_ok(arg, "_.:/=-") {
             return Err(format!("bad arg token: {arg}"));
@@ -321,7 +358,7 @@ fn run_argv(rest: &str) -> Result<Vec<String>, String> {
         scoping_token_ok(sub, arg)?;
         argv.push(arg.to_string());
     }
-    Ok(argv)
+    Ok(Predicate::Run { argv, on })
 }
 
 /// A dash-led arg refuses (flags are the injection surface); the refusal
@@ -381,7 +418,10 @@ impl std::fmt::Display for Predicate {
             Predicate::Absent { path } => write!(f, "absent {path}"),
             Predicate::Contains { path, pattern } => write!(f, "contains {path} {pattern}"),
             Predicate::Lacks { path, pattern } => write!(f, "lacks {path} {pattern}"),
-            Predicate::Run { argv } => write!(f, "run {}", argv.join(" ")),
+            Predicate::Run { argv, on: None } => write!(f, "run {}", argv.join(" ")),
+            Predicate::Run { argv, on: Some(on) } => {
+                write!(f, "run {ON_PREFIX}{on} {}", argv.join(" "))
+            }
             Predicate::ChildrenDone => write!(f, "children done"),
         }
     }

@@ -69,3 +69,25 @@ children
 children finished
 children done soon
 children-done
+# --- MW-E6: on=, the platform a run's pass must come from ---
+run on=macos cargo test spill::
+run on=ubuntu-x86_64-24.04+ cargo test package=leras-core target=suite spill::
+run on=macos-aarch64-27 cargo build
+run on=debian-any-12..13 cargo test spill::
+run on=opensuse-leap-x86_64-15.6 cargo test spill::
+run on=linux-aarch64 cargo fmt
+all(run on=macos cargo test spill::, run on=linux cargo test spill::)
+run on=linux-x86_64-24 cargo test spill::
+run on=ubuntu-24.04 cargo test spill::
+run on=ubuntu-arm64 cargo test spill::
+run on=x86_64 cargo test spill::
+run on=macOS cargo test spill::
+run on=ubuntu-x86_64->=24 cargo test spill::
+run on=macos-aarch64-27..26 cargo test spill::
+run on=macos-aarch64-27.x cargo test spill::
+run on=ubuntu-x86_64-24-lts cargo test spill::
+run on= cargo test spill::
+run on=macos on=linux cargo test spill::
+run cargo test on=macos spill::
+run on=macos
+run on=macos;id cargo test spill::

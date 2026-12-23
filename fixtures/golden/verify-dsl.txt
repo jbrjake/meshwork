@@ -49,9 +49,9 @@ contains docs/x.md
 run cargo
   = MALFORMED cargo needs a subcommand
 run rustc main.rs
-  = MALFORMED unknown runner: rustc
+  = MALFORMED unknown tool: rustc
 run cargo publish
-  = MALFORMED cargo publish is not in the runner grammar
+  = MALFORMED cargo publish is not in the grammar: cargo takes test, build, fmt
 all()
   = MALFORMED empty predicate
 all(exists a.md,)
@@ -116,3 +116,45 @@ children done soon
   = MALFORMED children takes one word: `children done`
 children-done
   = SHELL
+run on=macos cargo test spill::
+  = DSL run on=macos cargo test spill::
+run on=ubuntu-x86_64-24.04+ cargo test package=leras-core target=suite spill::
+  = DSL run on=ubuntu-x86_64-24.04+ cargo test package=leras-core target=suite spill::
+run on=macos-aarch64-27 cargo build
+  = DSL run on=macos-aarch64-27 cargo build
+run on=debian-any-12..13 cargo test spill::
+  = DSL run on=debian-any-12..13 cargo test spill::
+run on=opensuse-leap-x86_64-15.6 cargo test spill::
+  = DSL run on=opensuse-leap-x86_64-15.6 cargo test spill::
+run on=linux-aarch64 cargo fmt
+  = DSL run on=linux-aarch64 cargo fmt
+all(run on=macos cargo test spill::, run on=linux cargo test spill::)
+  = DSL run on=macos cargo test spill:: && run on=linux cargo test spill::
+run on=linux-x86_64-24 cargo test spill::
+  = MALFORMED on=linux-x86_64-24: linux takes no range — a version means nothing across distributions; name the distribution (on=ubuntu-x86_64-24)
+run on=ubuntu-24.04 cargo test spill::
+  = MALFORMED on=ubuntu-24.04: a range follows an arch — on=ubuntu-any-24.04
+run on=ubuntu-arm64 cargo test spill::
+  = MALFORMED on=ubuntu-arm64: spell the arch aarch64, not arm64
+run on=x86_64 cargo test spill::
+  = MALFORMED on=x86_64 leads with a platform: macos, windows, linux or a distribution's id
+run on=macOS cargo test spill::
+  = MALFORMED bad on= token: macOS (lowercase letters, digits, _ . - +)
+run on=ubuntu-x86_64->=24 cargo test spill::
+  = MALFORMED bad on= token: ubuntu-x86_64->=24 (lowercase letters, digits, _ . - +)
+run on=macos-aarch64-27..26 cargo test spill::
+  = MALFORMED on=macos-aarch64-27..26: the range is empty — its first end is past its last
+run on=macos-aarch64-27.x cargo test spill::
+  = MALFORMED on=macos-aarch64-27.x: a range is N, N+ or N..M in dotted numbers
+run on=ubuntu-x86_64-24-lts cargo test spill::
+  = MALFORMED on=ubuntu-x86_64-24-lts: one range follows the arch
+run on= cargo test spill::
+  = MALFORMED on= needs a platform: on=<platform>[-<arch>[-<range>]]
+run on=macos on=linux cargo test spill::
+  = MALFORMED a run takes one on= — all(…) over two runs asks for a pass from each
+run cargo test on=macos spill::
+  = MALFORMED on=macos sits between run and the tool: run on=macos cargo test …
+run on=macos
+  = MALFORMED run needs <tool> <subcommand> …
+run on=macos;id cargo test spill::
+  = MALFORMED bad on= token: macos;id (lowercase letters, digits, _ . - +)

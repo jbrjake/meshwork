@@ -1,8 +1,9 @@
 # Verify shapes beyond `run cargo test`
 
 Read this when the task is an umbrella, a director-gated hold, a deliverable
-file, when a `contains` pattern has to span lines, or when a close is
-refused or asks for approval. The grammar itself is in SKILL.md.
+file, when a `contains` pattern has to span lines, when a pass must come
+from one platform, or when a close is refused or asks for approval. The
+grammar itself is in SKILL.md.
 
 ## The one rule
 
@@ -38,6 +39,16 @@ nothing.
   file refuses rather than passes.
 - **Scoped test run**: `run cargo test package=<crate> target=<name>
   <filter>` spells `-p` and `--test` without a leading dash in the verify.
+- **A pass from one platform** (work that only one kind of machine can
+  prove): `run on=<platform>[-<arch>[-<range>]] cargo test <filter>`, the
+  token between `run` and the tool. The platform is `macos`, `windows`,
+  `linux` (every distribution, and it takes no range) or a distribution's
+  id (`ubuntu`). The arch is `aarch64`, `x86_64` or `any`. A range is `N`
+  (that version and its point releases), `N+` or `N..M`, and follows an
+  arch: `on=macos`, `on=linux-aarch64`, `on=ubuntu-x86_64-24.04+`,
+  `on=ubuntu-any-24`. A machine the token does not describe never runs it.
+  `all(…)` over two `run`s asks for a pass from each. Leave it off unless
+  the platform is the point: a `run` with no `on=` passes anywhere.
 
 ## Regexes
 

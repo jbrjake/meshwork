@@ -177,7 +177,14 @@ pub fn execute(root: &Path, id: &str, preds: &[Predicate]) -> Result<(), String>
                     return Err(format!("lacks {path} {pattern}: found"));
                 }
             }
-            Predicate::Run { argv } => {
+            // A platform is asked for and nothing here can say this
+            // machine is it: running would let any machine pass for it.
+            Predicate::Run { on: Some(on), .. } => {
+                return Err(format!(
+                    "{p}: no runner is matched to on={on} — nothing was run"
+                ));
+            }
+            Predicate::Run { argv, on: None } => {
                 let spawned = spawn_argv(argv);
                 let out = run_argv(root, &spawned, run_timeout(), OUTPUT_CAP)
                     .map_err(|e| format!("run {}: {e}", argv.join(" ")))?;

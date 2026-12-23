@@ -146,8 +146,8 @@ missing.
 ```
 exists <path>  absent <path>  (exists: one * in the last segment)
 contains <path> <literal|/regex/>  lacks <path> <literal|/regex/>
-run cargo test|build|fmt <args…>  argv-spawned, no leading dashes;
-  package=<crate> target=<name> = -p/--test
+run [on=<platform>] cargo test|build|fmt <args…>  argv-spawned, no
+  leading dashes; package=<crate> target=<name> = -p/--test
 children done  an umbrella: no child of this task is live
 all(<pred>, <pred>, …)
 ```
@@ -159,7 +159,7 @@ red-checks it, and "already green" means it is blind to the work.
 | When | Read first | It teaches |
 |---|---|---|
 | Before you file several tasks at once, put an edge between two, or set a field other than verify and seq | `references/authoring.md` | `add --batch`, `--dry-run`, `--label`, `--needs`, `--parent`, `--from`, `--relates`; `set --title`, `--unlabel` and the rest; `dep add`, `dep rm`; `attach` |
-| A verify that is not one test: an umbrella, a file, a regex, a director's sign-off; a close that is refused or wants approval | `references/verifies.md` | `verify <id>`, the shapes, the traps |
+| A verify that is not one test: an umbrella, a file, a regex, a platform, a director's sign-off; a close that is refused or wants approval | `references/verifies.md` | `verify <id>`, the shapes, the traps |
 | Before you file an ask, take one on, or wire work to one; an id from another repo; a read across repos | `references/asks.md` | `add --to`, `--answers`, a sibling's shim, `portfolio ready`, `portfolio next`, `portfolio q`, `portfolio stats`, `portfolio search`, `portfolio seq` |
 | Why a task is not ready, what sits under one, what is blocked, how the store flows; a query past one table | `references/queries.md` | `why`, `tree`, `blocked`, `stats`, the views |
 | `lint` leaves a finding `--fix` did not mend; before you edit a task file by hand | `references/lint.md` | the codes that want your hand, `lint --explain <code>`, what a scoped `lint` shows and leaves |

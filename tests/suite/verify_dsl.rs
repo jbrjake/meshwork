@@ -243,7 +243,7 @@ fn exec_contains_dot_all_opt_in() {
 
 fn dsl_argv(text: &str) -> Vec<String> {
     match &dsl(text)[0] {
-        meshwork::verify_dsl::Predicate::Run { argv } => argv.clone(),
+        meshwork::verify_dsl::Predicate::Run { argv, .. } => argv.clone(),
         other => panic!("{text} is not a run predicate: {other}"),
     }
 }
@@ -541,3 +541,5 @@ fn exec_output_capped() {
     assert!(out.len() <= 4096, "cap held: {} bytes", out.len());
     assert!(out.starts_with("1\n"), "capped from the head: {out}");
 }
+
+include!("verify_dsl_on.rs");

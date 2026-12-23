@@ -43,5 +43,6 @@ pub mod unwired;
 pub mod upstream;
 pub mod verify_dsl;
 pub mod verify_exec;
+pub mod verify_on;
 pub mod views;
 pub mod write;
