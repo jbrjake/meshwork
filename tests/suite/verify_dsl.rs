@@ -133,7 +133,7 @@ fn execute(
     root: &std::path::Path,
     preds: &[meshwork::verify_dsl::Predicate],
 ) -> Result<(), String> {
-    meshwork::verify_exec::execute(root, "zz-none", preds)
+    meshwork::verify_exec::execute(root, "zz-none", preds).map(|_| ())
 }
 
 fn dsl(text: &str) -> Vec<meshwork::verify_dsl::Predicate> {

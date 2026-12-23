@@ -293,7 +293,13 @@ pub(crate) fn run(args: &CloseArgs, json: bool) -> Result<(), String> {
     let verify = task.verify.as_deref().unwrap_or(verify.as_str());
 
     match verdict {
-        Ok(()) => {
+        Ok(ran) => {
+            // A pass with a `run` off the machine says where; one that ran
+            // here keeps the line it has always had.
+            let elsewhere = ran.elsewhere();
+            let on = elsewhere
+                .as_ref()
+                .map_or_else(String::new, |on| format!(" {on}"));
             uncommitted_notice(&root, &args.id, verify);
             let author = super::session::author()?;
             let out = scrub_on_close(&task, &text, &today)?;
@@ -301,7 +307,10 @@ pub(crate) fn run(args: &CloseArgs, json: bool) -> Result<(), String> {
             let out = append_section_entry(
                 &out,
                 "log",
-                &format!("{today} {from}→done — verify exit 0{}", head_anchor(&root)),
+                &format!(
+                    "{today} {from}→done — verify exit 0{}{on}",
+                    head_anchor(&root)
+                ),
             );
             crate::store_lock::write(&path, &out).map_err(|e| e.to_string())?;
             crate::store::relocate_for_status(&path, true).map_err(|e| e.to_string())?;
@@ -309,10 +318,16 @@ pub(crate) fn run(args: &CloseArgs, json: bool) -> Result<(), String> {
             if json {
                 let mut data =
                     serde_json::json!({ "id": args.id, "closed": true, "verify_exit": 0 });
+                if let Some(on) = &elsewhere {
+                    data["ran"] = serde_json::json!(on);
+                }
                 afterword.into_json(&mut data);
                 crate::cli::emit_json("close", &data);
             } else {
                 println!("{} {from}→done (verify exit 0)", args.id);
+                if let Some(on) = &elsewhere {
+                    println!("ran {on}");
+                }
                 afterword.print();
             }
             Ok(())
@@ -376,8 +391,9 @@ fn uncommitted_notice(root: &std::path::Path, id: &str, verify: &str) {
     );
 }
 
-/// A verify outcome: `Ok` closes; `Err` is (log note, stays-open reason).
-pub(crate) type Verdict = Result<(), (String, String)>;
+/// A verify outcome: `Ok` closes, and says where its `run`s executed;
+/// `Err` is (log note, stays-open reason).
+pub(crate) type Verdict = Result<crate::verify_route::Ran, (String, String)>;
 
 /// DESIGN §12b gate routing (mw-4aqmf0t), shared by close and the verify
 /// dry-run (mw-dx4pndb): the shape decides the gate. Native predicates
@@ -489,7 +505,7 @@ fn run_shell(root: &std::path::Path, verify: &str, json: bool) -> Result<Verdict
         print!("{out}");
     }
     if exit == 0 {
-        Ok(Ok(()))
+        Ok(Ok(crate::verify_route::Ran::default()))
     } else {
         Ok(Err((
             format!("verify exit {exit}"),

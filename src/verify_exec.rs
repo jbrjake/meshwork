@@ -13,6 +13,7 @@
 //! like legacy shell whenever the guard fails.
 
 use crate::verify_dsl::{Pattern, Predicate};
+use crate::verify_route::{Plan, Ran};
 use std::io::Read;
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -119,9 +120,20 @@ pub fn children(root: &Path, id: &str) -> Result<Children, String> {
 /// The first failing predicate, with why — a missing/present path, a
 /// non-matching or unreadable `contains`, a `run` that exited nonzero,
 /// timed out, or failed to spawn, or a `children done` with a live child,
-/// no child at all, or a live task file that does not parse.
-pub fn execute(root: &Path, id: &str, preds: &[Predicate]) -> Result<(), String> {
+/// no child at all, or a live task file that does not parse. Before any
+/// predicate is evaluated: a `manifest=` that leaves the repo, or a `run`
+/// that no runner of the clone satisfies.
+pub fn execute(root: &Path, id: &str, preds: &[Predicate]) -> Result<Ran, String> {
+    // Every `run` is held to the repo and matched to a runner first, so a
+    // verify that cannot run whole spawns nothing.
     for p in preds {
+        if let Predicate::Run { argv, .. } = p {
+            confine_manifest(root, argv)?;
+        }
+    }
+    let plan = Plan::of(root, preds)?;
+    let mut ran = Ran::default();
+    for (p, runner) in preds.iter().zip(plan.runners()) {
         match p {
             // The arm cannot be green before the work exists: a task
             // nothing names is refused, as `lacks` refuses a missing file.
@@ -177,23 +189,17 @@ pub fn execute(root: &Path, id: &str, preds: &[Predicate]) -> Result<(), String>
                     return Err(format!("lacks {path} {pattern}: found"));
                 }
             }
-            // A platform is asked for and nothing here can say this
-            // machine is it: running would let any machine pass for it.
-            Predicate::Run { on: Some(on), .. } => {
-                return Err(format!(
-                    "{p}: no runner is matched to on={on} — nothing was run"
-                ));
-            }
-            Predicate::Run { argv, on: None } => {
-                confine_manifest(root, argv)?;
+            Predicate::Run { argv, .. } => {
+                let runner = runner.ok_or_else(|| format!("{p}: no runner was chosen"))?;
                 let spawned = spawn_argv(argv);
-                let out = run_argv(root, &spawned, run_timeout(), OUTPUT_CAP)
-                    .map_err(|e| format!("run {}: {e}", argv.join(" ")))?;
+                let out = crate::verify_route::run(root, runner, &spawned)
+                    .map_err(|e| format!("{p}: {e}"))?;
                 require_non_vacuous(&spawned, &out)?;
+                ran.note(runner);
             }
         }
     }
-    Ok(())
+    Ok(ran)
 }
 
 /// A `manifest=` value is a path the tool will read, so it is confined
@@ -323,10 +329,16 @@ pub fn run_argv(
     if status.success() {
         Ok(out)
     } else {
-        let tail = out.chars().rev().take(400).collect::<String>();
-        let tail: String = tail.chars().rev().collect();
-        Err(format!("{status}; output tail: {tail}"))
+        Err(format!("{status}; output tail: {}", output_tail(&out)))
     }
+}
+
+/// The last 400 characters of a failed run's output: what a refusal
+/// quotes.
+#[must_use]
+pub fn output_tail(out: &str) -> String {
+    let tail = out.chars().rev().take(400).collect::<String>();
+    tail.chars().rev().collect()
 }
 
 /// The spawn under [`run_argv`], exit status and all: the same argv
@@ -343,6 +355,28 @@ pub fn spawn_capped(
     timeout: Duration,
     out_cap: usize,
 ) -> Result<(std::process::ExitStatus, String), SpawnError> {
+    let (status, mut out, err_tail) = spawn_streams(root, argv, timeout, out_cap)?;
+    if out.len() < out_cap {
+        // Cut at a character boundary: the spare byte count can land
+        // inside a multibyte character of the lossy-decoded tail.
+        let spare = err_tail.floor_char_boundary(out_cap - out.len());
+        out.push_str(&err_tail[..spare]);
+    }
+    Ok((status, out))
+}
+
+/// The spawn under [`spawn_capped`], with stdout and stderr kept apart,
+/// each capped: a caller that reads an answer off stdout must not find a
+/// warning from stderr joined to it.
+///
+/// # Errors
+/// Spawn failure or the wall clock expiring, as [`spawn_capped`].
+pub fn spawn_streams(
+    root: &Path,
+    argv: &[String],
+    timeout: Duration,
+    out_cap: usize,
+) -> Result<(std::process::ExitStatus, String, String), SpawnError> {
     let (first, rest) = argv
         .split_first()
         .ok_or_else(|| SpawnError::Other("empty argv".into()))?;
@@ -379,15 +413,11 @@ pub fn spawn_capped(
             Err(e) => return Err(SpawnError::Other(format!("wait {first}: {e}"))),
         }
     };
-    let mut out = stdout.join().unwrap_or_default();
-    let err_tail = stderr.join().unwrap_or_default();
-    if out.len() < out_cap {
-        // Cut at a character boundary: the spare byte count can land
-        // inside a multibyte character of the lossy-decoded tail.
-        let spare = err_tail.floor_char_boundary(out_cap - out.len());
-        out.push_str(&err_tail[..spare]);
-    }
-    Ok((status, out))
+    Ok((
+        status,
+        stdout.join().unwrap_or_default(),
+        stderr.join().unwrap_or_default(),
+    ))
 }
 
 /// Read a pipe to the byte cap, then keep draining into the void so the

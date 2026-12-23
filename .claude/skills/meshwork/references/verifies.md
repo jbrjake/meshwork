@@ -51,7 +51,8 @@ nothing.
   id (`ubuntu`). The arch is `aarch64`, `x86_64` or `any`. A range is `N`
   (that version and its point releases), `N+` or `N..M`, and follows an
   arch: `on=macos`, `on=linux-aarch64`, `on=ubuntu-x86_64-24.04+`,
-  `on=ubuntu-any-24`. A machine the token does not describe never runs it.
+  `on=ubuntu-any-24`. A machine the token does not describe never runs it,
+  and which machine does is the clone's to say (`runners.md`).
   `all(…)` over two `run`s asks for a pass from each. Leave it off unless
   the platform is the point: a `run` with no `on=` passes anywhere.
 

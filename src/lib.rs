@@ -45,5 +45,6 @@ pub mod upstream;
 pub mod verify_dsl;
 pub mod verify_exec;
 pub mod verify_on;
+pub mod verify_route;
 pub mod views;
 pub mod write;

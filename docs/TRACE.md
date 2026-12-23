@@ -32,7 +32,7 @@ Machine-checked by `verify_meshwork.sh` §6: every MW-* MUST must have a row; `d
 | MW-E3 | `e2e::log_append_on_transitions`, `e2e::log_table_minted_forms` (the record made queryable) | done |
 | MW-E4 | `e2e::discovered_from_edge` | done |
 | MW-E5 | `e2e::verify_trust_gate_refuses_unapproved`, `e2e::verify_trust_changed_text_revokes`, `e2e::verify_trust_env_grant_for_ci`, `e2e::verify_migration_run_store_only_ungated`, `e2e::verify_migration_run_rode_along_gates`, `e2e::verify_migration_malformed_refuses`, `e2e::verify_migration_lint_pressure` (§12b gate routing + verify-shell pressure), `lint::verify_changed_since_approval`, `e2e::prime_flags_verify_changed_since_approval` (silent weakening surfaced as approved-vs-current), `e2e::batch_authored_verify_preapproved` (batch documents join approve-at-mint) | done |
-| MW-E6 | `verify_dsl::run_on_names_a_platform`, `verify_dsl::run_on_refuses_a_range_under_linux`, `runner::a_description_satisfies_its_on` | planned |
+| MW-E6 | `verify_dsl::run_on_names_a_platform`, `verify_dsl::run_on_refuses_a_range_under_linux`, `runner::a_description_satisfies_its_on`, `e2e::runner_routes_a_run` | done |
 | MW-E7 | `runner::first_runner_in_file_order_takes_the_run`, `e2e::runner_routes_a_run`, `e2e::runner_refuses_when_none_satisfies`, `e2e::runner_refuses_a_description_that_differs`, `e2e::runner_down_never_builds_here`, `lint::verify_no_runner` | planned |
 | MW-F1 | `parse::docs_links`, `e2e::docs_crossrepo_ref`, `e2e::fix_rewrites_the_docs_link_once` | done |
 | MW-F2 | `e2e::show_docs_excerpts` | done |

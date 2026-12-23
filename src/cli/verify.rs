@@ -42,14 +42,20 @@ pub(crate) fn run(args: &VerifyArgs, json: bool) -> Result<(), String> {
     };
 
     match super::close::routed_verdict(&root, &path, &args.id, verify, false, json)? {
-        Ok(()) => {
+        Ok(ran) => {
+            let elsewhere = ran.elsewhere();
             if json {
-                crate::cli::emit_json(
-                    "verify",
-                    &serde_json::json!({ "id": args.id, "verify_exit": 0, "closed": false }),
-                );
+                let mut data =
+                    serde_json::json!({ "id": args.id, "verify_exit": 0, "closed": false });
+                if let Some(on) = &elsewhere {
+                    data["ran"] = serde_json::json!(on);
+                }
+                crate::cli::emit_json("verify", &data);
             } else {
                 println!("{} verify exit 0 (dry run — nothing closed)", args.id);
+                if let Some(on) = &elsewhere {
+                    println!("ran {on}");
+                }
             }
             Ok(())
         }

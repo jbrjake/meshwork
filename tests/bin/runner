@@ -1,0 +1,43 @@
+#!/bin/sh
+# Stub runner for the route's tests (e2e::runner_*): a clone's runners.toml
+# names it as `command = ["<this file>", "<state dir>"]`, and the binary
+# appends `describe` or `run <argv…>`. The binary scrubs the child's
+# environment, so the stub takes its orders from files in the state
+# directory and never from a variable:
+#   description   what `describe` prints
+#   down          when present, every call fails as an unreachable box does
+#   output        what `run` prints in place of one passing test
+#   exit          the status `run` exits with in place of 0
+#   sleep         seconds `run` waits before it answers
+# It records what it was asked: each call's word on a line of `calls`, and
+# the last `run`'s argv, one element a line, in `argv`, with the directory
+# it was started from in `cwd`.
+state=$1
+shift
+printf '%s\n' "$1" >>"$state/calls"
+if [ -e "$state/down" ]; then
+  echo "ssh: connect to host box port 22: Connection refused" >&2
+  exit 255
+fi
+case $1 in
+describe)
+  cat "$state/description"
+  ;;
+run)
+  shift
+  printf '%s\n' "$@" >"$state/argv"
+  pwd -P >"$state/cwd"
+  [ -e "$state/sleep" ] && sleep "$(cat "$state/sleep")"
+  if [ -e "$state/output" ]; then
+    cat "$state/output"
+  else
+    echo "test result: ok. 1 passed; 0 failed"
+  fi
+  [ -e "$state/exit" ] && exit "$(cat "$state/exit")"
+  exit 0
+  ;;
+*)
+  echo "runner: unknown word: $1" >&2
+  exit 2
+  ;;
+esac

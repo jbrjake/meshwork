@@ -47,6 +47,7 @@ const MODEL_MODULES: &[&str] = &[
     "verify_dsl.rs",
     "verify_exec.rs",
     "verify_on.rs",
+    "verify_route.rs",
     "views.rs",
     "write.rs",
 ];

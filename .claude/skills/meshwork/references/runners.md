@@ -1,0 +1,71 @@
+# Runners: where a `run` executes
+
+Read this before you name a runner for this clone or write the command one
+is reached by, and when a close says no runner satisfies a `run`.
+
+## What a runner is
+
+A runner is a place a `run` executes. The machine you are on is one, named
+`here`: the binary describes it (`macos-aarch64-27.2`) and tries it last.
+A clone names its other runners in `docs/meshwork/.cache/runners.toml`.
+That file is gitignored and never arrives by merge: where this clone's
+tree is sent is this clone's choice. A task names a platform (`on=`, in
+`verifies.md`) and never a machine.
+
+```toml
+[[runner]]
+name = "sierra"
+platform = "ubuntu"
+arch = "x86_64"
+version = "24.04"
+command = ["../homelab/scripts/lab", "box", "verify", "sierra"]
+timeout = 900
+```
+
+- `name`: letters, digits, `_ . -`. `here` is taken.
+- `platform`, `arch`, `version`: what the runner is. `macos`, `windows` or
+  a distribution's id; `aarch64` or `x86_64`; dotted numbers.
+- `command`: an argv array. A relative program is read from the repo root.
+- `timeout`: whole seconds for one `run`. Without it, five minutes.
+
+A key the format does not have, a missing one or a name used twice refuses
+every `run` until the file is mended. No runner is skipped.
+
+## Which runner a `run` goes to
+
+The first, in the file's order, whose description satisfies the `run`'s
+`on=`; `here` comes last. A `run` with no `on=` is satisfied by every
+runner, so it goes to the first one listed. `MESHWORK_RUNNER=<name>`
+narrows the choice to one runner, which must still satisfy:
+`MESHWORK_RUNNER=here meshwork verify <id>` runs it on the machine.
+
+When no runner satisfies, the close is refused with nothing run, and the
+refusal names the `on=` and every runner the clone has. When the chosen
+runner cannot be reached, fails or passes its timeout, the verify fails
+and no other runner is tried: a box that is down never becomes a build on
+the machine. A pass with a `run` off the machine says where, `ran on
+sierra (ubuntu-x86_64-24.04)`, and the same words end the task's done
+line.
+
+Legacy shell is never sent to a runner. Recast it to `run` first.
+
+## What a runner command does
+
+The binary appends one of two things to `command` and starts it from the
+repo root:
+
+- `describe`: print the runner's description on one line of stdout,
+  `<platform>-<arch>-<version>`, such as `ubuntu-x86_64-24.04`. It is
+  asked before every run and must be what the file records, or the run is
+  refused, naming both.
+- `run <argv…>`: bring this checkout's tree, as it stands, to the runner;
+  run the argv from the tree's root there; print its output and exit with
+  its status. The argv arrives one element each (`cargo`, `test`,
+  `--package=demo`, `spill::`). A pass is judged as it is on the machine:
+  exit 0, and for `cargo test` an `ok. N passed` with N of 1 or more.
+
+The command starts with `PATH`, `HOME`, `CARGO_HOME` and `TMPDIR` and no
+other variable. There is no `SSH_AUTH_SOCK`, so an ssh command names its
+key (`-i`, or `IdentityFile` in `~/.ssh/config`). ssh hands its arguments
+to the remote shell as one string, so quote each element of the argv. The
+binary opens no connection and ships nothing itself: the command does.

@@ -156,13 +156,14 @@ fn run_on_refuses_malformed_text() {
 }
 
 /// A `run` that names a platform is never run as though it named none:
-/// until a runner is matched to it, the executor refuses it and spawns
-/// nothing.
+/// where no runner of the clone satisfies it, the executor refuses it and
+/// spawns nothing. This suite runs on no Windows machine.
 #[test]
-fn run_on_is_refused_while_nothing_routes_it() {
+fn run_on_is_refused_where_no_runner_satisfies() {
     let dir = tempfile::tempdir().unwrap();
-    let err = execute(dir.path(), &dsl("run on=linux cargo fmt")).unwrap_err();
-    assert!(err.contains("on=linux") && err.contains("no runner"), "{err}");
+    let err = execute(dir.path(), &dsl("run on=windows cargo fmt")).unwrap_err();
+    assert!(err.contains("on=windows") && err.contains("no runner"), "{err}");
+    assert!(err.contains("here ("), "names what the clone has: {err}");
 }
 
 /// A tool is what a `run` starts; the refusals name it so.
