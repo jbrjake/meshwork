@@ -10,6 +10,7 @@ docs:
   - src/verify_dsl.rs
 status: open
 created: 2026-12-23T18:30Z
+relates: [mw-60w3cx3, mw-v6z0rr0]
 handoff: | # 2026-12-23T18:42Z claude (d79f758a-4727-4975-9363-262316184140)
   The contract is written: DESIGN §12b's **Runners** paragraph and
   MW-E6/E7, with TRACE rows
