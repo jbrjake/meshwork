@@ -40,3 +40,8 @@ does to ship a tree, which is homelab's.
 
 ## log
 - 2026-12-23T18:30Z created
+
+## comments
+- 2026-12-23T18:37Z [claude (d79f758a-4727-4975-9363-262316184140)] The director, 2026-12-23, in session, on three things this design put to him: "i am good with 1 and 2, and yes we need to get sazed a way to pass manifest".
+  
+  1 was: a `run` with no `on=` goes to the first runner the clone lists, and no store carries a default platform. 2 was: a runner states its own description before a run, and a mismatch with the clone's file is refused, in the first cut. The third is mw-v6z0rr0.
