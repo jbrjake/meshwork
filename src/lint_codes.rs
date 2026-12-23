@@ -60,6 +60,7 @@ pub const CODES: &[&str] = &[
     "unknown-path-override",
     "verify-changed-since-approval",
     "verify-malformed",
+    "verify-no-runner",
     "verify-path-missing",
     "verify-self-satisfying",
     "verify-shell",

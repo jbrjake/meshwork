@@ -61,6 +61,32 @@ impl Plan {
     }
 }
 
+/// Why a verify cannot run among these runners: the first `run` none of
+/// them satisfies, as the refusal a close would give. `None` when every
+/// `run` has somewhere to go. Nothing narrows the choice here: the
+/// question is what the clone has, not what one command was held to.
+#[must_use]
+pub fn unroutable_among(runners: &[Runner], preds: &[Predicate]) -> Option<String> {
+    preds.iter().find_map(|p| match p {
+        Predicate::Run { on, .. } => runner::choose(runners, on.as_ref(), None).err(),
+        _ => None,
+    })
+}
+
+/// Why a verify cannot run in this clone — what `start`, `add` and `set`
+/// say before a close would. A clone's file that is not whole is a reason
+/// for every `run`.
+#[must_use]
+pub fn unroutable(root: &Path, preds: &[Predicate]) -> Option<String> {
+    if !preds.iter().any(|p| matches!(p, Predicate::Run { .. })) {
+        return None;
+    }
+    match runner::load(root) {
+        Ok(runners) => unroutable_among(&runners, preds),
+        Err(why) => Some(why),
+    }
+}
+
 /// Where the `run`s of a verify executed: each runner once, in the order
 /// it first ran.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]

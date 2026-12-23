@@ -71,6 +71,11 @@ is wrong; these are the ones no `--fix` settles:
   task cannot close until it does. If the file moved, re-point the verify.
 - `verify-shell` — a verify is legacy shell, behind the per-clone approval
   gate. Rewrite it as a predicate when one fits: `references/verifies.md`.
+- `verify-no-runner` — a `run` asks for a platform (`on=`) that no runner
+  of this clone is, so the task cannot close here. Leave it for a clone
+  that has the runner, or name one for this clone: `references/runners.md`.
+  On `docs/meshwork/.cache/runners.toml` itself, the file does not read
+  and no `run` goes anywhere until it is mended.
 
 ## Hand-edits
 

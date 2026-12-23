@@ -30,6 +30,7 @@ pub(crate) fn check(store: &RepoStore, valid: &[&Task], out: &mut Vec<Finding>) 
             ),
         ));
     }
+    no_runner(store, valid, out);
     for t in valid {
         if matches!(t.status, Status::Done | Status::Dropped) {
             continue;
@@ -88,6 +89,59 @@ pub(crate) fn check(store: &RepoStore, valid: &[&Task], out: &mut Vec<Finding>) 
                 ),
             )),
             Classified::Dsl(_) => {}
+        }
+    }
+}
+
+/// `verify-no-runner` (MW-E7): a live task whose `run` no runner of this
+/// clone satisfies cannot close here, and lint says so before a close
+/// does. The clone's runners are read once, and only when some live
+/// verify has a `run`. A clone's file that is not whole refuses every
+/// `run`, so it is one finding on the file, in one line, and none on the
+/// tasks.
+fn no_runner(store: &RepoStore, valid: &[&Task], out: &mut Vec<Finding>) {
+    let runs: Vec<(&Task, &str, Vec<Predicate>)> = valid
+        .iter()
+        .filter(|t| !matches!(t.status, Status::Done | Status::Dropped))
+        .filter_map(|t| {
+            let v = t.verify.as_deref().map(str::trim)?;
+            match classify(v) {
+                Classified::Dsl(preds)
+                    if preds.iter().any(|p| matches!(p, Predicate::Run { .. })) =>
+                {
+                    Some((*t, v, preds))
+                }
+                _ => None,
+            }
+        })
+        .collect();
+    if runs.is_empty() {
+        return;
+    }
+    let runners = match crate::runner::load(&store.root) {
+        Ok(runners) => runners,
+        Err(why) => {
+            let brief: Vec<&str> = why.lines().filter(|l| !l.contains(" |")).collect();
+            out.push(finding(
+                Severity::Warning,
+                "verify-no-runner",
+                "docs/meshwork/.cache/runners.toml",
+                brief.join(": "),
+            ));
+            return;
+        }
+    };
+    for (t, v, preds) in runs {
+        if let Some(why) = crate::verify_route::unroutable_among(&runners, &preds) {
+            out.push(finding(
+                Severity::Warning,
+                "verify-no-runner",
+                &t.id,
+                format!(
+                    "verify `{v}`: {why} — the task cannot close in this clone; one that \
+                     has the runner can"
+                ),
+            ));
         }
     }
 }

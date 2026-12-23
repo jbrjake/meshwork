@@ -195,6 +195,56 @@ fn runner_refuses_when_none_satisfies() {
     clone.verb("close", &native).success();
 }
 
+/// MW-E7: a `run` no runner of this clone satisfies is said wherever a
+/// session meets it, and stops none of them. `add --verify` and `set
+/// --verify` note it and write the task, since another clone may have
+/// the runner; `start` says it where its red-check would have run and
+/// still claims the task; `lint` reports it. Nothing is spawned for any.
+#[test]
+fn runner_absence_is_said_at_authoring_start_and_lint() {
+    let clone = RunnerClone::new();
+    let verify = "run on=windows cargo test a::";
+    let said_so = |err: &str| {
+        assert!(err.contains("on=windows") && err.contains("no runner"), "{err}");
+        assert!(err.contains("cannot close in this clone"), "{err}");
+    };
+
+    let added = meshwork(&clone.repo)
+        .args(["add", "Windows work", "--verify", verify])
+        .assert()
+        .success();
+    said_so(&stderr_of(&added));
+    let id = stdout_of(&added).lines().next().unwrap().to_string();
+    let text = std::fs::read_to_string(task_file(&clone.repo, &id)).unwrap();
+    assert!(text.contains(verify), "written all the same: {text}");
+
+    let other = clone.add("exists NOTES.md");
+    let set = meshwork(&clone.repo)
+        .args(["set", &other, "--verify", verify])
+        .assert()
+        .success();
+    said_so(&stderr_of(&set));
+
+    let started = clone.verb("start", &id).success();
+    said_so(&stderr_of(&started));
+    let text = std::fs::read_to_string(task_file(&clone.repo, &id)).unwrap();
+    assert!(text.contains("status: doing"), "start still claims it: {text}");
+
+    let lint = meshwork(&clone.repo).arg("lint").assert();
+    let out = format!("{}{}", stdout_of(&lint), stderr_of(&lint));
+    assert!(out.contains("verify-no-runner") && out.contains(&id), "{out}");
+
+    assert_eq!(clone.calls(), "", "no runner was called");
+    assert!(!clone.cargo_record.exists(), "nothing was built here");
+
+    // A run some runner of the clone takes draws no note.
+    let fine = meshwork(&clone.repo)
+        .args(["add", "Any work", "--verify", "run cargo test a::"])
+        .assert()
+        .success();
+    assert!(!stderr_of(&fine).contains("no runner"), "{}", stderr_of(&fine));
+}
+
 /// MW-E7: a runner states its own description before a run, and one that
 /// differs from the clone's record is refused, naming both. The run is
 /// never asked for: a box upgraded under its record stops closing work

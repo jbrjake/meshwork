@@ -38,6 +38,14 @@ pub(super) fn red_check(
                 );
                 return Ok(());
             }
+            // A run this clone has no runner for cannot be red-checked
+            // here; the work may still start, and another clone close it.
+            if let Some(why) = crate::verify_route::unroutable(root, &preds) {
+                eprintln!(
+                    "note: red-check skipped for {id} \u{2014} {why}; it cannot close in this clone"
+                );
+                return Ok(());
+            }
             if has_run {
                 announce(id);
             }

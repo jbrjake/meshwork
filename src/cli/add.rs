@@ -370,13 +370,27 @@ fn warn_inline_body(payload: &str) {
 
 /// Refuse at authoring what close would refuse at the gate (mw-8e769q0):
 /// a keyword-led verify that does not parse never reaches a file.
-/// Legacy shell and well-formed DSL pass untouched.
+/// Legacy shell and well-formed DSL pass untouched. A `run` that no
+/// runner of this clone satisfies is noted and written all the same:
+/// another clone may have the runner.
 pub(crate) fn refuse_malformed(verify: &str) -> Result<(), String> {
     match crate::verify_dsl::classify(verify) {
         crate::verify_dsl::Classified::Malformed(why) => {
             Err(crate::verify_dsl::malformed_refusal(verify, &why))
         }
-        _ => Ok(()),
+        crate::verify_dsl::Classified::Dsl(preds) => {
+            let unroutable = crate::cli::require_store_root()
+                .ok()
+                .and_then(|root| crate::verify_route::unroutable(&root, &preds));
+            if let Some(why) = unroutable {
+                eprintln!(
+                    "note: verify `{verify}`: {why} \u{2014} it cannot close in this clone; \
+                     written all the same, since another may have the runner"
+                );
+            }
+            Ok(())
+        }
+        crate::verify_dsl::Classified::LegacyShell => Ok(()),
     }
 }
 
