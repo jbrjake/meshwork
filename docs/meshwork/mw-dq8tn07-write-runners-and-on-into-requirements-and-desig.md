@@ -13,9 +13,9 @@ handoff: | # 2026-12-23T18:31Z claude (d79f758a-4727-4975-9363-262316184140)
   2026-12-23, quoted in its body.
   Nothing is written but the tasks. This task is first: the contract in
   REQUIREMENTS and DESIGN.
-  Then mw-ny9ztnc (grammar) and mw-60w3cx3 (descriptions) in either order,
-  then mw-6s5neqs
-  (routing) and mw-t7n1tnq (lint).
+  Then the grammar and the descriptions in either order, then the routing
+  and the lint:
+  `tree mw-9t3t1d0` lists them.
   
   Read in the code on 2026-12-23:
   - `verify_exec::spawn_capped` is the one spawn. A DSL `run`
@@ -75,4 +75,5 @@ work as the old version; a `run` with no `on=` closes on whatever runner the clo
 
 ## log
 - 2026-12-23T18:30Z created
+- 2026-12-23T18:31Z handoff by claude (d79f758a-4727-4975-9363-262316184140)
 - 2026-12-23T18:31Z handoff by claude (d79f758a-4727-4975-9363-262316184140)
