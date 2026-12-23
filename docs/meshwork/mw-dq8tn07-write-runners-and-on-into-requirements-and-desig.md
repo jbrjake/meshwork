@@ -8,6 +8,61 @@ seq: 21
 docs: [docs/DESIGN-meshwork.md#12b-trust-boundary, docs/REQUIREMENTS-meshwork.md]
 status: open
 created: 2026-12-23T18:30Z
+handoff: | # 2026-12-23T18:31Z claude (d79f758a-4727-4975-9363-262316184140)
+  The tree under mw-9t3t1d0 is filed on the director's ruling of
+  2026-12-23, quoted in its body.
+  Nothing is written but the tasks. This task is first: the contract in
+  REQUIREMENTS and DESIGN.
+  Then mw-ny9ztnc (grammar) and mw-60w3cx3 (descriptions) in either order,
+  then mw-6s5neqs
+  (routing) and mw-t7n1tnq (lint).
+  
+  Read in the code on 2026-12-23:
+  - `verify_exec::spawn_capped` is the one spawn. A DSL `run`
+  (`run_argv`), legacy shell
+  (`cli/close.rs::run_shell`) and start's red-check all pass through it.
+  Route above it, for
+  `run` alone; shell stays here.
+  - `verify_exec::KEPT_ENV` is the env scrub. `RUN_TIMEOUT` is 5 minutes
+  and
+  `MESHWORK_RUN_TIMEOUT` overrides it.
+  - `verify_dsl::RUNNERS` is the per-runner grammar, and
+  `verify_exec::spawn_argv` the one place
+  author text becomes a flag. `on=` is consumed before it.
+  - `cli/close.rs::head_anchor` writes ` @ <sha>+N` on the done line. The
+  README pastes that
+  line, so a local pass keeps its bytes (gate §9).
+  - `cli/close.rs` is 542 lines: the route goes in a module of its own.
+  - `.cache/` at the repo root holds `trusted-verifies` and
+  `session-ledger`; `runners.toml`
+  sits beside them.
+  - The release targets are macOS aarch64, Linux aarch64 and x86_64, and
+  Windows x86_64: `here`
+  describes itself on each. Where a version cannot be read, a range
+  against it refuses.
+  - ssh hands its arguments to the remote shell as one string. The DSL's
+  character classes keep
+  a `run`'s argv safe there; the runner reference still tells a runner to
+  quote.
+  
+  Put to the director in session on 2026-12-23 with these recommendations,
+  and unanswered when
+  this was written. One still unanswered is `block --director`, never a
+  pick:
+  1. A `run` with no `on=` closes on the first runner the clone lists, so
+  Mac-bound work must
+  say `on=macos`. The other way is a store default in config.toml.
+  Recommended: no default.
+  2. A runner's description is declared, so a box upgraded under it closes
+  work as the old
+  version. The fix is a describe call the runner answers, refused on a
+  mismatch.
+  Recommended: leave it out of the first cut.
+  3. 176 of sazed's 207 shell verifies of the 30 days to 2026-12-23 carry
+  `--manifest-path`,
+  which the grammar cannot spell, so they will not route. Recommended: a
+  `manifest=` token,
+  filed under mw-9t3t1d0.
 ---
 The contract before the code. MW-E6 is the platform a `run` asks for; MW-E7 is the clone's runners
 and the routing. DESIGN §12b gains a `**Runners` paragraph: the grammar of `on=`, the runner file
@@ -20,3 +75,4 @@ work as the old version; a `run` with no `on=` closes on whatever runner the clo
 
 ## log
 - 2026-12-23T18:30Z created
+- 2026-12-23T18:31Z handoff by claude (d79f758a-4727-4975-9363-262316184140)
