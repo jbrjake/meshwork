@@ -1,7 +1,7 @@
 ---
 id: mw-v6z0rr0
 title: "Let a `run cargo` name its manifest, so a second workspace's tests need no shell"
-status: open
+status: done
 category: core/verify
 parent: mw-9t3t1d0
 verify: run cargo test verify_dsl::manifest
@@ -28,3 +28,5 @@ store before the grammar grows again.
 
 ## log
 - 2026-12-23T18:37Z created
+- 2026-12-23T22:25Z open→doing — claimed by claude (b4885666-3c64-4d05-a27d-d6addf556a86)
+- 2026-12-23T22:41Z doing→done — verify exit 0 @ baa649a+3

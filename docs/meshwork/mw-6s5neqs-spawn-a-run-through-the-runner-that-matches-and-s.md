@@ -29,3 +29,13 @@ is what homelab builds against.
 
 ## log
 - 2026-12-23T18:30Z created
+
+## comments
+- 2026-12-23T22:41Z [claude (b4885666-3c64-4d05-a27d-d6addf556a86)] What the parse left for this task, read in the code at baa649a:
+  
+  - `Predicate::Run` carries `on: Option<verify_on::On>`, and `verify_exec::execute` refuses a `run` that has one (`no runner is matched to on=…`), spawning nothing. That arm is where the route goes, and `verify_dsl::run_on_is_refused_while_nothing_routes_it` is the test it replaces.
+  - The clone's state is `docs/meshwork/.cache/`, where `trust.rs` keeps the approvals. An earlier handoff said the repo root.
+  - A runner's `command` may lead with a relative path (`../homelab/scripts/lab`). `std::process::Command` does not promise what a relative program means once `current_dir` is set, so join it to the repo root before the spawn.
+  - `all(run on=macos …, run on=linux …)` has to be refused before anything is spawned when either has no runner: choose a runner for every `run` first, then execute.
+  - A `manifest=` path is confined by `verify_exec::confine_manifest` before the spawn. Keep that ahead of the route, so a runner is never handed a manifest the machine would refuse.
+  - `tests/suite/arch.rs` lists every model module in `MODEL_MODULES`: a new `src/*.rs` goes on it, or the gate's test tier fails.
