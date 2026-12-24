@@ -61,13 +61,17 @@ const EXPLAINED: &[(&str, &str)] = &[
     ),
     (
         "director-gate-in-prose",
-        "a live task whose block reason or handoff says the work waits on the director \
-         (`director's call`, `waits on the director`, `ask the director`), or whose verify \
-         waits for a line they sign (`director ruled`, `director:`), and which holds no \
-         question for the director and has no answered one in its log. Every phrase is read \
-         with `owner` too, the word many stores hold. `block <id> --director \"<question>\"` \
-         is the record: prime then leads with the question. Lexical — it cannot tell a hold \
-         the director placed themselves from one they were never asked about.",
+        "a live task whose block reason, handoff or body says the work waits on the director \
+         (`director's call`, `waits on the director`, `ask the director`, `director decision \
+         needed`, a read-back owed before code), or whose verify waits for a line they sign \
+         (`director ruled`, `director:`), and which holds no question for the director and has \
+         no answered one in its log. Every phrase is read with `owner` too, the word many \
+         stores hold. A body is read a sentence at a time, and a sentence that records what \
+         the director said is no hold: one with a date, `RATIFIED` or `verbatim`, a phrase \
+         inside a quotation or a code span, or a phrase after an `if`. \
+         `block <id> --director \"<question>\"` is the record: prime then leads with the \
+         question. Lexical — it cannot tell a hold the director placed themselves from one \
+         they were never asked about.",
     ),
     (
         "implicit-edge",

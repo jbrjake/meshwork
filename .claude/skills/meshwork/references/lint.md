@@ -63,10 +63,12 @@ is wrong; these are the ones no `--fix` settles:
   the task if the work changed, then `cover <task> <ref> --repin`.
 - `handoff-cites-closed` — a handoff names a closed task. Refresh the
   handoff, or drop it.
-- `director-gate-in-prose` — a block reason, a handoff or a verify waits on
-  the director, and the task holds no question for them. Put it to the director
-  if they are in the session; otherwise `block <id> --director "<question>"`,
-  so `prime` does.
+- `director-gate-in-prose` — a block reason, a handoff, a verify or the
+  body waits on the director (a call that is theirs, a read-back owed before
+  code), and the task holds no question for them. Put it to the director if
+  they are in the session; otherwise `block <id> --director "<question>"`,
+  so `prime` does. A sentence that records what they already said is not
+  one: give it the date, or their words in quotes.
 - `verify-path-missing` — a verify reads a file that does not exist, so the
   task cannot close until it does. If the file moved, re-point the verify.
 - `verify-shell` — a verify is legacy shell, behind the per-clone approval

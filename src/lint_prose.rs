@@ -62,30 +62,155 @@ const GATE_PHRASES: &[&str] = &[
     "left to the director",
     "pending director",
     "on director ruling",
+    "director decision needed",
+    "director has not ruled",
+    "director hasn't ruled",
+    "needs the director before",
+    "director question:",
+    "needs the director's word",
+    "without the director's word",
+    "stays the director's word",
 ];
 
-/// Lowercased, wrapped lines joined, curly apostrophes straightened: a
+/// The one phrase a body is not read for. A block reason or a handoff
+/// that says it is waiting; a body says it of what was already decided
+/// ("not in scope, by the director's word").
+const CITED_IN_A_BODY: &str = "director's word";
+
+/// Lowercased, wrapped lines joined, curly quotes straightened: a
 /// handoff wraps wherever its author's editor did.
 fn folded(text: &str) -> String {
     text.replace('\u{2019}', "'")
+        .replace(['\u{201c}', '\u{201d}'], "\"")
         .to_ascii_lowercase()
         .split_whitespace()
         .collect::<Vec<_>>()
         .join(" ")
 }
 
-/// The sign-off a verify waits for: a pattern naming the director and an
-/// act of theirs (`director ruled`, `director confirmed`), or a line they
-/// sign (`director:`).
-fn sign_off(verify: &str) -> Option<String> {
-    let re = regex::Regex::new(&format!(r"(?i)\b(?:{})(:|\s+[a-z]+ed\b)", WORDS.join("|"))).ok()?;
-    re.find(verify).map(|m| m.as_str().to_ascii_lowercase())
+/// The patterns the pass reads prose with, built once for the store.
+struct Reader {
+    /// A verify's sign-off: the director and an act of theirs (`director
+    /// ruled`, `director (approved|ruled)`), or a line they sign
+    /// (`director:`).
+    sign_off: regex::Regex,
+    /// What a store owes the director before it builds: a read-back that
+    /// is owed or pending, a choice left for one, and work to read back
+    /// before code. Read over folded text.
+    read_back: regex::Regex,
+    /// Where one sentence of a paragraph ends: closing punctuation, or
+    /// the next list item.
+    sentence_end: regex::Regex,
+    /// Where a paragraph of a body ends: a blank line.
+    paragraph_end: regex::Regex,
+    /// What makes a sentence a record of the director having spoken: the
+    /// day, or the words `ratified` and `verbatim`.
+    record: regex::Regex,
+    /// A condition before the phrase: the question is not yet one.
+    condition: regex::Regex,
 }
 
-/// `director-gate-in-prose`: a live task whose block reason, handoff or
-/// verify waits on the director, and which holds no question for them and
-/// has no answered one behind it — a hold nobody is asked about.
-fn director_gate(t: &Task, out: &mut Vec<Finding>) {
+impl Reader {
+    fn new() -> Option<Self> {
+        let who = WORDS.join("|");
+        let built = |pattern: &str| regex::Regex::new(pattern).ok();
+        Some(Self {
+            sign_off: built(&format!(r"(?i)\b(?:{who})(:|\s+(?:\((?:\?:)?)?[a-z]+ed\b)"))?,
+            read_back: built(&format!(
+                r"read[- ]back (?:is )?(?:owed|due|still pending|pending)\b|\bfor read-back\b|read[- ]back(?: \([^)]*\))?(?: to the (?:{who}))? before (?:any )?(?:code|building)\b"
+            ))?,
+            sentence_end: built(r#"[.?!][*_)"]*\s+|\n\s*(?:[-*]|\d+\.)\s+"#)?,
+            paragraph_end: built(r"\n\s*\n")?,
+            record: built(r"\b20\d\d-\d\d-\d\d\b|\bratified\b|\bverbatim\b")?,
+            condition: built(r"\bif\b")?,
+        })
+    }
+
+    /// Every hold `text` words, as (where, the words), in the order they
+    /// are tried: the gate phrases in each word for the director, then the
+    /// read-back. A phrase counts only where it ends a word — `director's
+    /// words` and `until the director's key exists` are other sentences —
+    /// and not where a number follows: `director's call 7` names a ruling
+    /// made. `text` is folded.
+    fn holds(&self, text: &str, body: bool) -> Vec<(usize, String)> {
+        let mut found = Vec::new();
+        for phrase in GATE_PHRASES {
+            if body && *phrase == CITED_IN_A_BODY {
+                continue;
+            }
+            for word in WORDS {
+                let spelled = phrase.replace(WORDS[0], word);
+                let whole = text.match_indices(spelled.as_str()).find(|(at, _)| {
+                    let mut after = text[at + spelled.len()..].chars();
+                    let next = after.next();
+                    let numbered =
+                        next == Some(' ') && after.next().is_some_and(|c| c.is_ascii_digit());
+                    !numbered && !next.is_some_and(|c| c.is_ascii_alphanumeric() || c == '\'')
+                });
+                if let Some((at, _)) = whole {
+                    found.push((at, spelled));
+                }
+            }
+        }
+        if let Some(m) = self.read_back.find(text) {
+            found.push((m.start(), m.as_str().to_string()));
+        }
+        found
+    }
+
+    /// The hold a block reason or a handoff words, if it words one.
+    fn said(&self, text: &str) -> Option<String> {
+        let holds = self.holds(&folded(text), false);
+        holds.into_iter().next().map(|(_, phrase)| phrase)
+    }
+
+    /// The hold a body words. A body cites the director more often than
+    /// it waits on them, so it is read a sentence at a time, and a
+    /// sentence is no hold when it records the day they spoke, when the
+    /// phrase sits inside a quotation or a code span (words cited, or a
+    /// phrase named), or when a condition comes before it. A quotation
+    /// runs across sentences, so what is open is carried through the
+    /// paragraph and dropped at its end.
+    fn said_in_body(&self, body: &str) -> Option<String> {
+        self.paragraph_end
+            .split(body)
+            .find_map(|paragraph| self.said_in_paragraph(paragraph))
+    }
+
+    fn said_in_paragraph(&self, paragraph: &str) -> Option<String> {
+        let ends = self.sentence_end.find_iter(paragraph).map(|m| m.end());
+        let (mut start, mut quotes, mut ticks) = (0, 0, 0);
+        for end in ends.chain([paragraph.len()]) {
+            let sentence = folded(&paragraph[start..end]);
+            start = end;
+            let opened = |mark: char, before: usize, at: usize| {
+                (before + sentence[..at].matches(mark).count()) % 2 == 1
+            };
+            let mut holds = if self.record.is_match(&sentence) {
+                Vec::new()
+            } else {
+                self.holds(&sentence, true)
+            };
+            holds.sort_by_key(|(at, _)| *at);
+            let said = holds.into_iter().find_map(|(at, phrase)| {
+                let cited = opened('"', quotes, at) || opened('`', ticks, at);
+                let conditional = self.condition.is_match(&sentence[..at]);
+                (!cited && !conditional).then_some(phrase)
+            });
+            if said.is_some() {
+                return said;
+            }
+            quotes += sentence.matches('"').count();
+            ticks += sentence.matches('`').count();
+        }
+        None
+    }
+}
+
+/// `director-gate-in-prose`: a live task whose block reason, handoff,
+/// verify or body waits on the director, and which holds no question for
+/// them and has no answered one behind it — a hold nobody is asked about.
+fn director_gate(reader: &Reader, t: &Task, out: &mut Vec<Finding>) {
     let recorded = t.director_question.is_some()
         || t.log
             .iter()
@@ -94,18 +219,24 @@ fn director_gate(t: &Task, out: &mut Vec<Finding>) {
         return;
     }
     let said = |field: &str, text: Option<&str>| {
-        let phrase = spoken(GATE_PHRASES, &folded(text?))?;
+        let phrase = reader.said(text?)?;
         Some(format!("{field} says `{phrase}`"))
     };
     let waits = || {
+        let sign_off = reader.sign_off.find(t.verify.as_deref()?)?;
         Some(format!(
             "verify waits on `{}`",
-            sign_off(t.verify.as_deref()?)?
+            sign_off.as_str().to_ascii_lowercase()
         ))
+    };
+    let body = || {
+        let phrase = reader.said_in_body(&t.description)?;
+        Some(format!("body says `{phrase}`"))
     };
     let Some(found) = said("blocked-reason", t.blocked_reason.as_deref())
         .or_else(|| said("handoff", t.handoff.as_deref()))
         .or_else(waits)
+        .or_else(body)
     else {
         return;
     };
@@ -127,11 +258,14 @@ fn director_gate(t: &Task, out: &mut Vec<Finding>) {
 /// invoke a director ruling and quote nothing — a paraphrase wearing the
 /// director's authority. `director-gate-in-prose` rides the same pass.
 pub(crate) fn check(valid: &[&Task], out: &mut Vec<Finding>) {
+    let reader = Reader::new();
     for t in valid {
         if matches!(t.status, Status::Done | Status::Dropped) {
             continue;
         }
-        director_gate(t, out);
+        if let Some(reader) = &reader {
+            director_gate(reader, t, out);
+        }
         let mut text = t.description.clone();
         text.push('\n');
         text.push_str(t.handoff.as_deref().unwrap_or_default());
