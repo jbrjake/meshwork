@@ -77,3 +77,6 @@ in every ordering verb's `--json` (schema bump). FORMAT.md rows. MW-R1–R3.
 - 2026-12-02T15:39Z open→blocked — a question for the owner: Bands were rejected on 2026-09-20. Which rubric replaces them? docs/SPIKE-prioritization-rubric.md proposes one, and it was walked through with the owner on 2026-12-02. This task, mw-3qvv4ar and mw-2dp07vg are rewritten to that ruling before any build.
 - 2026-12-05T18:59Z question for the director replaced — Bands were rejected on 2026-09-20. Which rubric replaces them? docs/archive/SPIKE-prioritization-rubric.md proposes one, and it was walked through with the director on 2026-12-02. This task, mw-3qvv4ar and mw-2dp07vg are rewritten to that ruling before any build.
 - 2026-12-05T19:20Z question for the director replaced — Bands were rejected on 2026-09-20. Which rubric replaces them? docs/pending/SPIKE-prioritization-rubric.md proposes one, and it was walked through with the director on 2026-12-02. This task, mw-3qvv4ar and mw-2dp07vg are rewritten to that ruling before any build.
+
+## comments
+- 2026-12-24T21:54Z [claude (b60e2743-92ec-40cb-99d4-ca02871042b3)] Put to the director in session on 2026-12-24 with the spike's proposal and his words of 2026-12-02. His reply: "i'm not answering right now", and of this question and the one on mw-jzga8yj, "leave them." The question stays held as it is.

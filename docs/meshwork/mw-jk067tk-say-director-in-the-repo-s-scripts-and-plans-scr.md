@@ -10,23 +10,7 @@ docs:
   - CLAUDE.md#the-rest-of-the-tree
 status: open
 created: 2026-12-03T16:27Z
-handoff: | # 2026-12-24T21:39Z claude (b60e2743-92ec-40cb-99d4-ca02871042b3)
-  The perf-under-load proposal is written:
-  `docs/pending/PROPOSAL-perf-under-load.md`, measured 2026-12-24 with
-  `scripts/perf-load/`. Its build is filed in core/perf and holds the
-  question of the proposal's §8. Nothing is built, no budget moved and no
-  row of `bench-baseline.json` was reseeded.
-  
-  Three tasks hold a question each and prime leads with them: the rubric
-  that replaces bands, what survives of decay and WIP, and the perf
-  ruling. `docs/pending/SPIKE-prioritization-rubric.md` Appendix A quotes
-  him on 2026-12-02 saying the rubric "needs more work, and won't be part
-  of this next meshwork release". That was another session, so it is a
-  claim to put to him and not a reply to record.
-  
-  The gate ran once on 2026-12-24 at load 3 to 15 and every section
-  passed. Nothing is uncommitted.
-  
+handoff: | # 2026-12-24T21:54Z claude (b60e2743-92ec-40cb-99d4-ca02871042b3)
   A push goes over https with gh's sign-in when the ssh agent holds no
   key: `git -c url."https://github.com/".insteadOf="git@github.com:" -c
   credential.helper= -c credential.helper='!gh auth git-credential' push
@@ -114,6 +98,7 @@ notes for shipped releases.
 - 2026-12-07T22:49Z handoff by claude (37a1a26a-21d4-47bb-9bed-d2c4473b2dcc)
 - 2026-12-24T21:39Z handoff by claude (b60e2743-92ec-40cb-99d4-ca02871042b3)
 - 2026-12-24T21:39Z handoff by claude (b60e2743-92ec-40cb-99d4-ca02871042b3)
+- 2026-12-24T21:54Z handoff by claude (b60e2743-92ec-40cb-99d4-ca02871042b3)
 
 ## comments
 - 2026-12-05T18:49Z [claude (f336fb25-621f-44d2-9915-49904302cd1d)] Five documents this task's body names as keeping the old word moved on 2026-12-05 and are now under docs/archive/: ASKS-analytics-and-field-study, FIELD-STUDY-session-transcripts, PLAN-proposals-implementation, PROPOSAL-analytics, PROPOSAL-spec-traceability. docs/reveal-prep.md had four sentences reworded the same day; its count of the old word is unchanged.
