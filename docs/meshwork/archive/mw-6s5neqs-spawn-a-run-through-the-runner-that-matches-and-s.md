@@ -7,27 +7,9 @@ category: core/verify
 verify: run cargo test e2e::runner_
 seq: 24
 docs: [src/verify_exec.rs, src/cli/close.rs]
-status: doing
+status: done
 created: 2026-12-23T18:30Z
 relates: [mw-t7n1tnq, mw-8v57nrg]
-claimed-by: claude (b4885666-3c64-4d05-a27d-d6addf556a86)
-handoff: | # 2026-12-24T00:05Z claude (b4885666-3c64-4d05-a27d-d6addf556a86)
-  The work is done and committed: the route at 79facfc, and mw-t7n1tnq's
-  lint on top at 058d734.
-  What is left is the close, which waits on a green
-  `./verify_meshwork.sh`.
-  
-  Four whole runs and fourteen probes of §7 missed the perf budgets on
-  2026-12-23, and every other
-  section passed each time. The machine's load average was 40 to 67 from
-  other sessions. It is not
-  this code: `prime` at HEAD and at the installed v0.6.0 timed 954 ms and
-  966 ms on this store, 21
-  runs each, alternating. No budget was touched, and none should be.
-  
-  Run the gate. On exit 0, `close mw-6s5neqs` and `close mw-t7n1tnq`, and
-  commit the store. Both
-  tasks' comments of 2026-12-23 say what each settled.
 ---
 
 `close`, `verify` and `start`'s red-check share the route. A runner's command is called two ways,
@@ -51,6 +33,7 @@ is what homelab builds against.
 - 2026-12-23T22:53Z handoff by claude (b4885666-3c64-4d05-a27d-d6addf556a86)
 - 2026-12-23T22:54Z open→doing — claimed by claude (b4885666-3c64-4d05-a27d-d6addf556a86)
 - 2026-12-24T00:05Z handoff by claude (b4885666-3c64-4d05-a27d-d6addf556a86)
+- 2026-12-24T00:10Z doing→done — verify exit 0 @ 9605460+1
 
 ## comments
 - 2026-12-23T22:41Z [claude (b4885666-3c64-4d05-a27d-d6addf556a86)] What the parse left for this task, read in the code at baa649a:

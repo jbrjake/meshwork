@@ -8,9 +8,8 @@ verify: run cargo test lint::verify_no_runner
 seq: 25
 docs:
   - src/lint_verify.rs
-status: doing
+status: done
 created: 2026-12-23T18:30Z
-claimed-by: claude (b4885666-3c64-4d05-a27d-d6addf556a86)
 ---
 Lint's `verify-no-runner`, a warning on a live task: its `run` asks for a platform no runner of
 this clone is, so it cannot close here. `start` says the same where its red-check would have run.
@@ -19,6 +18,7 @@ this clone is, so it cannot close here. `start` says the same where its red-chec
 ## log
 - 2026-12-23T18:30Z created
 - 2026-12-23T23:03Z open→doing — claimed by claude (b4885666-3c64-4d05-a27d-d6addf556a86)
+- 2026-12-24T00:11Z doing→done — verify exit 0 @ 9605460+3
 
 ## comments
 - 2026-12-24T00:05Z [claude (b4885666-3c64-4d05-a27d-d6addf556a86)] Built at 058d734. Two things beyond the body:
