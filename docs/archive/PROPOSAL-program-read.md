@@ -1,10 +1,10 @@
 # PROPOSAL — one read of a program
 
-**Status: ruled in on 2026-12-24, not built.** The director: *"go for it, program read as verb.
-both as seeds. but document the sql it uses."* Rulings 2 and 5 of §6, the name and the
-`sequence.md` mark, are open. It is part 3 of portfolio's ask
-`po-yjxepa2`, which leaves the shape to meshwork; the CLI surface is frozen, so the shape is the
-director's. §6 lists the rulings it needs.
+**Status: ruled in on 2026-12-24.** The director: *"go for it, program read as verb. both as
+seeds. but document the sql it uses."* He named the read `portfolio strand` the same day, so
+what this document calls a program is a strand, and ruled that it does not mark what
+`sequence.md` does not place. REQUIREMENTS §3 and MW-M8 hold the rulings, DESIGN §9 the design.
+It answered part 3 of portfolio's ask `po-yjxepa2`, which left the shape to meshwork.
 
 The question, twice in two days, was where a program stands: what is left in which stores, which
 umbrellas are open, and what ready task holds the rest up. A program is work that crosses stores

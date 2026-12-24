@@ -90,6 +90,7 @@ Machine-checked by `verify_meshwork.sh` §6: every MW-* MUST must have a row; `d
 | MW-M5 | `e2e::ready_scoped_to_focus`, `e2e::ready_scoped_to_focus_in_prime`, `e2e::ready_scoped_to_focus_for_a_repo`, `e2e::ready_scoped_to_focus_leaves_the_stale_ask_leading`, `e2e::owed_to_others_agrees_with_ready_for` (the pulse's count and `--for` read one set) | done |
 | MW-M6 | `e2e::block_director_question_leads_prime`, `e2e::block_director_question_replaced_and_released`, `e2e::close_says_an_open_director_question_went_unanswered`, `lint::lint_director_gate_in_prose`, `lint::lint_director_gate_reads_the_other_word`, `lint::lint_director_gate_reads_the_body`, `e2e::verify_waits_on_the_director_answered_line` (a task whose work is the answer closes on the answered line) | done |
 | MW-M7 | `e2e::lint_fix_scoped_to_one_id`, `e2e::lint_fix_scoped_to_one_id_leaves_the_store_to_bare_fix`, `e2e::lint_scoped_to_session_touched`, `e2e::lint_scoped_to_session_touched_carries_what_it_caused_elsewhere`, `e2e::lint_scoped_to_session_touched_by_every_writing_verb` | done |
+| MW-M8 | `graph::strand_rust_matches_its_sql`, `e2e::portfolio_strand` | planned |
 | MW-N1 | `verify_dsl::run_package_target_tokens`, `e2e::close_run_scoped_argv`, `e2e::scoping_value_refuses_a_leading_dash` | done |
 | MW-N2 | `verify_dsl::run_dash_refused_names_spelling` | done |
 | MW-N3 | `verify_dsl::lacks_predicate`, `e2e::lacks_missing_path_refuses` | done |

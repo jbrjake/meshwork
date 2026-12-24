@@ -1,6 +1,6 @@
 # scripts/program — the measurements behind the program-read proposal
 
-`docs/pending/PROPOSAL-program-read.md` asks what one read of a program should be: a body of
+`docs/archive/PROPOSAL-program-read.md` asks what one read of a program should be: a body of
 work that crosses stores, reached from a root task or a set of labels. These scripts produce
 its numbers: how large the scope is under each rule for reaching it, what the read would print
 and cost, and what the same answer costs as SQL a session writes.

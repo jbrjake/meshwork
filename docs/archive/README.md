@@ -11,6 +11,7 @@ Ruled, shipped or superseded:
 - `PLAN-proposals-implementation.md`: the queue built from the six proposal documents, written 2026-09-07; §3 is the ledger of the director's rulings on them.
 - `PROPOSAL-analytics.md`: the derived projection and `stats`, written 2026-09-06; REQUIREMENTS §S is what was ruled in.
 - `REVIEW-v0.6.0.md`: the adversarial review of the v0.6.0 release, written 2026-12-06: 5 critical findings, 13 logic, 6 sloppy, every one fixed. `meshwork tree mw-t3v897v` lists the task for each.
+- `PROPOSAL-program-read.md`: one read of work that crosses stores, written 2026-12-24 with the measurements in `scripts/program/`; ruled in as `portfolio strand`, and REQUIREMENTS MW-M8 is what was ruled in.
 - `PROPOSAL-spec-traceability.md`: `covers:` and the spec verbs, written 2026-08-14; REQUIREMENTS §T is what was ruled in.
 
 Measurements:
