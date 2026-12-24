@@ -48,6 +48,7 @@ const UNION_COLUMNS: &[&str] = &[
     "asks_out_open",
     "asks_out_oldest_d",
     "owed_foreign",
+    "unlockers",
 ];
 
 fn json_of(assert: &assert_cmd::assert::Assert) -> serde_json::Value {

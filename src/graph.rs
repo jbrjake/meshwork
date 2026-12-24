@@ -15,7 +15,7 @@
 //! keeps — `lint`'s finding, not the view's.
 
 use crate::parse::ParsedTask;
-use crate::registry::ForeignTask;
+use crate::registry::{ForeignTask, Registry};
 use crate::store::RepoStore;
 use crate::tables::qualify_ref;
 use std::collections::{BTreeMap, BTreeSet};
@@ -107,7 +107,13 @@ fn terminal(status: &str) -> bool {
 /// Project the stores and foreign rows the way `tables` does: every entry
 /// a `tasks` row (invalid files under status `invalid`), the three edge
 /// kinds the view reads from valid tasks, targets qualified to gids.
-fn project(stores: &[RepoStore], foreign: &[ForeignTask]) -> (BTreeMap<String, Node>, Vec<Edge>) {
+/// `canon` gives the present name of a target written under a repo's
+/// former one, where the caller has a registry to ask.
+fn project(
+    stores: &[&RepoStore],
+    foreign: &[ForeignTask],
+    canon: &dyn Fn(&str) -> Option<String>,
+) -> (BTreeMap<String, Node>, Vec<Edge>) {
     let mut tasks = BTreeMap::new();
     let mut edges = Vec::new();
     for store in stores {
@@ -118,7 +124,7 @@ fn project(stores: &[RepoStore], foreign: &[ForeignTask]) -> (BTreeMap<String, N
                     let mut push = |target: &str, kind: Kind| {
                         edges.push(Edge {
                             src: gid.clone(),
-                            dst: qualify_ref(store, target),
+                            dst: canon(target).unwrap_or_else(|| qualify_ref(store, target)),
                             kind,
                         });
                     };
@@ -240,7 +246,49 @@ fn lanes<'a>(adjacent: &BTreeMap<&'a str, BTreeSet<&'a str>>) -> BTreeMap<&'a st
 /// a loaded store, sorted by gid.
 #[must_use]
 pub fn compute(stores: &[RepoStore], foreign: &[ForeignTask]) -> Vec<GraphRow> {
-    let (tasks, edges) = project(stores, foreign);
+    let stores: Vec<&RepoStore> = stores.iter().collect();
+    compute_over(&stores, foreign, &|_| None)
+}
+
+/// `store`'s own rows as the union counts them, and the number of stores
+/// that was: what another store's tasks wait on is written in their files,
+/// so only the union holds those edges. `store` stands in for the union's
+/// copy of its repo, and a target written under a repo's former name joins
+/// its present one, as `portfolio q` reads it. `None` when the registry
+/// holds no repo of this store's name: its rows are then its own.
+#[must_use]
+pub fn rows_in_union(
+    registry: &Registry,
+    store: &RepoStore,
+    union: &[RepoStore],
+) -> Option<(Vec<GraphRow>, usize)> {
+    let name = &registry.resolve(&store.repo)?.0.name;
+    let renamed;
+    let own = if store.repo == *name {
+        store
+    } else {
+        renamed = RepoStore {
+            repo: name.clone(),
+            ..store.clone()
+        };
+        &renamed
+    };
+    let stores: Vec<&RepoStore> = union
+        .iter()
+        .filter(|s| s.repo != *name)
+        .chain(std::iter::once(own))
+        .collect();
+    let mut rows = compute_over(&stores, &[], &|target| registry.canonical_ref(target));
+    rows.retain(|r| r.repo == *name);
+    Some((rows, stores.len()))
+}
+
+fn compute_over(
+    stores: &[&RepoStore],
+    foreign: &[ForeignTask],
+    canon: &dyn Fn(&str) -> Option<String>,
+) -> Vec<GraphRow> {
+    let (tasks, edges) = project(stores, foreign, canon);
     let resolved_foreign: BTreeSet<&str> = foreign.iter().map(|f| f.gid.as_str()).collect();
     let repos: BTreeSet<&str> = stores.iter().map(|s| s.repo.as_str()).collect();
     let is_live = |gid: &str| tasks.get(gid).is_some_and(|n| live(&n.status));

@@ -237,6 +237,18 @@ pub fn asks(
     (in_n, days(in_max), out_n, days(out_max))
 }
 
+/// How many of `rows` unlock something, and the one that unlocks the
+/// most with its count; the smaller id wins a tie.
+#[must_use]
+pub fn unlockers<'a>(rows: impl Iterator<Item = &'a GraphRow>) -> (i64, Option<(String, i64)>) {
+    let unlocking: Vec<&GraphRow> = rows.filter(|r| r.unlock > 0).collect();
+    let top = unlocking
+        .iter()
+        .max_by(|a, b| a.unlock.cmp(&b.unlock).then_with(|| b.id.cmp(&a.id)))
+        .map(|r| (r.id.clone(), r.unlock));
+    (i64::try_from(unlocking.len()).unwrap_or(i64::MAX), top)
+}
+
 fn count<T>(items: &[T], pick: impl Fn(&T) -> bool) -> i64 {
     i64::try_from(items.iter().filter(|x| pick(x)).count()).unwrap_or(i64::MAX)
 }
@@ -323,11 +335,7 @@ pub fn compute(stores: &[RepoStore], foreign: &[ForeignTask], clock: &Clock, rep
         .filter(|r| r.lane_size > 1)
         .filter_map(|r| r.lane.as_deref())
         .collect();
-    let top_unlocker = rows
-        .iter()
-        .filter(|r| r.unlock > 0)
-        .max_by(|a, b| a.unlock.cmp(&b.unlock).then_with(|| b.id.cmp(&a.id)))
-        .map(|r| (r.id.clone(), r.unlock));
+    let (unlockers, top_unlocker) = unlockers(rows.iter().copied());
     let top_thrash = mine
         .iter()
         .filter(|f| f.live && f.touched_since_move >= 2)
@@ -360,7 +368,7 @@ pub fn compute(stores: &[RepoStore], foreign: &[ForeignTask], clock: &Clock, rep
         past_triage: count(&mine, past),
         past_triage_groups,
         ready_n: count(&rows, |r| r.ready && !addressed.contains(&r.gid)),
-        unlockers: count(&rows, |r| r.unlock > 0),
+        unlockers,
         lanes_multi: i64::try_from(lanes.len()).unwrap_or(i64::MAX),
         needs_behind_n: count(&rows, |r| r.needs_behind),
         blocked_foreign: count(&rows, |r| live_row(r) && r.needs_open_foreign > 0),

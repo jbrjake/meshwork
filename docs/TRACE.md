@@ -19,7 +19,7 @@ Machine-checked by `verify_meshwork.sh` §6: every MW-* MUST must have a row; `d
 | MW-B7 | `lint::parent_rollup_warn` | done |
 | MW-B8 | `e2e::tree_why_blocked_golden` (5-deep chain, cosmetic level names) | done |
 | MW-C1 | `e2e::raw_sql_tables`, `e2e::query_limit_leading_path`, `e2e::q_refuses_statements_that_write`, `e2e::q_similar_to_with_the_standard_wildcards_says_how_it_was_read` (the dialect's `SIMILAR TO`, said), `e2e::q_recursive_cte_column_list_is_read_on_the_refusal` (where a recursive CTE's column list holds, said) | done |
-| MW-C2 | `e2e::tree_why_blocked_golden` | done |
+| MW-C2 | `e2e::tree_why_blocked_golden`, `e2e::why_counts_what_other_stores_wait_on` (with a registry the placement is the union's row) | done |
 | MW-C3 | `e2e::json_stable_shapes` | done |
 | MW-C4 | gate §7 (`perf::ready_1k_cold`, `perf::portfolio_20_repos`) | done |
 | MW-D1 | `e2e::show_caps`, `e2e::ready_golden` | done |
@@ -64,7 +64,7 @@ Machine-checked by `verify_meshwork.sh` §6: every MW-* MUST must have a row; `d
 | MW-S3 | `conformance::views_golden` (nonconforming stamps in the fixture project NULL) | done |
 | MW-S4 | `lint::discovered_cycle`, `conformance::views_golden` | planned |
 | MW-S5 | `tables::views_registered` (the window rides on `clock`) | done |
-| MW-S6 | `e2e::prime_pulse_matches_view`, `e2e::prime_pulse_asks_match_union`, `e2e::prime_next_cites_closed` | done |
+| MW-S6 | `e2e::prime_pulse_matches_view`, `e2e::prime_pulse_asks_match_union`, `e2e::prime_next_cites_closed`, `e2e::why_counts_what_other_stores_wait_on` (the top unlocker is the union's) | done |
 | MW-S7 | `e2e::prime_pulse_matches_view` | done |
 | MW-S9 | `lint::handoff_cites_closed`, `lint::seq_collision`, `lint::views_findings`, `e2e::implicit_edge_ignores_fix_log_lines` | done |
 | MW-S10 | `e2e::set_handoff_mints_log_line`, `e2e::show_lineage_line` | done |

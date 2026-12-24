@@ -293,7 +293,8 @@ fn why_prints_placement() {
         serde_json::json!({
             "place": 999_999, "inherit": 30, "needs_behind": true,
             "unlock": 2, "depth": 1, "lane": "alpha#az-cw55", "lane_size": 3,
-            "live_children": 0, "ready": true
+            "needed_by_open": 2, "needed_by_foreign": 0,
+            "live_children": 0, "ready": true, "stores": 1
         }),
         "{v}"
     );
@@ -323,4 +324,80 @@ fn why_prints_placement() {
     assert_eq!(v["data"]["placement"]["ready"], false, "{v}");
     assert_eq!(v["data"]["placement"]["lane"], "alpha#az-d0w1", "{v}");
     assert_eq!(v["data"]["placement"]["lane_size"], 4, "{v}");
+}
+
+/// What other stores wait on is written in their files, so a store's own
+/// rows count none of it. With a registry `why` takes the task's placement
+/// from the union — the `graph` row `portfolio q` gives — and says how many
+/// stores that was; prime's `unlocks most` is this store's task the union
+/// counts highest. A need written under the repo's former name counts and
+/// a finished task's need does not. With no registry both are the store's
+/// own.
+#[test]
+fn why_counts_what_other_stores_wait_on() {
+    let (dir, portfolio) = portfolio_fixture();
+    let alpha = dir.path().join("alpha");
+    let beta = dir.path().join("beta");
+    let repos = portfolio.join("repos.toml");
+    let text = std::fs::read_to_string(&repos).unwrap();
+    assert!(text.contains("name = \"beta\"\n"));
+    std::fs::write(&repos, text.replace("name = \"beta\"\n", "name = \"beta\"\naliases = [\"bravo\"]\n"))
+        .unwrap();
+    let add = |title: &str, extra: &[&str]| {
+        first_line(&at(&beta, &portfolio, &[&["add", title, "--verify", "true"], extra].concat()))
+    };
+    let base = add("Alpha waits on this", &[]);
+    let local = add("Beta waits on this", &[]);
+    add("Waits in beta", &["--needs", &local]);
+    // Two of alpha's live tasks need it, one under beta's former name; a
+    // third waits on the first of them; a finished one needed it once.
+    write_waiting(&alpha, "az-w41t01", "open", &format!("beta#{base}"));
+    write_waiting(&alpha, "az-w41t02", "open", "az-w41t01");
+    write_waiting(&alpha, "az-w41t03", "blocked", &format!("bravo#{base}"));
+    write_waiting(&alpha, "az-w41t04", "done", &format!("beta#{base}"));
+
+    let json = |repo: &Path, args: &[&str]| -> serde_json::Value {
+        serde_json::from_str(&at(repo, &portfolio, args)).unwrap()
+    };
+    let columns = ["unlock", "depth", "needed_by_open", "needed_by_foreign", "lane", "lane_size"];
+    let sql = format!("SELECT {} FROM graph WHERE gid = 'beta#{base}'", columns.join(", "));
+    let union = json(&beta, &["portfolio", "q", &sql, "--json"])["data"]["rows"][0].clone();
+    assert_eq!(union, serde_json::json!([3, 2, 2, 2, "alpha#az-w41t01", 4]), "the union's row");
+
+    let why = json(&beta, &["why", &base, "--json"]);
+    let placement = &why["data"]["placement"];
+    for (column, cell) in columns.iter().zip(union.as_array().unwrap()) {
+        assert_eq!(&placement[*column], cell, "{column}: {placement}");
+    }
+    assert_eq!(placement["stores"], 2, "alpha and beta; gamma has no checkout: {placement}");
+    let text = at(&beta, &portfolio, &["why", &base]);
+    let line = "unlocks 3 (depth 2) \u{b7} lane alpha#az-w41t01 (4 tasks) \u{b7} over 2 of 3 stores";
+    assert!(text.contains(line), "{text}");
+
+    let top = json(
+        &beta,
+        &["portfolio", "q", "SELECT id, unlock FROM graph WHERE repo = 'beta' AND unlock > 0 ORDER BY unlock DESC, id LIMIT 1", "--json"],
+    );
+    assert_eq!(top["data"]["rows"][0], serde_json::json!([base, 3]), "the union's top unlocker in beta");
+    let pulse = json(&beta, &["prime", "--json"])["data"]["pulse"].clone();
+    assert_eq!(pulse["top_unlocker"], serde_json::json!({ "id": base, "unlock": 3 }), "{pulse}");
+    let prime = at(&beta, &portfolio, &["prime"]);
+    let graph = prime.lines().find(|l| l.starts_with("- graph:")).unwrap_or_else(|| panic!("{prime}"));
+    assert!(graph.contains(&format!("unlocks most {base} (3)")), "{graph}");
+
+    // One store sees no other store's needs, and says nothing of stores.
+    let alone = |args: &[&str]| {
+        stdout_of(&meshwork(&beta).env("MESHWORK_TODAY", "2026-09-07").args(args).assert().success())
+    };
+    let text = alone(&["why", &base]);
+    assert!(text.contains("unlocks 0 (depth 0) \u{b7} lane none"), "{text}");
+    assert!(!text.contains("stores"), "{text}");
+    let v: serde_json::Value = serde_json::from_str(&alone(&["why", &base, "--json"])).unwrap();
+    let placement = &v["data"]["placement"];
+    assert_eq!(placement["unlock"], 0, "{placement}");
+    assert_eq!(placement["needed_by_foreign"], 0, "{placement}");
+    assert_eq!(placement["stores"], 1, "{placement}");
+    let prime = alone(&["prime"]);
+    let graph = prime.lines().find(|l| l.starts_with("- graph:")).unwrap_or_else(|| panic!("{prime}"));
+    assert!(graph.contains(&format!("unlocks most {local} (1)")), "{graph}");
 }

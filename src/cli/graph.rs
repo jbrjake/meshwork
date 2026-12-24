@@ -158,14 +158,13 @@ pub(crate) fn why(args: &super::transition::IdArg, json: bool) -> Result<(), Str
     // Cross-repo targets resolve by direct file lookup (mw-k7r5) — here
     // with FULL statuses: a done foreign dep drops out of the frontier, an
     // open one is named with its real status instead of `unresolved`.
+    let registry = crate::registry::quiet_load()?;
     let mut foreign: BTreeMap<String, crate::registry::ForeignTask> = BTreeMap::new();
     let refs = crate::registry::foreign_refs(&[&store]);
-    if !refs.is_empty() {
-        if let Some(registry) = crate::registry::quiet_load()? {
-            let loaded = std::iter::once(store.repo.as_str()).collect();
-            for f in crate::registry::resolve_foreign(&registry, &refs, &loaded) {
-                foreign.insert(f.gid.clone(), f);
-            }
+    if let Some(registry) = registry.as_ref().filter(|_| !refs.is_empty()) {
+        let loaded = std::iter::once(store.repo.as_str()).collect();
+        for f in crate::registry::resolve_foreign(registry, &refs, &loaded) {
+            foreign.insert(f.gid.clone(), f);
         }
     }
 
@@ -183,16 +182,16 @@ pub(crate) fn why(args: &super::transition::IdArg, json: bool) -> Result<(), Str
 
     // Placement is the other half of "why is this not next": the frontier
     // says what blocks it, the graph row says where it stands once nothing
-    // does. Same inputs as the query session.
+    // does.
     let resolved: Vec<crate::registry::ForeignTask> = foreign.values().cloned().collect();
-    let rows = crate::graph::compute(std::slice::from_ref(&store), &resolved);
+    let (rows, coverage) = placement_rows(&store, &resolved, registry.as_ref())?;
     let row = rows.iter().find(|r| r.id == args.id);
 
     if json {
         crate::cli::emit_json(
             "why",
             &serde_json::json!({ "id": args.id, "frontier": frontier,
-                "placement": row.map(placement_json) }),
+                "placement": row.map(|r| placement_json(r, &coverage)) }),
         );
     } else if frontier.is_empty() {
         println!(
@@ -201,7 +200,7 @@ pub(crate) fn why(args: &super::transition::IdArg, json: bool) -> Result<(), Str
         );
         if let Some(r) = row {
             if r.ready {
-                println!("{}", placement_line(r));
+                println!("{}", placement_line(r, &coverage));
             } else if r.status == "open" && r.live_children > 0 {
                 let noun = if r.live_children == 1 {
                     "child"
@@ -242,18 +241,54 @@ pub(crate) fn why(args: &super::transition::IdArg, json: bool) -> Result<(), Str
     Ok(())
 }
 
-/// The graph row's placement columns, numbers as the view carries them.
-fn placement_json(r: &crate::graph::GraphRow) -> serde_json::Value {
+/// The stores a placement was counted over: `read` of the `registered`.
+/// One of one is the store alone.
+struct Coverage {
+    read: usize,
+    registered: usize,
+}
+
+/// The graph rows a placement is read from. With a registry that holds
+/// this repo they are the union's, so what other stores wait on counts;
+/// otherwise the store's own, over the foreign rows the frontier resolved
+/// — the query session's inputs.
+fn placement_rows(
+    store: &RepoStore,
+    foreign: &[crate::registry::ForeignTask],
+    registry: Option<&crate::registry::Registry>,
+) -> Result<(Vec<crate::graph::GraphRow>, Coverage), String> {
+    if let Some(registry) = registry {
+        let (union, _skipped) = crate::registry::load_stores(registry)?;
+        if let Some((rows, read)) = crate::graph::rows_in_union(registry, store, &union) {
+            let registered = registry.entries.len();
+            return Ok((rows, Coverage { read, registered }));
+        }
+    }
+    let rows = crate::graph::compute(std::slice::from_ref(store), foreign);
+    Ok((
+        rows,
+        Coverage {
+            read: 1,
+            registered: 1,
+        },
+    ))
+}
+
+/// The graph row's placement columns, numbers as the view carries them,
+/// and the number of stores they were counted over.
+fn placement_json(r: &crate::graph::GraphRow, over: &Coverage) -> serde_json::Value {
     serde_json::json!({
         "place": r.place, "inherit": r.inherit, "needs_behind": r.needs_behind,
         "unlock": r.unlock, "depth": r.depth, "lane": r.lane, "lane_size": r.lane_size,
-        "live_children": r.live_children, "ready": r.ready,
+        "needed_by_open": r.needed_by_open, "needed_by_foreign": r.needed_by_foreign,
+        "live_children": r.live_children, "ready": r.ready, "stores": over.read,
     })
 }
 
 /// One line for a ready task: where it stands, what it inherits, what it
-/// unlocks, which lane it is in.
-fn placement_line(r: &crate::graph::GraphRow) -> String {
+/// unlocks, which lane it is in, and the stores that was counted over
+/// when they are more than this one.
+fn placement_line(r: &crate::graph::GraphRow, over: &Coverage) -> String {
     let rank = |p: i64| {
         if p == crate::graph::UNRANKED {
             "unranked".to_string()
@@ -276,8 +311,13 @@ fn placement_line(r: &crate::graph::GraphRow) -> String {
         }
         None => "lane none".to_string(),
     };
+    let stores = match (over.read, over.registered) {
+        (1, 1) => String::new(),
+        (read, registered) if read == registered => format!(" \u{b7} over {read} stores"),
+        (read, registered) => format!(" \u{b7} over {read} of {registered} stores"),
+    };
     format!(
-        "placement: place {} \u{b7} inherit {}{behind} \u{b7} unlocks {} (depth {}) \u{b7} {lane}",
+        "placement: place {} \u{b7} inherit {}{behind} \u{b7} unlocks {} (depth {}) \u{b7} {lane}{stores}",
         rank(r.place),
         rank(r.inherit),
         r.unlock,

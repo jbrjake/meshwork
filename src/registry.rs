@@ -445,7 +445,8 @@ impl Registry {
 
     /// `former#id` under the repo's present name; `None` for a bare id
     /// and for a ref that already names an entry or names none.
-    fn canonical_ref(&self, target: &str) -> Option<String> {
+    #[must_use]
+    pub fn canonical_ref(&self, target: &str) -> Option<String> {
         let (repo, id) = target.split_once('#')?;
         match self.resolve(repo)? {
             (entry, true) => Some(format!("{}#{id}", entry.name)),

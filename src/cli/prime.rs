@@ -292,6 +292,12 @@ fn pulse_for(
             .filter(|t| waited.contains_key(&t.id))
             .count();
         pulse.owed_foreign = i64::try_from(owed).unwrap_or(i64::MAX);
+        let rows = registry
+            .as_ref()
+            .and_then(|r| crate::graph::rows_in_union(r, store, stores));
+        if let Some((rows, _)) = rows {
+            (pulse.unlockers, pulse.top_unlocker) = crate::pulse::unlockers(rows.iter());
+        }
     }
     pulse
 }
