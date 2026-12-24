@@ -102,6 +102,40 @@ fn raw_sql_tables() {
         .failure();
 }
 
+/// A number is a JSON number whatever its width. `length()` is 32-bit and
+/// `row_number()` unsigned, and each came back as a string beside a
+/// `count(*)` that did not, so one row held a count and a rank of two
+/// types. NULL stays null.
+#[test]
+fn q_json_types_every_number() {
+    let (_g, repo) = fixture_repo("alpha");
+    let rows = |sql: &str| {
+        let out = meshwork(&repo).args(["q", sql, "--json"]).assert().success();
+        let v: serde_json::Value = serde_json::from_str(&stdout_of(&out)).unwrap();
+        v["data"]["rows"].clone()
+    };
+    // What sessions write: a length, a rank and a count in one row.
+    assert_eq!(
+        rows(
+            "SELECT length(id) AS len, row_number() OVER (ORDER BY id) AS place, \
+             count(*) OVER () AS n FROM tasks WHERE id = 'az-n33d'"
+        ),
+        serde_json::json!([[7, 1, 1]])
+    );
+    // Every width the engine has, from the one integer column.
+    let widths = ["Int8", "Int16", "Int32", "Int64", "UInt8", "UInt16", "UInt32", "UInt64"];
+    let cast = |ty: &&str| format!("arrow_cast(seq, '{ty}')");
+    let ints: Vec<String> = widths.iter().map(cast).collect();
+    assert_eq!(
+        rows(&format!(
+            "SELECT {}, arrow_cast(seq, 'Float32') / 8, arrow_cast(seq, 'Float64') / 8, \
+             arrow_cast(NULL, 'UInt32') FROM tasks WHERE id = 'az-n33d'",
+            ints.join(", ")
+        )),
+        serde_json::json!([[20, 20, 20, 20, 20, 20, 20, 20, 2.5, 2.5, null]])
+    );
+}
+
 /// MW-C3: one stable, versioned JSON envelope across every verb so far.
 #[test]
 fn json_stable_shapes() {

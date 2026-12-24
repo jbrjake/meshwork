@@ -4,8 +4,8 @@
 //! session, raw (MW-C1). Listings cap at 20 with an explicit marker
 //! (MW-D2).
 
-use datafusion::arrow::array::{Array, BooleanArray, Float64Array, Int64Array, StringArray};
-use datafusion::arrow::datatypes::DataType;
+use datafusion::arrow::array::{Array, AsArray, BooleanArray, StringArray};
+use datafusion::arrow::datatypes::{self as types, DataType};
 use datafusion::arrow::record_batch::RecordBatch;
 use datafusion::arrow::util::display::array_value_to_string;
 use datafusion::prelude::SessionContext;
@@ -388,28 +388,40 @@ pub(crate) fn string_rows(batches: &[RecordBatch]) -> Vec<Vec<String>> {
 
 /// Typed JSON cell: strings, integers, floats, and bools survive as their
 /// JSON types (MW-C3's stable shape); anything exotic renders as a string.
+/// A number is one at every width the engine has: `length()` is 32-bit,
+/// `row_number()` unsigned, and a row holds them beside a 64-bit count.
 fn cell_to_json(batch: &RecordBatch, col: usize, row: usize) -> serde_json::Value {
     let array = batch.column(col);
     if array.is_null(row) {
         return serde_json::Value::Null;
+    }
+    // One arm a width: the cell of a primitive array as a JSON number.
+    macro_rules! number {
+        ($width:ty) => {
+            array
+                .as_primitive_opt::<$width>()
+                .map_or(serde_json::Value::Null, |a| a.value(row).into())
+        };
     }
     match array.data_type() {
         DataType::Utf8 => array
             .as_any()
             .downcast_ref::<StringArray>()
             .map_or(serde_json::Value::Null, |a| a.value(row).into()),
-        DataType::Int64 => array
-            .as_any()
-            .downcast_ref::<Int64Array>()
-            .map_or(serde_json::Value::Null, |a| a.value(row).into()),
         DataType::Boolean => array
             .as_any()
             .downcast_ref::<BooleanArray>()
             .map_or(serde_json::Value::Null, |a| a.value(row).into()),
-        DataType::Float64 => array
-            .as_any()
-            .downcast_ref::<Float64Array>()
-            .map_or(serde_json::Value::Null, |a| a.value(row).into()),
+        DataType::Int8 => number!(types::Int8Type),
+        DataType::Int16 => number!(types::Int16Type),
+        DataType::Int32 => number!(types::Int32Type),
+        DataType::Int64 => number!(types::Int64Type),
+        DataType::UInt8 => number!(types::UInt8Type),
+        DataType::UInt16 => number!(types::UInt16Type),
+        DataType::UInt32 => number!(types::UInt32Type),
+        DataType::UInt64 => number!(types::UInt64Type),
+        DataType::Float32 => number!(types::Float32Type),
+        DataType::Float64 => number!(types::Float64Type),
         _ => array_value_to_string(array, row).unwrap_or_default().into(),
     }
 }
