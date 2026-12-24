@@ -38,6 +38,8 @@ enum PortfolioAction {
     Stats(super::stats::StatsArgs),
     /// The same literal text search as `search`, across every registered store.
     Search(super::search::SearchArgs),
+    /// Where work that crosses stores stands: what the seeds reach, in four tables.
+    Strand(super::strand::StrandArgs),
     /// Coverage and drift over a <repo>#<path> document, every store's pins counted.
     Spec(super::spec::SpecArgs),
 }
@@ -50,8 +52,25 @@ pub(crate) fn run(args: &PortfolioArgs, json: bool) -> Result<(), String> {
         PortfolioAction::Seq => seq(json),
         PortfolioAction::Stats(stats_args) => stats(stats_args, json),
         PortfolioAction::Search(search_args) => search(search_args, json),
+        PortfolioAction::Strand(strand_args) => strand(strand_args, json),
         PortfolioAction::Spec(spec_args) => spec(spec_args, json),
     }
+}
+
+/// `portfolio strand` — a pure read like `q` (MW-S14): sequence.md is never
+/// touched. The scope is computed from the seeds on this read and stored
+/// nowhere; a seed that names nothing refuses the read before a table
+/// prints.
+fn strand(args: &super::strand::StrandArgs, json: bool) -> Result<(), String> {
+    let p = load_portfolio(false)?;
+    let seeds = args.seeds(&p.reg, &p.stores)?;
+    let read = crate::strand::read(&p.stores, &seeds);
+    if !json {
+        report_skips(&p.skipped);
+    }
+    super::strand::refuse_missing(&read, &p.skipped)?;
+    super::strand::emit(&seeds, &read, json, &skips_json(&p.skipped));
+    Ok(())
 }
 
 /// `portfolio spec list|audit <repo>#<path>` — the audit over every

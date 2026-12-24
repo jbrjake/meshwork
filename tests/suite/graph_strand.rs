@@ -21,11 +21,7 @@ fn strand_published() -> Vec<String> {
     let to = section
         .find("\nRegistry durability:")
         .expect("the strand section ends where the registry paragraph starts");
-    let blocks: Vec<String> = section[..to]
-        .split("```sql\n")
-        .skip(1)
-        .map(|block| block[..block.find("```").unwrap()].to_string())
-        .collect();
+    let blocks = strand_union::sql_blocks(&section[..to]);
     assert_eq!(
         blocks.len(),
         1 + STRAND_TABLES.len(),
@@ -34,28 +30,20 @@ fn strand_published() -> Vec<String> {
     blocks
 }
 
-/// The published clause with these seeds in its two lists. A list with no
-/// seed holds the empty string, which no gid and no label is.
-fn strand_clause(clause: &str, seeds: &Seeds) -> String {
-    let list = |items: &[String]| {
-        if items.is_empty() {
-            return "''".to_string();
-        }
-        let quoted: Vec<String> = items
-            .iter()
-            .map(|item| format!("'{}'", item.replace('\'', "''")))
-            .collect();
-        quoted.join(", ")
-    };
-    let mut sql = clause.to_string();
-    for (hole, items) in [
-        ("'<repo#id>', …", &seeds.roots),
-        ("'<label>', …", &seeds.labels),
-    ] {
-        assert_eq!(sql.matches(hole).count(), 1, "the clause has one {hole}");
-        sql = sql.replace(hole, &list(items));
+/// An adopter's session cannot read DESIGN: the skill's strand reference
+/// is its copy of the statements, the same text block for block. A
+/// statement is edited in DESIGN and copied there.
+#[test]
+fn strand_skill_publishes_designs_sql() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join(".claude/skills/meshwork/references/strand.md");
+    let reference = std::fs::read_to_string(path).unwrap();
+    let (design, skill) = (strand_published(), strand_union::sql_blocks(&reference));
+    assert_eq!(skill.len(), design.len(), "the clause and one statement a table");
+    for (i, (ours, theirs)) in design.iter().zip(&skill).enumerate() {
+        let name = if i == 0 { "the clause" } else { STRAND_TABLES[i - 1] };
+        assert_eq!(theirs, ours, "{name}: the skill's text is DESIGN's");
     }
-    sql
 }
 
 /// The model's tables rendered the way SQL rows come back: every value a
@@ -136,7 +124,7 @@ impl StrandUnion {
     /// The scope and the four tables as the published SQL gives them: the
     /// clause alone, then the clause with each statement.
     async fn sql_tables(&self, seeds: &Seeds) -> Vec<Vec<Vec<String>>> {
-        let clause = strand_clause(&self.published[0], seeds);
+        let clause = strand_union::seeded(&self.published[0], &seeds.roots, &seeds.labels);
         let mut out = Vec::new();
         let scope = "SELECT g FROM strand ORDER BY g".to_string();
         for statement in std::iter::once(&scope).chain(&self.published[1..]) {

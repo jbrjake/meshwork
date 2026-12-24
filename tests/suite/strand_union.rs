@@ -3,8 +3,12 @@
 //! stores, a blocker that another strand also waits on, an ask a member
 //! waits on. Seeded with [`ROOT`] and [`LABEL`], its scope and its four
 //! tables are small enough to state by hand, and the tests that read it do.
+//!
+//! With it, what both of those tests need of a text that publishes the
+//! read's statements: its SQL blocks, and the clause with seeds written in.
 
-use std::path::Path;
+use std::fmt::Write as _;
+use std::path::{Path, PathBuf};
 
 /// The root seed: an umbrella in `east`.
 pub const ROOT: &str = "east#ea-root001";
@@ -56,6 +60,51 @@ const CREATED: &str = "2026-11-01T09:00Z";
 /// The stores of the union and their id aliases, in the order a registry
 /// would name them.
 pub const STORES: [(&str, &str); 3] = [("east", "ea"), ("west", "we"), ("north", "nr")];
+
+/// The fenced SQL of a text, in order.
+pub fn sql_blocks(text: &str) -> Vec<String> {
+    text.split("```sql\n")
+        .skip(1)
+        .map(|block| block[..block.find("```").unwrap()].to_string())
+        .collect()
+}
+
+/// A published clause with these seeds in its two lists. A list with no
+/// seed holds the empty string, which no gid and no label is.
+pub fn seeded<S: AsRef<str>>(clause: &str, roots: &[S], labels: &[S]) -> String {
+    let list = |items: &[S]| {
+        if items.is_empty() {
+            return "''".to_string();
+        }
+        let quoted: Vec<String> = items
+            .iter()
+            .map(|item| format!("'{}'", item.as_ref().replace('\'', "''")))
+            .collect();
+        quoted.join(", ")
+    };
+    let mut sql = clause.to_string();
+    for (hole, items) in [("'<repo#id>', …", roots), ("'<label>', …", labels)] {
+        assert_eq!(sql.matches(hole).count(), 1, "the clause has one {hole}");
+        sql = sql.replace(hole, &list(items));
+    }
+    sql
+}
+
+/// A portfolio directory under `root` whose registry names the union's
+/// stores where [`write`] puts them, for a read through the binary.
+pub fn register(root: &Path) -> PathBuf {
+    let portfolio = root.join("portfolio");
+    std::fs::create_dir_all(&portfolio).unwrap();
+    let mut repos = String::new();
+    let mut paths = String::from("[paths]\n");
+    for (store, _) in STORES {
+        let _ = write!(repos, "[[repo]]\nname = \"{store}\"\n\n");
+        let _ = writeln!(paths, "{store} = \"{}\"", root.join(store).display());
+    }
+    std::fs::write(portfolio.join("repos.toml"), repos).unwrap();
+    std::fs::write(portfolio.join("repos.local.toml"), paths).unwrap();
+    portfolio
+}
 
 /// Write the union under `root`, one store a directory, and nothing else.
 pub fn write(root: &Path) {

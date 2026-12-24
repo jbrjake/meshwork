@@ -29,6 +29,14 @@ pub struct Seeds {
     pub labels: Vec<String>,
 }
 
+impl Seeds {
+    /// No root and no label.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.roots.is_empty() && self.labels.is_empty()
+    }
+}
+
 /// One row of the size table: the members of one store in one status.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SizeRow {
@@ -104,6 +112,31 @@ pub struct Strand {
     pub blockers: Vec<Blocker>,
     /// The live asks by the state of their answer.
     pub asks: Vec<AskCount>,
+    /// The seeds that named nothing: a root no loaded store holds, a label
+    /// no task carries. The scope is what the others reached, so a read
+    /// that prints it with any of these says less than its seeds asked.
+    pub missing: Seeds,
+}
+
+impl Strand {
+    /// The members of the scope.
+    #[must_use]
+    pub fn tasks(&self) -> i64 {
+        self.size.iter().map(|row| row.n).sum()
+    }
+
+    /// The members that are open, doing or blocked.
+    #[must_use]
+    pub fn live(&self) -> i64 {
+        let live = self.size.iter().filter(|row| is_live(&row.status));
+        live.map(|row| row.n).sum()
+    }
+
+    /// The stores the scope has a member in, by name.
+    #[must_use]
+    pub fn stores(&self) -> BTreeSet<&str> {
+        self.size.iter().map(|row| row.repo.as_str()).collect()
+    }
 }
 
 /// A `tasks` row of the union.
@@ -213,6 +246,20 @@ fn scope(union: &Union, seeds: &Seeds) -> BTreeSet<String> {
         }
     }
     members
+}
+
+/// The seeds no task answers to.
+fn missing(union: &Union, seeds: &Seeds) -> Seeds {
+    let carried = |label: &String| {
+        let carries = |task: &Task| task.labels.contains(label);
+        union.rows.values().any(|row| row.task.is_some_and(carries))
+    };
+    let absent = |root: &&String| !union.rows.contains_key(*root);
+    let uncarried = |label: &&String| !carried(label);
+    Seeds {
+        roots: seeds.roots.iter().filter(absent).cloned().collect(),
+        labels: seeds.labels.iter().filter(uncarried).cloned().collect(),
+    }
 }
 
 fn size(union: &Union, scope: &BTreeSet<String>) -> Vec<SizeRow> {
@@ -385,6 +432,7 @@ pub fn read(stores: &[RepoStore], seeds: &Seeds) -> Strand {
         umbrellas: umbrellas(&union, &scope),
         blockers: blockers(stores, &union, &scope),
         asks: asks(stores, &union, &scope),
+        missing: missing(&union, seeds),
         scope,
     }
 }

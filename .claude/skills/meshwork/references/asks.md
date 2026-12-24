@@ -62,6 +62,7 @@ The union verbs read every repo in the portfolio's `repos.toml`:
 | `portfolio next` | the first task by the total ordering: `sequence.md`, then the registry, then each repo's own. |
 | `portfolio stats` | `stats`' tables over the union, one pulse row per repo. |
 | `portfolio search <term>` | `search` across every registered store. |
+| `portfolio strand <repo>#<id>… --label <l>` | where work that crosses repos stands, read from root tasks and labels: `strand.md`. A pure read. |
 | `portfolio spec list <repo>#<doc>`, `portfolio spec audit <repo>#<doc>` | every store's pins on one document: `spec.md`. |
 | `portfolio seq` | renumbers `seq` weights when the gaps run out. |
 

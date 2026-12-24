@@ -1,5 +1,5 @@
 //! `perf::` — gate §7 (PLAN 2.5, MW-C4): cold `ready` <100ms at 1K tasks,
-//! `portfolio ready` <1s at 20 repos, cold `prime` <100ms at 1K
+//! `portfolio ready` and the widest `portfolio strand` <1s at 20 repos, cold `prime` <100ms at 1K
 //! comment-tailed tasks (mw-4m169xc); N≥7 reps, median. Budgets are
 //! defined for RELEASE builds on the owned machines — §7 runs
 //! `cargo test --release -- --ignored perf::`; under a debug build (gate
@@ -206,6 +206,93 @@ fn stats_1k_cold() {
     );
 }
 
+/// Twenty synthetic repos of 50 tasks under `root`, `synth00`…`synth19`
+/// with aliases `s00`…`s19`, and the portfolio directory that registers
+/// them.
+fn synth_portfolio(root: &Path) -> std::path::PathBuf {
+    let mut lcg = Lcg(23);
+    let mut repos_toml = String::new();
+    let mut paths = String::from("[paths]\n");
+    for r in 0..20 {
+        let name = format!("synth{r:02}");
+        let repo = root.join(&name);
+        synth_store(&repo, &format!("s{r:02}"), 50, &mut lcg);
+        let _ = write!(
+            repos_toml,
+            "[[repo]]\nname = \"{name}\"\nremote = \"x\"\n\n"
+        );
+        let _ = writeln!(paths, "\"{name}\" = \"{}\"", repo.display());
+    }
+    let portfolio = root.join("portfolio");
+    std::fs::create_dir_all(&portfolio).unwrap();
+    std::fs::write(portfolio.join("repos.toml"), repos_toml).unwrap();
+    std::fs::write(portfolio.join("repos.local.toml"), paths).unwrap();
+    portfolio
+}
+
+/// The strand read on the portfolio budget: `portfolio strand` over the
+/// same 20 repos, from a root that needs every task of every store. That
+/// is the widest strand the union has, so the walk, every store's queue
+/// and the wait count of every ready task are all in the time.
+#[test]
+#[ignore = "gate §7 runs perf:: on release builds (MW-C4)"]
+fn portfolio_strand_20_repos() {
+    if cfg!(debug_assertions) {
+        eprintln!("perf::portfolio_strand_20_repos: budgets are release-only; skipping in debug");
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let portfolio = synth_portfolio(dir.path());
+    let mut needs = Vec::new();
+    for r in 0..20 {
+        for i in 0..50 {
+            let home = if r == 0 {
+                String::new()
+            } else {
+                format!("synth{r:02}#")
+            };
+            needs.push(format!("{home}s{r:02}-{i:07x}"));
+        }
+    }
+    std::fs::write(
+        dir.path()
+            .join("synth00/docs/meshwork/s00-root000-strand-root.md"),
+        format!(
+            "---\nid: s00-root000\ntitle: Synthetic strand root\nstatus: open\n\
+             category: synth/load\nverify: \"true\"\nneeds: [{}]\n\
+             created: 2026-07-01\n---\nThe root of the widest strand.\n\n\
+             ## log\n- 2026-07-01 created\n",
+            needs.join(", ")
+        ),
+    )
+    .unwrap();
+
+    let mut samples = Vec::new();
+    for rep in 0..REPS {
+        let t = Instant::now();
+        let out = meshwork_at(dir.path())
+            .env("MESHWORK_PORTFOLIO", &portfolio)
+            .args(["portfolio", "strand", "synth00#s00-root000"])
+            .assert()
+            .success();
+        samples.push(t.elapsed().as_millis());
+        if rep == 0 {
+            // The timed read is the wide one: every store, and more ready
+            // blockers than the text shows.
+            let text = String::from_utf8(out.get_output().stdout.clone()).unwrap();
+            let first = text.lines().next().unwrap_or_default();
+            assert!(first.contains(" in 20 stores, "), "{first}");
+            assert!(text.contains("more (--json for the rest)"), "{text}");
+        }
+    }
+    let med = median_ms(samples);
+    println!("perf-median portfolio_strand_20_repos {med}");
+    assert!(
+        med < 1000,
+        "the strand read at 20 repos — {med}ms >= 1000ms"
+    );
+}
+
 /// MW-C4: `portfolio ready` over 20 registered repos (50 tasks each).
 #[test]
 #[ignore = "gate §7 runs perf:: on release builds (MW-C4)"]
@@ -215,23 +302,7 @@ fn portfolio_20_repos() {
         return;
     }
     let dir = tempfile::tempdir().unwrap();
-    let mut lcg = Lcg(23);
-    let mut repos_toml = String::new();
-    let mut paths = String::from("[paths]\n");
-    for r in 0..20 {
-        let name = format!("synth{r:02}");
-        let repo = dir.path().join(&name);
-        synth_store(&repo, &format!("s{r:02}"), 50, &mut lcg);
-        let _ = write!(
-            repos_toml,
-            "[[repo]]\nname = \"{name}\"\nremote = \"x\"\n\n"
-        );
-        let _ = writeln!(paths, "\"{name}\" = \"{}\"", repo.display());
-    }
-    let portfolio = dir.path().join("portfolio");
-    std::fs::create_dir_all(&portfolio).unwrap();
-    std::fs::write(portfolio.join("repos.toml"), repos_toml).unwrap();
-    std::fs::write(portfolio.join("repos.local.toml"), paths).unwrap();
+    let portfolio = synth_portfolio(dir.path());
 
     let mut samples = Vec::new();
     for _ in 0..REPS {

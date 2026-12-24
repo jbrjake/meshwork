@@ -163,6 +163,7 @@ red-checks it, and "already green" means it is blind to the work.
 | A verify that is not one test: an umbrella, a file, a regex, a platform, a director's sign-off; a close that is refused or wants approval | `references/verifies.md` | `verify <id>`, the shapes, the traps |
 | Before you name a runner for this clone or write its command; a close says no runner satisfies a `run` | `references/runners.md` | `runners.toml`, `describe`, `run`, `MESHWORK_RUNNER` |
 | Before you file an ask, take one on, or wire work to one; an id from another repo; a read across repos | `references/asks.md` | `add --to`, `--answers`, a sibling's shim, `portfolio ready`, `portfolio next`, `portfolio q`, `portfolio stats`, `portfolio search`, `portfolio seq` |
+| Before you answer where work spread over several repos stands | `references/strand.md` | `portfolio strand`, the SQL under it |
 | Why a task is not ready, what sits under one, what is blocked, how the store flows; a query past one table | `references/queries.md` | `why`, `tree`, `blocked`, `stats`, the views |
 | `lint` leaves a finding `--fix` did not mend; before you edit a task file by hand | `references/lint.md` | the codes that want your hand, `lint --explain <code>`, what a scoped `lint` shows and leaves |
 | A task implements a paragraph of a spec | `references/spec.md` | `cover`, `spec list`, `spec audit`, `portfolio spec list`, `portfolio spec audit` |

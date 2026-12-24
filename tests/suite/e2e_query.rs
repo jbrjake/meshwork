@@ -363,7 +363,7 @@ fn cli_surface_frozen() {
     subs(&["spec", "--help"], &["list", "audit"]);
     subs(
         &["portfolio", "--help"],
-        &["ready", "next", "q", "seq", "stats", "search", "spec"],
+        &["ready", "next", "q", "seq", "stats", "search", "strand", "spec"],
     );
     subs(&["portfolio", "spec", "--help"], &["list", "audit"]);
     subs(&["import", "--help"], &["todo"]);
