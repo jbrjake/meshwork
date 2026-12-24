@@ -1,7 +1,7 @@
 ---
 id: mw-wks18a8
 title: "Bring the README's paragraph on run up to on=, manifest= and runners"
-status: blocked
+status: open
 category: core/verify
 discovered-from: mw-9t3t1d0
 verify: "all(contains README.md on=, contains README.md manifest=, lacks README.md per-runner)"
@@ -9,8 +9,7 @@ docs:
   - README.md
 seq: 30
 created: 2026-12-24T00:12Z
-blocked-reason: a question for the director
-director-question: "The README still says cargo has a \"per-runner grammar\" and says nothing of on=, manifest= or runners (shipped unreleased at 058d734). Do you want a draft of that paragraph to edit, or will you write it?"
+blocked-reason:
 ---
 
 The README's paragraph on `run` (line 322 at 058d734) says the arguments are "validated against a
@@ -25,3 +24,8 @@ his hand or on his word. What the paragraph would need to say is in
 ## log
 - 2026-12-24T00:12Z created
 - 2026-12-24T00:12Z open→blocked — a question for the director: The README still says cargo has a "per-runner grammar" and says nothing of on=, manifest= or runners (shipped unreleased at 058d734). Do you want a draft of that paragraph to edit, or will you write it?
+- 2026-12-24T00:16Z blocked→open — director answered
+
+## comments
+- 2026-12-24T00:16Z [claude (b4885666-3c64-4d05-a27d-d6addf556a86)] director, asked "The README still says cargo has a "per-runner grammar" and says nothing of on=, manifest= or runners (shipped unreleased at 058d734). Do you want a draft of that paragraph to edit, or will you write it?": "yes, draft but don't commit"
+- 2026-12-24T00:16Z [claude (b4885666-3c64-4d05-a27d-d6addf556a86)] The draft is in README.md in the working tree, uncommitted, by the director's word ("yes, draft but don't commit"): per-tool for per-runner, manifest= beside package= and target=, two example lines in the verify block, and one new paragraph on on= and runners after "Nothing an author types ever becomes a flag". The README replay and the arch tests pass with it. It is his to edit and commit; this task closes after he has.
