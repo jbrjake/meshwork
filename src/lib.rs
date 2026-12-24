@@ -38,6 +38,7 @@ pub mod runner;
 pub mod spec;
 pub mod store;
 pub mod store_lock;
+pub mod strand;
 pub mod tables;
 pub mod trust;
 pub mod unwired;

@@ -40,6 +40,7 @@ const MODEL_MODULES: &[&str] = &[
     "runner.rs",
     "spec.rs",
     "store.rs",
+    "strand.rs",
     "tables.rs",
     "trust.rs",
     "unwired.rs",

@@ -19,6 +19,7 @@ mod perf;
 mod query;
 mod ride_along;
 mod runner;
+mod strand_union;
 mod stub_curl;
 mod stub_gh;
 mod synth;

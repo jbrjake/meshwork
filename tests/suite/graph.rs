@@ -240,3 +240,5 @@ async fn upstream_rust_matches_view() {
         "one store alone has nothing upstream of it"
     );
 }
+
+include!("graph_strand.rs");

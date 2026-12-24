@@ -210,7 +210,92 @@ WITH RECURSIVE strand AS (
   WHERE e.kind = 'parent' OR t.status IN ('open', 'doing', 'blocked'))
 ```
 
-It recurses with `UNION`, which drops a task already reached, so the walk ends by itself; `UNION ALL` repeats a task once per path to it. The clause runs under `portfolio q` as it stands. Over that scope the read prints four tables: size by store and status; umbrellas (a member with children) with children done of all, the close date, and the stores their open needs sit in; the ready blockers, ranked by the live members that wait on each, with its claim and its place among its own store's ready tasks; the live asks by answer state. The director's condition on the verb is that its SQL is documented, so each table is one statement led by the clause and published under it here, and the tables are computed in Rust over the loaded union and held equal to the statements on the linked fixture and on `fixtures/portfolio` (`graph::strand_rust_matches_its_sql`), as `graph::graph_rust_matches_view` holds `graph`. MW-M8 is `planned` in TRACE: the clause is the part that is written, and the statements join it with the code that computes them. The read prints nothing SQL cannot see, so it does not mark the blockers `sequence.md` does not place (his ruling), and like `portfolio q` it is a pure read that never prunes that file (MW-S14).
+It recurses with `UNION`, which drops a task already reached, so the walk ends by itself; `UNION ALL` repeats a task once per path to it. With its seeds written in, the clause runs under `portfolio q`, and a list a strand does not use holds `''`, which is no gid and no label. A live need is followed from any member, a closed one included.
+
+Over that scope the read prints four tables. The director's condition on the verb is that its SQL is documented, so each table is one statement: the clause, then the text under the table's name below. `src/strand.rs` computes the same rows over the loaded union, a model module that prints nothing, and `graph::strand_rust_matches_its_sql` reads the statements out of this section and holds the scope and each table equal to the module's, row for row and in the statement's order, on the linked fixture, on the stores `fixtures/portfolio` names, and on a union written for the rule's edges (`tests/suite/strand_union.rs`), as `graph::graph_rust_matches_view` holds `graph`. A statement changed here without the module, or the module without the statement, fails that test.
+
+Size, by store and status:
+
+```sql
+SELECT t.repo, t.status, count(*) AS n
+FROM strand JOIN tasks t ON t.gid = strand.g
+GROUP BY t.repo, t.status
+ORDER BY t.repo, t.status
+```
+
+Umbrellas, the members with children: children done of all, the day a done one closed, and the stores its open needs sit in. An open need is a live task, in another store than the umbrella's, that the umbrella or a child of it needs while live itself. A store counts each such task once, however many of the family need it, and the stores read most needed first:
+
+```sql
+, kids AS (
+  SELECT e.dst_gid AS umbrella, count(*) AS children,
+         count(*) FILTER (WHERE c.status = 'done') AS done
+  FROM edges e JOIN tasks c ON c.gid = e.src_gid
+  WHERE e.kind = 'parent'
+  GROUP BY e.dst_gid),
+family AS (
+  SELECT umbrella, umbrella AS member FROM kids
+  UNION ALL
+  SELECT dst_gid, src_gid FROM edges WHERE kind = 'parent'),
+waits AS (
+  SELECT f.umbrella, n.repo, count(DISTINCT n.gid) AS n
+  FROM family f JOIN tasks u ON u.gid = f.umbrella
+  JOIN tasks m ON m.gid = f.member
+  JOIN edges e ON e.kind = 'needs' AND e.src_gid = f.member
+  JOIN tasks n ON n.gid = e.dst_gid
+  WHERE m.status IN ('open', 'doing', 'blocked')
+    AND n.status IN ('open', 'doing', 'blocked') AND n.repo <> u.repo
+  GROUP BY f.umbrella, n.repo),
+stores AS (
+  SELECT umbrella,
+         string_agg(repo || ' ' || CAST(n AS VARCHAR), ', ' ORDER BY n DESC, repo) AS waits_on
+  FROM waits GROUP BY umbrella)
+SELECT t.gid, t.status, k.done, k.children,
+       substr(CAST(f.done_at AS VARCHAR), 1, 10) AS closed, s.waits_on, t.title
+FROM strand JOIN tasks t ON t.gid = strand.g
+JOIN kids k ON k.umbrella = t.gid
+LEFT JOIN facts f ON f.gid = t.gid
+LEFT JOIN stores s ON s.umbrella = t.gid
+ORDER BY t.status NOT IN ('open', 'doing', 'blocked'), t.gid
+```
+
+Ready blockers, the members a session could start now that live members wait on. Ready is the queue's predicate (§5), so an ask out is never one: its answerer holds it, and the last table counts it. `waiting` is the live members that need the blocker, directly or through other live members; a task outside the scope that waits on it is another strand's and is not counted. `place` of `queued` is where the blocker stands among its own store's ready tasks, in that store's order:
+
+```sql
+, waits AS (
+  SELECT e.dst_gid AS blocker, e.src_gid AS waiter
+  FROM strand b JOIN edges e ON e.kind = 'needs' AND e.dst_gid = b.g
+  JOIN strand s ON s.g = e.src_gid JOIN tasks t ON t.gid = e.src_gid
+  WHERE t.status IN ('open', 'doing', 'blocked')
+  UNION
+  SELECT w.blocker, e.src_gid
+  FROM waits w JOIN edges e ON e.kind = 'needs' AND e.dst_gid = w.waiter
+  JOIN strand s ON s.g = e.src_gid JOIN tasks t ON t.gid = e.src_gid
+  WHERE t.status IN ('open', 'doing', 'blocked')),
+queue AS (
+  SELECT g.gid,
+         row_number() OVER (PARTITION BY g.repo ORDER BY g.place, t.created, g.id) AS place,
+         count(*) OVER (PARTITION BY g.repo) AS queued
+  FROM graph g JOIN tasks t ON t.gid = g.gid
+  WHERE g.ready AND t.addressed_to IS NULL)
+SELECT q.gid, count(*) AS waiting, q.place, q.queued, t.claimed_by, t.title
+FROM waits w JOIN queue q ON q.gid = w.blocker JOIN tasks t ON t.gid = q.gid
+GROUP BY q.gid, q.place, q.queued, t.claimed_by, t.title
+ORDER BY waiting DESC, q.gid
+```
+
+Live asks, by the state of the answer as `asks` groups them. A dropped answer is no answer:
+
+```sql
+SELECT CASE WHEN a.answer_done > 0 THEN 'answered'
+            WHEN a.answer_gid IS NOT NULL THEN 'being answered'
+            ELSE 'unanswered' END AS state, count(*) AS n
+FROM strand JOIN asks a ON a.gid = strand.g
+WHERE a.status IN ('open', 'doing', 'blocked')
+GROUP BY 1
+ORDER BY 1
+```
+
+MW-M8 stays `planned` in TRACE until the verb prints these tables (`e2e::portfolio_strand`). The read prints nothing SQL cannot see, so it does not mark the blockers `sequence.md` does not place (his ruling), and like `portfolio q` it is a pure read that never prunes that file (MW-S14).
 
 Registry durability: a repo entry may carry `aliases = ["oldname"]` — refs baked into other repos' files survive a rename because resolution accepts former names — the repo that wrote the ref finds the target's file through the registry, and the portfolio union, whose edges join on the literal `repo#id`, reads every edge target written under a former name as the present one (`registry::canonicalise_refs`, in memory only; `e2e::portfolio_ready_resolves_a_former_repo_name`) — while registry-aware lint warns `renamed-repo` with the exact rewrite (never silent, never auto-fixed). Namespace damage — one name claimed by two entries across names+aliases — is a `registry-collision` error, and two locally-present registered repos minting the same ID alias prefix (their stores' `config.toml alias`) is an `alias-collision` error: bare-ID lookup is ambiguous the moment it happens. Absent/unreadable repos are skipped by the alias check, never guessed (MW-G5's spirit). Portfolio-dir discovery: `MESHWORK_PORTFOLIO=<dir>` overrides; the default is `~/Documents/code/portfolio` (§15.4). `portfolio` verbs discover through that chain and load every registered store — the union is a *loading* concern feeding the same `session_for` pipeline single-repo verbs use (one code path, MW-G3); a registered repo that can't load skips with a report (`no-path`/`no-checkout`/`no-store` — stderr in text mode, a `skipped` list in JSON data), but a present-yet-broken store is an error: leaving its tasks out would misreport the portfolio. Single-repo verbs use the same quiet chain for *dep resolution* (§5): cross-repo `needs` targets resolve by direct file lookup, and only TERMINAL statuses inject task rows — done/dropped satisfying a dep is the one delta the frozen predicate needs, an injected open task would leak into listings, and NULL already blocks conservatively; no registry anywhere silently means today's conservative behavior, while a found-but-broken registry stays an error. Single-repo `lint` findings remain env-opt-in — registry *hygiene* reporting is portfolio work; resolution is repo work (MW-G1's scope holds either way). Local checkout paths come from the gitignored `repos.local.toml` `[paths]` table, defaulting to `~/Documents/code/<name>`. Override semantics: absolute values pass through; `~/` expands against HOME and is loud when it can't resolve; relative values anchor at the portfolio dir (the only deterministic anchor for a per-machine file). Keys share the name+alias namespace — a former-name key applies but warns `renamed-repo` with the rewrite; a key matching no entry warns `unknown-path-override` (the file is gitignored, a typo has no other review surface); two keys overriding one entry is an `override-collision` error. An absent local file is the normal state; a present-but-broken one is an error, never a skip.
 
