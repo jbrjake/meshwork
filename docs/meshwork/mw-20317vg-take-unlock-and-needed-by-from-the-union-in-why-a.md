@@ -10,18 +10,21 @@ docs:
   - docs/DESIGN-meshwork.md#6-cli-surface-complete-for-v1-anything-not-here-is-a-non-goal
 status: open
 created: 2026-12-24T01:31Z
-handoff: | # 2026-12-24T14:32Z claude (980460d8-9b1e-4f7d-b6d8-f7eb843ff39d)
-  Three of the four parts of portfolio#po-yjxepa2 are done, each on its
-  own green gate, all
-  local and unpushed: part 4 (146d99c, the refusal says where a recursive
-  CTE's column list
-  holds), part 2 (a752fcd, prime's `owed to others` is the union's count)
-  and part 3's proposal
-  (docs/pending/PROPOSAL-program-read.md, with scripts/program/). This
-  task is part 1, the last
-  code. Nothing of it is built.
+handoff: | # 2026-12-24T15:28Z claude (980460d8-9b1e-4f7d-b6d8-f7eb843ff39d)
+  Portfolio's ask po-yjxepa2 on 2026-12-24: parts 4, 2 and 3's proposal
+  are done (146d99c,
+  a752fcd, c97ffc8), and the director ruled the proposal the same day:
+  *"go for it, program
+  read as verb. both as seeds. but document the sql it uses."* All of it
+  is local and unpushed.
   
-  What is proven:
+  This task is part 1 of the ask, the last of its code: union counts in
+  `why` and prime's
+  `unlocks most`. The program read's build is filed beside it under the
+  umbrella, in order by
+  its own edges, and does not wait on this: `tree mw-nybkmst` shows both.
+  
+  This task, as far as it is proven:
   - `why <id>` prints `unlocks N (depth D)` from `placement_line` and
   `placement_json` in
   `src/cli/graph.rs`, over a `GraphRow` computed from this store alone.
@@ -84,12 +87,8 @@ handoff: | # 2026-12-24T14:32Z claude (980460d8-9b1e-4f7d-b6d8-f7eb843ff39d)
   was 40 to 60 and the gate's perf section failed twice on its own; a job
   that looped the
   15-second perf section and ran the whole gate once it passed went green
-  on the first or
-  second probe, three times.
-  
-  The ruling on the proposal is held on the umbrella, mw-nybkmst. The
-  build is filed from the
-  director's answer, not before.
+  within two probes,
+  four times.
 ---
 Part 1. `why <id>` prints `unlocks N (depth D)` from `src/graph.rs`'s closure over the store's
 live `needs` (`cli/graph.rs`, the placement line), and prime's graph line takes
@@ -111,3 +110,5 @@ split. Needs the owed-to-others task first: it settles how a local read sees for
 ## log
 - 2026-12-24T01:31Z created
 - 2026-12-24T14:32Z handoff by claude (980460d8-9b1e-4f7d-b6d8-f7eb843ff39d)
+- 2026-12-24T15:27Z handoff by claude (980460d8-9b1e-4f7d-b6d8-f7eb843ff39d)
+- 2026-12-24T15:28Z handoff by claude (980460d8-9b1e-4f7d-b6d8-f7eb843ff39d)

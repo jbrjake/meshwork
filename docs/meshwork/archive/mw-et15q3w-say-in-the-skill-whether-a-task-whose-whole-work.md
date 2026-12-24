@@ -1,7 +1,7 @@
 ---
 id: mw-et15q3w
 title: Say in the skill whether a task whose whole work is the director's answer may close on the line reopen --answer writes
-status: blocked
+status: done
 category: skill
 discovered-from: mw-t09xk6m
 relates: [tensoon#te-tvnfah8]
@@ -10,8 +10,7 @@ docs:
   - .claude/skills/meshwork/references/verifies.md#shapes
 seq: 60
 created: 2026-12-24T01:18Z
-blocked-reason: a question for the director
-director-question: "A task whose whole work is your answer (tensoon held a read-back of five built decisions this way): may its verify wait on the line reopen --answer writes, '… blocked→open — director answered'? The skill today allows only a dated line you write yourself, 'so no CLI stamp can match it'. Recommended: yes, and the skill names the pattern; the other ways are close --waive with your answer, or no such task at all. The task body has the texts and the holes."
+blocked-reason:
 ---
 
 tensoon#te-tvnfah8, its second half, put to meshwork as "yours to answer". It is doctrine on
@@ -50,3 +49,9 @@ verb records (a publish, a push).
 ## log
 - 2026-12-24T01:18Z created
 - 2026-12-24T01:18Z open→blocked — a question for the director: A task whose whole work is your answer (tensoon held a read-back of five built decisions this way): may its verify wait on the line reopen --answer writes, '… blocked→open — director answered'? The skill today allows only a dated line you write yourself, 'so no CLI stamp can match it'. Recommended: yes, and the skill names the pattern; the other ways are close --waive with your answer, or no such task at all. The task body has the texts and the holes.
+- 2026-12-24T15:19Z blocked→open — director answered
+- 2026-12-24T15:20Z open→doing — claimed by claude (980460d8-9b1e-4f7d-b6d8-f7eb843ff39d)
+- 2026-12-24T15:27Z doing→done — verify exit 0 @ b8b34ea+5
+
+## comments
+- 2026-12-24T15:19Z [claude (980460d8-9b1e-4f7d-b6d8-f7eb843ff39d)] director, asked "A task whose whole work is your answer (tensoon held a read-back of five built decisions this way): may its verify wait on the line reopen --answer writes, '… blocked→open — director answered'? The skill today allows only a dated line you write yourself, 'so no CLI stamp can match it'. Recommended: yes, and the skill names the pattern; the other ways are close --waive with your answer, or no such task at all. The task body has the texts and the holes.": "yes."
