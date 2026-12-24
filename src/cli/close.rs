@@ -426,7 +426,11 @@ pub(crate) fn routed_verdict(
             {
                 gate_run(root, task_path, id, verify, approve)?;
             }
-            let verdict = crate::verify_exec::execute(root, id, &preds);
+            // A runner passed over as down is said as it happens: the run
+            // that follows may take minutes.
+            let verdict = crate::verify_exec::execute(root, id, &preds, &mut |passed_over| {
+                eprintln!("note: {passed_over}");
+            });
             if verdict.is_err() {
                 list_live_children(root, id, &preds);
             }

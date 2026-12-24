@@ -34,16 +34,22 @@ every `run` until the file is mended. No runner is skipped.
 ## Which runner a `run` goes to
 
 The first, in the file's order, whose description satisfies the `run`'s
-`on=`; `here` comes last. A `run` with no `on=` is satisfied by every
-runner, so it goes to the first one listed. `MESHWORK_RUNNER=<name>`
-narrows the choice to one runner, which must still satisfy:
-`MESHWORK_RUNNER=here meshwork verify <id>` runs it on the machine.
+`on=` and that is up; `here` comes last. A `run` with no `on=` is
+satisfied by every runner, so it goes to the first one listed that is up.
+`MESHWORK_RUNNER=<name>` narrows the choice to one runner, which must
+still satisfy: `MESHWORK_RUNNER=here meshwork verify <id>` runs it on the
+machine.
+
+A runner that is down is passed over for the next that satisfies, with a
+`note:` as it happens. Down means its command could not be started or did
+not answer `describe`. So with every box down, a `run` with no `on=` ends
+on the machine: a `run` that must never build there says `on=`.
 
 When no runner satisfies, the close is refused with nothing run, and the
-refusal names the `on=` and every runner the clone has. When the chosen
-runner cannot be reached, fails or passes its timeout, the verify fails
-and no other runner is tried: a box that is down never becomes a build on
-the machine. A pass with a `run` off the machine says where, `ran on
+refusal names the `on=` and every runner the clone has. When none that
+satisfies is up, the verify fails and names each. Once a `run` has started
+on a runner its verdict is final: a failure or a timeout there is not
+tried on another. A pass with a `run` off the machine says where, `ran on
 sierra (ubuntu-x86_64-24.04)`, and the same words end the task's done
 line.
 

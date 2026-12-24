@@ -114,7 +114,8 @@ pub fn children(root: &Path, id: &str) -> Result<Children, String> {
 }
 
 /// Evaluate predicates as a conjunction, fail-fast. `id` is the task the
-/// verify belongs to — what `children done` asks the store about.
+/// verify belongs to — what `children done` asks the store about. `note`
+/// is told of each runner a `run` passed over as down, as it happens.
 ///
 /// # Errors
 /// The first failing predicate, with why — a missing/present path, a
@@ -123,9 +124,14 @@ pub fn children(root: &Path, id: &str) -> Result<Children, String> {
 /// no child at all, or a live task file that does not parse. Before any
 /// predicate is evaluated: a `manifest=` that leaves the repo, or a `run`
 /// that no runner of the clone satisfies.
-pub fn execute(root: &Path, id: &str, preds: &[Predicate]) -> Result<Ran, String> {
-    // Every `run` is held to the repo and matched to a runner first, so a
-    // verify that cannot run whole spawns nothing.
+pub fn execute(
+    root: &Path,
+    id: &str,
+    preds: &[Predicate],
+    note: &mut dyn FnMut(&str),
+) -> Result<Ran, String> {
+    // Every `run` is held to the repo and matched to its runners first, so
+    // a verify that cannot run whole spawns nothing.
     for p in preds {
         if let Predicate::Run { argv, .. } = p {
             confine_manifest(root, argv)?;
@@ -133,7 +139,7 @@ pub fn execute(root: &Path, id: &str, preds: &[Predicate]) -> Result<Ran, String
     }
     let plan = Plan::of(root, preds)?;
     let mut ran = Ran::default();
-    for (p, runner) in preds.iter().zip(plan.runners()) {
+    for (p, candidates) in preds.iter().zip(plan.candidates()) {
         match p {
             // The arm cannot be green before the work exists: a task
             // nothing names is refused, as `lacks` refuses a missing file.
@@ -190,12 +196,10 @@ pub fn execute(root: &Path, id: &str, preds: &[Predicate]) -> Result<Ran, String
                 }
             }
             Predicate::Run { argv, .. } => {
-                let runner = runner.ok_or_else(|| format!("{p}: no runner was chosen"))?;
                 let spawned = spawn_argv(argv);
-                let out = crate::verify_route::run(root, runner, &spawned)
+                let out = crate::verify_route::run(root, candidates, &spawned, &mut ran, note)
                     .map_err(|e| format!("{p}: {e}"))?;
                 require_non_vacuous(&spawned, &out)?;
-                ran.note(runner);
             }
         }
     }

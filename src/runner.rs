@@ -294,9 +294,31 @@ pub fn product_version(plist: &str) -> Option<String> {
     Some(value.trim().to_string())
 }
 
-/// The runner a `run` goes to: the first, in order, whose description
-/// satisfies it. `only` narrows the choice to the runner of that name,
-/// which must still satisfy.
+/// Every runner a `run` may go to, in the order they are tried: each one
+/// whose description satisfies it, the machine last. `only` narrows them
+/// to the runner of that name, which must still satisfy.
+///
+/// # Errors
+/// As [`choose`]: none satisfies, or `only` names a runner the clone
+/// lacks.
+pub fn candidates<'a>(
+    runners: &'a [Runner],
+    on: Option<&On>,
+    only: Option<&str>,
+) -> Result<Vec<&'a Runner>, String> {
+    let first = choose(runners, on, only)?;
+    if only.is_some() {
+        return Ok(vec![first]);
+    }
+    Ok(runners
+        .iter()
+        .filter(|r| r.description.satisfies(on))
+        .collect())
+}
+
+/// The first runner a `run` is offered to: the first, in order, whose
+/// description satisfies it. `only` narrows the choice to the runner of
+/// that name, which must still satisfy.
 ///
 /// # Errors
 /// No runner satisfies — the need and every runner the clone has, each

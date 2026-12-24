@@ -3,7 +3,7 @@
 //! route that does is `e2e::runner_*`.
 
 use meshwork::runner::{
-    choose, here, load, os_release, parse_file, product_version, Description, Runner,
+    candidates, choose, here, load, os_release, parse_file, product_version, Description, Runner,
 };
 use meshwork::verify_on::On;
 
@@ -180,6 +180,28 @@ fn none_satisfies_names_the_need_and_every_runner() {
     ] {
         assert!(err.contains(part), "{part} is missing from: {err}");
     }
+}
+
+/// MW-E7: a `run` is offered to every runner that satisfies it, in the
+/// file's order with the machine last, so one that is down can be passed
+/// over for the next. Narrowed to one runner, there is no next.
+#[test]
+fn every_runner_that_satisfies_is_tried_in_order() {
+    let runners = clone_runners();
+    let names = |need: Option<&str>, only: Option<&str>| {
+        let need = need.map(on);
+        candidates(&runners, need.as_ref(), only)
+            .map(|found| found.iter().map(|r| r.name.clone()).collect::<Vec<_>>())
+    };
+    assert_eq!(names(None, None).unwrap(), ["sierra", "victor", "here"]);
+    assert_eq!(names(Some("linux"), None).unwrap(), ["sierra", "victor"]);
+    assert_eq!(names(Some("ubuntu-any-22"), None).unwrap(), ["victor"]);
+    assert_eq!(names(Some("macos"), None).unwrap(), ["here"]);
+    assert_eq!(names(None, Some("victor")).unwrap(), ["victor"]);
+    assert!(names(Some("windows"), None)
+        .unwrap_err()
+        .contains("on=windows"));
+    assert!(names(Some("macos"), Some("sierra")).is_err());
 }
 
 /// `MESHWORK_RUNNER` narrows the choice to one runner, which must still

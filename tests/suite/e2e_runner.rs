@@ -12,6 +12,11 @@ fn another_platform() -> (&'static str, &'static str) {
     }
 }
 
+/// The words a stub box was called with, a line each.
+fn calls_of(state: &std::path::Path) -> String {
+    std::fs::read_to_string(state.join("calls")).unwrap_or_default()
+}
+
 /// A store whose clone names one runner, `sierra`, reached by the stub.
 /// Returns the repo, the stub's state directory and a PATH that leads with
 /// a recording `cargo`, so a build on the machine is seen if one happens.
@@ -19,6 +24,8 @@ struct RunnerClone {
     _guard: tempfile::TempDir,
     repo: std::path::PathBuf,
     state: std::path::PathBuf,
+    /// The state of a second stub box, `tango`, which `name_two` lists.
+    second: std::path::PathBuf,
     path: String,
     cargo_record: std::path::PathBuf,
 }
@@ -30,11 +37,15 @@ impl RunnerClone {
         let state = guard.path().join("sierra");
         std::fs::create_dir_all(&state).unwrap();
         std::fs::write(state.join("description"), format!("{}\n", another_platform().0)).unwrap();
+        let second = guard.path().join("tango");
+        std::fs::create_dir_all(&second).unwrap();
+        std::fs::write(second.join("description"), format!("{}\n", another_platform().0)).unwrap();
         let (path, cargo_record) = recording_cargo(&repo);
         let clone = Self {
             _guard: guard,
             repo,
             state,
+            second,
             path,
             cargo_record,
         };
@@ -61,6 +72,19 @@ impl RunnerClone {
         .unwrap();
     }
 
+    /// Write the clone's file with two boxes of one description: `sierra`,
+    /// with `extra` keys, then `tango`.
+    fn name_two(&self, extra: &str) {
+        self.name_runner(another_platform().0, extra);
+        let cache = self.repo.join("docs/meshwork/.cache/runners.toml");
+        let sierra = std::fs::read_to_string(&cache).unwrap();
+        let tango = sierra
+            .replace("name = \"sierra\"", "name = \"tango\"")
+            .replace(&self.state.display().to_string(), &self.second.display().to_string())
+            .replace(extra, "");
+        std::fs::write(&cache, format!("{sierra}\n{tango}")).unwrap();
+    }
+
     fn verb(&self, verb: &str, id: &str) -> assert_cmd::assert::Assert {
         meshwork(&self.repo)
             .env("PATH", &self.path)
@@ -73,7 +97,7 @@ impl RunnerClone {
     }
 
     fn calls(&self) -> String {
-        std::fs::read_to_string(self.state.join("calls")).unwrap_or_default()
+        calls_of(&self.state)
     }
 
     fn done_line(&self, id: &str) -> String {
@@ -272,26 +296,130 @@ fn runner_refuses_a_description_that_differs() {
     std::fs::write(clone.state.join("description"), format!("{upgraded}\n")).unwrap();
     clone.verb("close", &id).success();
     assert!(clone.done_line(&id).ends_with(&format!(" on sierra ({upgraded})")));
+
+    // A wrong record is never routed around: with a second box that
+    // satisfies and is up, the close is refused all the same, and the
+    // second box is not asked.
+    let clone = RunnerClone::new();
+    clone.name_two("");
+    std::fs::write(clone.state.join("description"), format!("{upgraded}\n")).unwrap();
+    let id = clone.add(&format!("run on={need} cargo test b::"));
+    let err = stderr_of(&clone.verb("close", &id).failure());
+    assert!(err.contains(&upgraded) && err.contains(description), "{err}");
+    assert_eq!(calls_of(&clone.second), "", "routed around a wrong record: {err}");
 }
 
-/// MW-E7: a runner that cannot be reached, fails or passes its timeout
-/// fails the verify, and no other runner is tried — a box that is down
-/// never becomes a build on the machine.
+/// MW-E7: a runner that is down is passed over for the next that
+/// satisfies the `run`, in the file's order with the machine last, and
+/// the close says so as it happens. Down is a command that cannot be
+/// started or a `describe` that fails: the box is asked what it is and
+/// nothing more, once for the whole verify. Only when no runner that
+/// satisfies is up does the verify fail, naming each one and why. The
+/// machine is a runner like the others, so a `run` that asks for no
+/// platform ends on it when every box is down; one that asks for another
+/// platform never does. Narrowed to one runner that is down, it fails.
 #[test]
-fn runner_down_never_builds_here() {
+fn runner_passes_over_a_box_that_is_down() {
     let clone = RunnerClone::new();
+    clone.name_two("");
+    let (description, need) = another_platform();
+    let forget_calls = || {
+        let _ = std::fs::remove_file(clone.state.join("calls"));
+        let _ = std::fs::remove_file(clone.second.join("calls"));
+    };
+    std::fs::write(clone.state.join("down"), "").unwrap();
+
+    let id = clone.add(&format!("run on={need} cargo test a::"));
+    let closed = clone.verb("close", &id).success();
+    let said = stderr_of(&closed);
+    assert!(
+        said.contains("sierra is down") && said.contains("Connection refused"),
+        "says which box was passed over and why: {said}"
+    );
+    assert!(
+        clone.done_line(&id).ends_with(&format!(" on tango ({description})")),
+        "{}",
+        clone.done_line(&id)
+    );
+    assert_eq!(clone.calls(), "describe\n", "sierra was asked what it is, no more");
+    assert_eq!(calls_of(&clone.second), "describe\nrun\n");
+    assert!(!clone.cargo_record.exists(), "nothing was built on the machine");
+
+    // Two runs in one verify: the box found down is not asked again.
+    forget_calls();
+    let id = clone.add(&format!(
+        "all(run on={need} cargo test a::, run on={need} cargo test b::)"
+    ));
+    clone.verb("close", &id).success();
+    assert_eq!(clone.calls(), "describe\n");
+    assert_eq!(calls_of(&clone.second), "describe\nrun\ndescribe\nrun\n");
+
+    // A command that cannot be started is down as well.
+    forget_calls();
+    std::fs::remove_file(clone.state.join("down")).unwrap();
+    let cache = clone.repo.join("docs/meshwork/.cache/runners.toml");
+    let whole = std::fs::read_to_string(&cache).unwrap();
+    std::fs::write(&cache, whole.replacen("tests/bin/runner", "tests/bin/no-such-runner", 1)).unwrap();
+    let id = clone.add(&format!("run on={need} cargo test c::"));
+    let closed = clone.verb("close", &id).success();
+    assert!(stderr_of(&closed).contains("sierra is down"), "{}", stderr_of(&closed));
+    assert_eq!(calls_of(&clone.second), "describe\nrun\n");
+    std::fs::write(&cache, whole).unwrap();
+
+    // Every box that satisfies is down: the verify fails, naming each, and
+    // work that asks for another platform is never built here.
+    forget_calls();
+    std::fs::write(clone.state.join("down"), "").unwrap();
+    std::fs::write(clone.second.join("down"), "").unwrap();
+    let id = clone.add(&format!("run on={need} cargo test d::"));
+    let err = stderr_of(&clone.verb("close", &id).failure());
+    assert!(err.contains("no runner that satisfies it is up"), "{err}");
+    assert!(err.contains("sierra") && err.contains("tango"), "names each: {err}");
+    assert!(!clone.cargo_record.exists(), "built on the machine: {err}");
+    let text = std::fs::read_to_string(task_file(&clone.repo, &id)).unwrap();
+    assert!(text.contains("status: open"), "{text}");
+
+    // A run that asks for no platform is satisfied by the machine too, so
+    // with every box down it ends there, and its done line is a local one.
+    let id = clone.add("run cargo test here::");
+    let closed = clone.verb("close", &id).success();
+    let said = stderr_of(&closed);
+    assert!(said.contains("sierra is down") && said.contains("tango is down"), "{said}");
+    assert_eq!(
+        std::fs::read_to_string(&clone.cargo_record).unwrap().trim(),
+        "test here::"
+    );
+    assert!(!clone.done_line(&id).contains(" on "), "{}", clone.done_line(&id));
+
+    // Narrowed to one runner, and that one down: there is no next.
+    std::fs::remove_file(&clone.cargo_record).unwrap();
+    let id = clone.add("run cargo test only::");
+    let narrowed = meshwork(&clone.repo)
+        .env("PATH", &clone.path)
+        .env("MESHWORK_RUNNER", "sierra")
+        .args(["close", &id])
+        .assert()
+        .failure();
+    assert!(stderr_of(&narrowed).contains("sierra"), "{}", stderr_of(&narrowed));
+    assert!(!clone.cargo_record.exists(), "a narrowed run was built here");
+}
+
+/// MW-E7: once a `run` has started on a runner, its verdict is final. A
+/// run that fails there, or passes the runner's own timeout, fails the
+/// verify, and it is never tried on the next runner or on the machine: a
+/// test that fails on one box and passes on another is not a pass.
+#[test]
+fn runner_failure_is_never_retried_elsewhere() {
+    let clone = RunnerClone::new();
+    clone.name_two("");
+    // No platform is asked for: sierra, tango and the machine all satisfy.
     let id = clone.add("run cargo test a::");
     let stays_open = |why: &str| {
         let text = std::fs::read_to_string(task_file(&clone.repo, &id)).unwrap();
         assert!(text.contains("status: open"), "{why}: {text}");
+        assert_eq!(calls_of(&clone.second), "", "{why}: tried on the next runner");
         assert!(!clone.cargo_record.exists(), "{why}: built on the machine");
     };
-
-    std::fs::write(clone.state.join("down"), "").unwrap();
-    let err = stderr_of(&clone.verb("close", &id).failure());
-    assert!(err.contains("sierra") && err.contains("Connection refused"), "{err}");
-    stays_open("the box is down");
-    std::fs::remove_file(clone.state.join("down")).unwrap();
 
     std::fs::write(clone.state.join("exit"), "101\n").unwrap();
     std::fs::write(clone.state.join("output"), "test a::b ... FAILED\n").unwrap();
@@ -301,19 +429,10 @@ fn runner_down_never_builds_here() {
     std::fs::remove_file(clone.state.join("exit")).unwrap();
     std::fs::remove_file(clone.state.join("output")).unwrap();
 
-    // The runner's own timeout holds its run.
-    clone.name_runner(another_platform().0, "timeout = 1\n");
+    // The runner's own timeout holds its run, and ends it.
+    clone.name_two("timeout = 1\n");
     std::fs::write(clone.state.join("sleep"), "5\n").unwrap();
     let err = stderr_of(&clone.verb("close", &id).failure());
     assert!(err.contains("sierra") && err.contains("timeout after 1"), "{err}");
     stays_open("the run passed its timeout");
-    std::fs::remove_file(clone.state.join("sleep")).unwrap();
-
-    // A command that cannot be started is the same failure.
-    let cache = clone.repo.join("docs/meshwork/.cache/runners.toml");
-    let text = std::fs::read_to_string(&cache).unwrap();
-    std::fs::write(&cache, text.replace("tests/bin/runner", "tests/bin/no-such-runner")).unwrap();
-    let err = stderr_of(&clone.verb("close", &id).failure());
-    assert!(err.contains("sierra"), "{err}");
-    stays_open("the command is not there");
 }

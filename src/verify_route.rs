@@ -1,14 +1,20 @@
 //! Where a `run` executes (DESIGN §12b Runners, MW-E7). Every `run` of a
-//! verify is matched to a runner before anything is spawned, so a verify
-//! with one `run` no runner satisfies spawns nothing at all. A `run` that
-//! goes to the machine is spawned as it always was. One that goes
-//! elsewhere is handed to the runner's command, which the clone named in
-//! its own gitignored file: first `<command…> describe`, whose answer
-//! must be the description the file records, then `<command…> run
-//! <argv…>`, judged by its exit and output exactly as a run here is. The
-//! binary opens no socket; the command does. A runner that cannot be
-//! reached, fails or passes its timeout fails the verify, and no other
-//! runner is tried: a box that is down never becomes a build here.
+//! verify is matched to the runners that satisfy it before anything is
+//! spawned, so a verify with one `run` no runner satisfies spawns nothing
+//! at all. A `run` is then offered to those runners in the clone's order,
+//! the machine last, until one is up. On the machine it is spawned as it
+//! always was. Elsewhere it is handed to the runner's command, which the
+//! clone named in its own gitignored file: first `<command…> describe`,
+//! then `<command…> run <argv…>`, judged by its exit and output exactly as
+//! a run here is. The binary opens no socket; the command does.
+//!
+//! Up means the runner answered `describe`. One whose command cannot be
+//! started, or whose `describe` fails or passes its clock, is down and is
+//! passed over for the next. One that answers with a description the
+//! clone's file does not record is refused, and nothing is passed over
+//! for it: a wrong record is to be seen, never routed around. Once a
+//! `run` has started on a runner its verdict is final — a test that fails
+//! on one box and passes on the next is not a pass.
 
 use crate::runner::{self, Description, Runner};
 use crate::verify_dsl::Predicate;
@@ -22,21 +28,22 @@ const DESCRIBE_TIMEOUT: Duration = Duration::from_mins(1);
 /// A description is one short line; anything past this is not one.
 const DESCRIBE_CAP: usize = 4096;
 
-/// The runner each predicate of a verify goes to: one for every `run`,
-/// none for a predicate that spawns nothing.
-pub struct Plan(Vec<Option<Runner>>);
+/// The runners each predicate of a verify may go to, in the order they
+/// are tried: at least one for every `run`, none for a predicate that
+/// spawns nothing.
+pub struct Plan(Vec<Vec<Runner>>);
 
 impl Plan {
-    /// Match every `run` to a runner. A verify with no `run` reads no
-    /// file, so the clone's runners never stand between a native
-    /// predicate and its answer.
+    /// Match every `run` to the runners that satisfy it. A verify with no
+    /// `run` reads no file, so the clone's runners never stand between a
+    /// native predicate and its answer.
     ///
     /// # Errors
     /// The clone's file is not whole, or some `run` is satisfied by no
     /// runner — the need and every runner the clone has.
     pub fn of(root: &Path, preds: &[Predicate]) -> Result<Self, String> {
         if !preds.iter().any(|p| matches!(p, Predicate::Run { .. })) {
-            return Ok(Self(vec![None; preds.len()]));
+            return Ok(Self(vec![Vec::new(); preds.len()]));
         }
         let runners = runner::load(root)?;
         let only = std::env::var(runner::ONLY_ENV)
@@ -46,18 +53,20 @@ impl Plan {
         preds
             .iter()
             .map(|p| match p {
-                Predicate::Run { on, .. } => runner::choose(&runners, on.as_ref(), only.as_deref())
-                    .map(|runner| Some(runner.clone()))
-                    .map_err(|e| format!("{p}: {e} \u{2014} nothing was run")),
-                _ => Ok(None),
+                Predicate::Run { on, .. } => {
+                    runner::candidates(&runners, on.as_ref(), only.as_deref())
+                        .map(|found| found.into_iter().cloned().collect())
+                        .map_err(|e| format!("{p}: {e} \u{2014} nothing was run"))
+                }
+                _ => Ok(Vec::new()),
             })
             .collect::<Result<Vec<_>, _>>()
             .map(Self)
     }
 
-    /// The runner of each predicate, in the predicates' order.
-    pub fn runners(&self) -> impl Iterator<Item = Option<&Runner>> {
-        self.0.iter().map(Option::as_ref)
+    /// The runners of each predicate, in the predicates' order.
+    pub fn candidates(&self) -> impl Iterator<Item = &[Runner]> {
+        self.0.iter().map(Vec::as_slice)
     }
 }
 
@@ -87,17 +96,29 @@ pub fn unroutable(root: &Path, preds: &[Predicate]) -> Option<String> {
     }
 }
 
-/// Where the `run`s of a verify executed: each runner once, in the order
-/// it first ran.
+/// Where the `run`s of a verify executed, and which runners were found
+/// down on the way.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
-pub struct Ran(Vec<Runner>);
+pub struct Ran {
+    /// Each runner a `run` ran on, once, in the order it first ran.
+    on: Vec<Runner>,
+    /// Each runner found down, with why: one found down is not asked
+    /// again by a later `run` of the same verify.
+    down: Vec<(String, String)>,
+}
 
 impl Ran {
-    /// A `run` passed on this runner.
-    pub fn note(&mut self, runner: &Runner) {
-        if !self.0.iter().any(|r| r.name == runner.name) {
-            self.0.push(runner.clone());
+    fn note(&mut self, runner: &Runner) {
+        if !self.on.iter().any(|r| r.name == runner.name) {
+            self.on.push(runner.clone());
         }
+    }
+
+    fn why_down(&self, runner: &Runner) -> Option<&str> {
+        self.down
+            .iter()
+            .find(|(name, _)| *name == runner.name)
+            .map(|(_, why)| why.as_str())
     }
 
     /// `on <name> (<description>)`, each runner in order, when any `run`
@@ -105,10 +126,10 @@ impl Ran {
     /// has nothing to say.
     #[must_use]
     pub fn elsewhere(&self) -> Option<String> {
-        if self.0.iter().all(Runner::is_here) {
+        if self.on.iter().all(Runner::is_here) {
             return None;
         }
-        let places: Vec<String> = self.0.iter().map(place).collect();
+        let places: Vec<String> = self.on.iter().map(place).collect();
         Some(format!("on {}", places.join(", ")))
     }
 }
@@ -117,66 +138,111 @@ fn place(runner: &Runner) -> String {
     format!("{} ({})", runner.name, runner.description)
 }
 
-/// Run one argv where the plan sent it, and return its output.
+/// Run one argv on the first of its runners that is up, and return its
+/// output. Each runner passed over as down is told to `note` as it
+/// happens, since the `run` that follows may take minutes.
 ///
 /// # Errors
-/// The run exited non-zero, timed out or could not be spawned; or, off
-/// the machine, the runner did not describe itself as the clone's file
-/// records it.
-pub fn run(root: &Path, runner: &Runner, argv: &[String]) -> Result<String, String> {
-    if runner.is_here() {
-        return run_argv(root, argv, run_timeout(), OUTPUT_CAP);
+/// No runner that satisfies the `run` is up — each one, and why; a runner
+/// answered with a description the clone's file does not record; or the
+/// run, once started, exited non-zero, timed out or was cut off.
+pub fn run(
+    root: &Path,
+    candidates: &[Runner],
+    argv: &[String],
+    ran: &mut Ran,
+    note: &mut dyn FnMut(&str),
+) -> Result<String, String> {
+    for runner in candidates {
+        if ran.why_down(runner).is_some() {
+            continue;
+        }
+        if !runner.is_here() {
+            match describe(root, runner) {
+                Answer::Up => {}
+                Answer::Refused(why) => return Err(why),
+                Answer::Down(why) => {
+                    note(&format!(
+                        "{} is down ({why}) \u{2014} passed over for a runner that is up",
+                        runner.name
+                    ));
+                    ran.down.push((runner.name.clone(), why));
+                    continue;
+                }
+            }
+        }
+        let out = if runner.is_here() {
+            run_argv(root, argv, run_timeout(), OUTPUT_CAP)?
+        } else {
+            let mut call = command(root, runner);
+            call.push("run".to_string());
+            call.extend(argv.iter().cloned());
+            let clock = runner.timeout.unwrap_or_else(run_timeout);
+            run_argv(root, &call, clock, OUTPUT_CAP).map_err(|e| {
+                format!(
+                    "on {}: {e} \u{2014} a run that started on a runner is not tried on another",
+                    place(runner)
+                )
+            })?
+        };
+        ran.note(runner);
+        return Ok(out);
     }
-    describe(root, runner)?;
-    let mut call = command(root, runner);
-    call.push("run".to_string());
-    call.extend(argv.iter().cloned());
-    let clock = runner.timeout.unwrap_or_else(run_timeout);
-    run_argv(root, &call, clock, OUTPUT_CAP).map_err(|e| {
-        format!(
-            "on {}: {e} \u{2014} no other runner is tried",
-            place(runner)
-        )
-    })
+    let tried: Vec<String> = candidates
+        .iter()
+        .filter_map(|r| ran.why_down(r).map(|why| format!("{}: {why}", r.name)))
+        .collect();
+    Err(format!(
+        "no runner that satisfies it is up \u{2014} {} \u{2014} nothing was run",
+        tried.join("; ")
+    ))
 }
 
-/// Ask a runner what it is, and hold the answer to the clone's record: a
-/// box upgraded under its record stops closing work until the record is
-/// corrected.
-fn describe(root: &Path, runner: &Runner) -> Result<(), String> {
+/// What a runner said when it was asked what it is.
+enum Answer {
+    /// The description the clone's file records.
+    Up,
+    /// No answer: the command could not be started, failed, or passed its
+    /// clock. The next runner is tried.
+    Down(String),
+    /// An answer that is not the clone's record. The verify is refused: a
+    /// box upgraded under its record stops closing work until the record
+    /// is corrected.
+    Refused(String),
+}
+
+/// Ask a runner what it is, and hold the answer to the clone's record.
+fn describe(root: &Path, runner: &Runner) -> Answer {
     let name = &runner.name;
-    let silent = |why: String| {
-        format!(
-            "{name} did not describe itself: {why} \u{2014} nothing was run, and no other \
-             runner is tried"
-        )
-    };
     let mut call = command(root, runner);
     call.push("describe".to_string());
     let clock = DESCRIBE_TIMEOUT.min(runner.timeout.unwrap_or_else(run_timeout));
-    let (status, said, errors) =
-        spawn_streams(root, &call, clock, DESCRIBE_CAP).map_err(|e| silent(e.to_string()))?;
+    let (status, said, errors) = match spawn_streams(root, &call, clock, DESCRIBE_CAP) {
+        Ok(answered) => answered,
+        Err(e) => return Answer::Down(e.to_string()),
+    };
     if !status.success() {
-        return Err(silent(format!(
+        return Answer::Down(format!(
             "{status}; output tail: {}",
             output_tail(&format!("{said}{errors}")).trim_end()
-        )));
+        ));
     }
     let said = said.trim();
     let Ok(stated) = Description::parse(said) else {
         let first: String = said.lines().next().unwrap_or("").chars().take(80).collect();
-        return Err(silent(format!(
-            "it printed {first:?}, which is not <platform>-<arch>-<version>"
-        )));
+        return Answer::Refused(format!(
+            "{name} did not describe itself: it printed {first:?}, which is not \
+             <platform>-<arch>-<version> \u{2014} nothing was run"
+        ));
     };
     if stated.to_string() != runner.description.to_string() {
-        return Err(format!(
+        return Answer::Refused(format!(
             "{name} describes itself as {stated}, and this clone's record says {} \u{2014} \
              nothing was run; correct docs/meshwork/.cache/runners.toml if the box has changed",
             runner.description
         ));
     }
-    Ok(())
+    Answer::Up
 }
 
 /// The runner's command as it is spawned. A program named by a relative
