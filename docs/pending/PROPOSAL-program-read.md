@@ -1,6 +1,8 @@
 # PROPOSAL — one read of a program
 
-**Status: proposal, unruled.** Nothing here is built. It is part 3 of portfolio's ask
+**Status: ruled in on 2026-12-24, not built.** The director: *"go for it, program read as verb.
+both as seeds. but document the sql it uses."* Rulings 2 and 5 of §6, the name and the
+`sequence.md` mark, are open. It is part 3 of portfolio's ask
 `po-yjxepa2`, which leaves the shape to meshwork; the CLI surface is frozen, so the shape is the
 director's. §6 lists the rulings it needs.
 
