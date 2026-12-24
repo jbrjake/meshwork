@@ -117,7 +117,7 @@ elif mode == "families":
     T = [r for r in F if r.get("cat") not in ("K", "P")]
     heat = lambda r: int(r.get("heat") or 0)
     fam = [("session boundary", "A"), ("filing instead of finishing / close integrity", "BI"),
-           ("asks", "D"), ("priority and focus", "F"), ("owner decision", "E"), ("task content not read", "G"),
+           ("asks", "D"), ("priority and focus", "F"), ("director decision", "E"), ("task content not read", "G"),
            ("missing edge", "C"), ("wrong ledger", "H"), ("tool mechanics", "J")]
     print(f"{'family':48s} incidents sessions heat>=2 heat3")
     for name, codes in fam:

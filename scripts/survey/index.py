@@ -9,12 +9,14 @@ in, wrappers dropped), whether the first is the standard opener, which later pro
 keyword list, and every `meshwork q` call with its SQL features. The meta block carries what the
 other scripts need to scrub and to date a session: a label per sibling repo, the task-id aliases,
 and each repo's pin history. `--era` names the release line whose first pin splits before from on.
+A transcript written to in the last fifteen minutes is a session still running, and is left out.
 """
 import argparse
 import glob
 import json
 import os
 import sys
+import time
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -67,12 +69,15 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--era", default="v0.5")
     a = ap.parse_args()
-    rows, first_seen = [], {}
+    rows, first_seen, live = [], {}, 0
     for d in sorted(os.listdir(c.PROJECTS)):
         dp = os.path.join(c.PROJECTS, d)
         if not os.path.isdir(dp):
             continue
         for path in sorted(glob.glob(os.path.join(glob.escape(dp), "*.jsonl"))):
+            if time.time() - os.path.getmtime(path) < 900:
+                live += 1
+                continue
             prompts, sqls, n_mw, t0, t1 = scan(path)
             if not prompts:
                 continue
@@ -93,7 +98,8 @@ def main():
     meta = c.derive_meta(first_seen, a.era)
     json.dump({"meta": meta, "sessions": rows}, open(os.path.join(c.work(), "index.json"), "w"))
     op = [r for r in rows if r["opener"]]
-    print(f"sessions with prompts: {len(rows)}   opener: {len(op)}   opener+keyword-followup: {sum(1 for r in op if r['hits'])}")
+    print(f"sessions with prompts: {len(rows)}   opener: {len(op)}   opener+keyword-followup: {sum(1 for r in op if r['hits'])}"
+          f"   still running, left out: {live}")
     print(f"sessions with any meshwork q: {sum(1 for r in rows if r['n_sql'])}   sql_score>=3: {sum(1 for r in rows if r['sql_score'] >= 3)}")
     print(f"repos labelled: {len(meta['labels'])}   aliases: {len(meta['aliases'])}   with a pin history: {len(meta['pins'])}"
           f"   local scrub extras: {len(meta['extra'])}")

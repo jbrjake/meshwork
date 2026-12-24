@@ -31,6 +31,7 @@ WRAP = re.compile(r"\bwrap\w*\s+(?:\w+\s+){0,2}up\b|\b(?:new|fresh|clean)\s+sess
 SHADOW = {"TaskCreate", "TaskUpdate", "TodoWrite"}
 MEM = re.compile(r"/memory/[\w.-]+\.md$")
 DONE = re.compile(r"→done\b")
+TALLY = re.compile(r"this session: \d+ filed, (\d+) closed")      # close's own count, the last line it prints
 REFUSE = re.compile(r"stays (?:open|doing|blocked)|refus\w+", re.I)
 
 
@@ -39,7 +40,7 @@ def scan(r):
          "opener": r["opener"], "verbs": Counter(), "help": Counter(), "unknown": Counter(), "errs": Counter(),
          "err_lines": [], "hand_edit": 0, "shell_read": 0, "shadow": 0, "mem_write": 0, "skill": 0, "calls": 0,
          "done": 0, "prompts": [], "ctx_max": 0, "prime": 0, "refused": 0, "tools": 0,
-         "handoffs": 0, "adds": 0, "read_store": 0, "show_docs": 0, "mem_files": []}
+         "handoffs": 0, "adds": 0, "read_store": 0, "show_docs": 0, "mem_files": [], "skill_bytes": 0, "piped": 0}
     tool, queued, ctx, starts, turn = {}, set(), 0, 0, 0
     for line in open(r["path"], encoding="utf-8", errors="replace"):
         try:
@@ -69,12 +70,18 @@ def scan(r):
                     if isinstance(b, dict) and b.get("type") == "tool_result" and tool.get(b.get("tool_use_id")):
                         body = ms.result_text(b.get("content"))
                         s["done"] += len(DONE.findall(body))
+                        for n in TALLY.findall(body):          # a close piped through `tail` shows only this line
+                            s["done"] = max(s["done"], int(n))
                         k = ms.classify_error(body) if (b.get("is_error") or "meshwork:" in body or "error" in body[:400].lower()) else None
                         if k and tool[b.get("tool_use_id")] != "help":
                             s["errs"][k[0]] += 1
                             if len(s["err_lines"]) < 12:
                                 s["err_lines"].append(k[1])
                 continue
+            if rec.get("isMeta") and not side:
+                t = c.text_of(content)
+                if t.startswith("Base directory for this skill:") and "meshwork" in t[:200]:
+                    s["skill_bytes"] += len(t)
             if rec.get("isMeta") or side:
                 continue
             t = c.SYSREM.sub("", c.text_of(content)).strip()
@@ -114,6 +121,7 @@ def scan(r):
                 hits = list(ms.MW_CMD.finditer(cmd))
                 if hits:
                     s["calls"] += len(hits)
+                    s["piped"] += bool(re.search(r"meshwork\s[^\n]*\|\s*(?:tail|head)\b", cmd))
                     s["handoffs"] += len(re.findall(r"meshwork\s+set\s[^|;&\n]*--handoff", cmd))
                     s["adds"] += len(re.findall(r"meshwork\s+add\s", cmd))
                     s["show_docs"] += len(re.findall(r"meshwork\s+show\s[^|;&\n]*--docs", cmd))

@@ -6,11 +6,15 @@
     python3 -I scripts/survey/read.py <session-id-prefix> --mw          # every tracker event, in order
     python3 -I scripts/survey/read.py <session-id-prefix> --sql         # each `meshwork q` call and what surrounds it
     python3 -I scripts/survey/read.py <session-id-prefix> --prompts     # only the human prompts
+    python3 -I scripts/survey/read.py <session-id-prefix> --every       # context around every later prompt
+    python3 -I scripts/survey/read.py <session-id-prefix> --hints       # context around each line the tracker
+                                                                        # prints at a transition (common.HINTS)
+    python3 -I scripts/survey/read.py <session-id-prefix> --grep <rx>   # context around tracker events matching <rx>
 
 A window is the last --before events ahead of a human prompt, the prompt, and the first --after
 events after it. An event is an assistant text, a tracker-relevant tool call, or that call's
 result; tool calls that do not touch the tracker fold into a count. Sibling repo names, their task
-ids and the owner's name are replaced with neutral labels on the way out (repo-A, A-1a2b3c4);
+ids and the director's name are replaced with neutral labels on the way out (repo-A, A-1a2b3c4);
 `meshwork` and its own ids stay. Needs $SURVEY_WORK/index.json (scripts/survey/index.py).
 """
 import argparse
@@ -112,13 +116,14 @@ def emit(ev, lo, hi, mark=None):
         if e["k"] == "user":
             star = "★ " if mark is not None and i in mark else ""
             kws = sorted({m.group(1).lower() for m in c.KEYWORDS.finditer(e["s"])})
-            print(f"\n=== {star}OWNER turn {e['turn']} @{e['ts']}{' (typed mid-turn)' if e['q'] else ''} {kws if kws else ''}\n{c.scrub(c.clip(e['s'], 2500))}\n")
+            print(f"\n=== {star}DIRECTOR turn {e['turn']} @{e['ts']}{' (typed mid-turn)' if e['q'] else ''} {kws if kws else ''}\n{c.scrub(c.clip(e['s'], 2500))}\n")
         elif e["k"] == "text":
             print(f"  [agent @{e['ts'][6:]}] {c.scrub(e['s'])}")
         elif e["k"] == "call":
             print(f"    → {c.scrub(e['s'])}")
         else:
-            print(f"    ← {c.scrub(e['s'])}")
+            star = "★ " if mark is not None and i in mark else ""
+            print(f"    ← {star}{c.scrub(e['s'])}")
     if run:
         print(f"      (… {run} non-tracker tool calls)")
 
@@ -132,6 +137,9 @@ def main():
     ap.add_argument("--mw", action="store_true")
     ap.add_argument("--sql", action="store_true")
     ap.add_argument("--prompts", action="store_true")
+    ap.add_argument("--every", action="store_true")
+    ap.add_argument("--hints", action="store_true")
+    ap.add_argument("--grep")
     ap.add_argument("--sql-min", type=int, default=2)
     ap.add_argument("--max-text", type=int, default=650)
     ap.add_argument("--max-result", type=int, default=450)
@@ -169,10 +177,14 @@ def main():
             print(f"\n----- q call (turn {ev[i]['turn']})")
             emit(ev, max(lo - 1, 0), min(hi + 1, len(ev)))
         return
+    rx = c.HINT_RX if a.hints else re.compile(a.grep, re.I) if a.grep else None
     if a.turn:
         targets = [i for i in users if ev[i]["turn"] == a.turn]
+    elif rx:
+        targets = [i for i, e in enumerate(ev) if e["k"] in ("call", "result") and rx.search(e["s"])]
+        print(f"# {len(targets)} tracker events match")
     else:
-        targets = [i for i in users[1:] if c.KEYWORDS.search(ev[i]["s"])]
+        targets = [i for i in users[1:] if a.every or c.KEYWORDS.search(ev[i]["s"])]
         print("\n##### SESSION START")
         emit(ev, 0, min(users[0] + 12, len(ev)) if users else 12)
     spans = []
@@ -186,7 +198,7 @@ def main():
     for lo, hi in spans:
         print(f"\n##### WINDOW (events {max(lo, 0)}–{min(hi, len(ev))} of {len(ev)})")
         emit(ev, lo, hi, mark)
-    if not a.turn and users:
+    if not a.turn and not rx and users:
         print("\n##### SESSION END (last events)")
         emit(ev, len(ev) - 6, len(ev))
 

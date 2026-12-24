@@ -24,7 +24,7 @@ KEEP = {TOOL, "portfolio"}                           # the tracker's own vocabul
 NEW = ("on", "tool")                                 # era values that count as "on the target release"
 
 SYSREM = re.compile(r"<system-reminder>.*?</system-reminder>", re.S)
-# records typed `user` that are not the owner typing: wrappers, hook output, subagent hand-backs,
+# records typed `user` that are not the director typing: wrappers, hook output, subagent hand-backs,
 # compaction summaries, cross-session messages
 WRAPPERS = ("<command-name>", "<local-command-caveat>", "<local-command-stdout>", "<bash-input>",
             "<bash-stdout>", "<bash-stderr>", "<task-notification>", "<user-prompt-submit-hook>",
@@ -33,6 +33,24 @@ WRAPPERS = ("<command-name>", "<local-command-caveat>", "<local-command-stdout>"
             "<teammate-message", "<local-command-stderr>", "<cross-session-message")
 KEYWORDS = re.compile(r"\b(tasks?|asks?|asked|requests?|meshwork|why|um+)\b", re.I)
 OPENER = re.compile(r"^\s*continue\s+work", re.I)
+# the lines the tracker prints at a transition (start, close, add, drop, dep add, prime, ready, asks)
+HINTS = (
+    ("start-docs", r"docs: \d+ linked — show \S+ --docs prints"),
+    ("start-mentions", r"--relates <that>` if it can"),
+    ("start-held", r"is already doing — claimed by"),
+    ("close-filed-open", r"filed from it, still open \(\d+\)"),
+    ("close-needed-it", r"needed it \(\d+\)"),
+    ("session-count", r"this session: \d+ filed, \d+ closed"),
+    ("add-from-step", r"(?:is|was) this a step of it\?"),
+    ("drop-way-back", r"way back: `reopen"),
+    ("dep-on-ask", r"relates is the edge"),
+    ("director-questions", r"questions to put to the director"),
+    ("scope", r"scope: --(?:cat|label|under|for)\b"),
+    ("asks-next", r"the oldest answered: read what it was told"),
+    ("left-in-doing", r"started in other sessions \d+h\+ ago, still doing"),
+    ("context-rule", r"mind your context: at 75%"),
+)
+HINT_RX = re.compile("|".join(f"(?:{rx})" for _, rx in HINTS))
 MW_Q = re.compile(r"meshwork\s+(?:--\S+\s+(?:\"[^\"]*\"|'[^']*'|\S+)\s+)*(?:portfolio\s+)?q\b")
 SQL_FEATURES = [(k, re.compile(v, re.I)) for k, v in (
     ("join", r"\bjoin\b"), ("group", r"\bgroup\s+by\b"), ("with", r"\bwith\s+\w+\s+as\b"),
@@ -103,6 +121,13 @@ def pin_history(repo_dir):
     return sorted(hist)
 
 
+def tag_date(era):
+    """UTC minute the first tag of a release line was made in this checkout, or '' when it has none."""
+    out = subprocess.run(["git", "-C", REPO, "for-each-ref", "--sort=creatordate", "--format=%(creatordate:iso-strict)",
+                          "refs/tags/v" + era.lstrip("v") + ".*"], capture_output=True, text=True).stdout.split()
+    return datetime.fromisoformat(out[0]).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M") if out else ""
+
+
 def derive_meta(first_seen, era):
     """first_seen: {project name: earliest session start} for projects with transcripts."""
     sibs = sorted(d for d in os.listdir(CODE_ROOT)
@@ -128,9 +153,9 @@ def derive_meta(first_seen, era):
             if "=" in line and not line.lstrip().startswith("#"):
                 phrase, target = (x.strip() for x in line.split("=", 1))
                 if phrase:                      # a target that is not a labelled repo still gets scrubbed
-                    extra[phrase.lower()] = "owner" if target == "owner" else "repo-" + labels.get(target, "other")
+                    extra[phrase.lower()] = "director" if target in ("director", "owner") else "repo-" + labels.get(target, "other")
     return {"era": era, "labels": labels, "aliases": aliases, "pins": pins, "extra": extra,
-            "user": os.path.basename(os.path.expanduser("~"))}
+            "user": os.path.basename(os.path.expanduser("~")), "tool_from": tag_date(era)}
 
 
 # ---- reading the index ----
@@ -154,16 +179,24 @@ def repo_label(project):
 
 
 def era(label, start):
-    """tool | on | before | unknown — against the first pin at or past the target release."""
-    if label == TOOL:
-        return "tool"
+    """tool | tool-before | on | before | after | unknown — the line of the pin in force when the
+    session started, against the target release (a repo can pin a release and go back); this
+    checkout builds from source, so its sessions count from the line's first tag."""
     m = meta()
-    name = next((n for n, lab in m["labels"].items() if "repo-" + lab == label), None)
+    if label == TOOL:
+        return "tool" if start[:16] >= m.get("tool_from", "") else "tool-before"
+    name = label if label == "portfolio" else next((n for n, lab in m["labels"].items() if "repo-" + lab == label), None)
     hist = m["pins"].get(name)
     if not hist:
         return "unknown"
-    first = next((when for when, v in hist if v.lstrip("v").startswith(m["era"].lstrip("v"))), None)
-    return "on" if first and start[:16] >= first else "before"
+    line = lambda v: tuple(int(x) for x in re.findall(r"\d+", v)[:2])
+    cur = None
+    for when, v in hist:
+        if when <= start[:16]:
+            cur = v
+    if cur is None or line(cur) < line(m["era"]):
+        return "before"
+    return "on" if line(cur) == line(m["era"]) else "after"
 
 
 def sessions():
@@ -176,7 +209,7 @@ def sessions():
 
 
 def scrub(s):
-    """Replace sibling repo names, their task ids, and the owner's name with neutral labels."""
+    """Replace sibling repo names, their task ids, and the director's name with neutral labels."""
     global _SCRUB
     if _SCRUB is None:
         m = meta()
@@ -194,7 +227,7 @@ def scrub(s):
     if ids:
         s = ids.sub(lambda mo: f"{aliases[mo.group(1)]}-{mo.group(2)}", s)
     s = re.sub(r"/Users/[\w.-]+", "/Users/u", s)
-    return user.sub("owner", s)
+    return user.sub("director", s)
 
 
 def leak_patterns():

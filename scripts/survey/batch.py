@@ -4,7 +4,10 @@
     python3 -I scripts/survey/batch.py counts                 # the selection funnel, by era and repo label
     python3 -I scripts/survey/batch.py rank [N] [on|before]   # candidates, most keyword-heavy first
     python3 -I scripts/survey/batch.py census [clip]          # every keyword-hit prompt on the target release, scrubbed
-    python3 -I scripts/survey/batch.py batches <n_friction> <n_sql>   # -> $SURVEY_WORK/batches/*.txt (needs telemetry.json)
+    python3 -I scripts/survey/batch.py batches <n_friction> <n_sql> [every]   # -> $SURVEY_WORK/batches/*.txt (needs telemetry.json)
+
+`every` widens the friction selection from opener sessions with a keyword-bearing later prompt to
+every session on the target release in which the director typed again.
 """
 import json
 import os
@@ -69,6 +72,7 @@ elif mode == "batches":
     import re
     import telemetry as tm
     nf, ns = int(sys.argv[2]), int(sys.argv[3])
+    every = len(sys.argv) > 4 and sys.argv[4] == "every"
     out = os.path.join(common.work(), "batches")
     os.makedirs(out, exist_ok=True)
     HEAT = re.compile(r"[A-Z]{4,}\W+[A-Z]{3,}|\?\?|!!|(?i:\bwtf\b|fuck|\bdude\b)")
@@ -76,8 +80,11 @@ elif mode == "batches":
     def boilerplate(t):          # a calm, short "wrap up / new session" instruction and nothing else
         return bool(tm.WRAP.search(t)) and len(t) < 230 and not HEAT.search(t) and "?" not in t
 
-    allsel = [r for r in rows if r["opener"] and r["hits"] and r["era"] in NEW]
-    sel = [r for r in allsel if any(not boilerplate(h["text"]) for h in r["hits"])]
+    if every:
+        allsel = sel = [r for r in rows if r["n_prompts"] > 1 and r["era"] in NEW]
+    else:
+        allsel = [r for r in rows if r["opener"] and r["hits"] and r["era"] in NEW]
+        sel = [r for r in allsel if any(not boilerplate(h["text"]) for h in r["hits"])]
     print("new-era selected:", len(allsel), " with a substantive (non-boilerplate) hit:", len(sel),
           " wrap-up-boilerplate only:", len(allsel) - len(sel))
     # the happy path: opener-alone sessions where the tracker visibly did something
