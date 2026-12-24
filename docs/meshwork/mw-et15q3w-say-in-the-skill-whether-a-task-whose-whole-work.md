@@ -8,7 +8,7 @@ relates: [tensoon#te-tvnfah8]
 verify: contains .claude/skills/meshwork/references/verifies.md /director answered/
 docs:
   - .claude/skills/meshwork/references/verifies.md#shapes
-seq: 30
+seq: 60
 created: 2026-12-24T01:18Z
 blocked-reason: a question for the director
 director-question: "A task whose whole work is your answer (tensoon held a read-back of five built decisions this way): may its verify wait on the line reopen --answer writes, '… blocked→open — director answered'? The skill today allows only a dated line you write yourself, 'so no CLI stamp can match it'. Recommended: yes, and the skill names the pattern; the other ways are close --waive with your answer, or no such task at all. The task body has the texts and the holes."
