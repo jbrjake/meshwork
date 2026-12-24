@@ -1,15 +1,16 @@
 ---
 id: mw-5tgsk7r
-title: "Write the program read into REQUIREMENTS and DESIGN as the director ruled it, and move the proposal to the archive"
-status: open
+title: "Write the strand read into REQUIREMENTS and DESIGN as the director ruled it, and move the proposal to the archive"
+status: doing
 category: core/graph
 parent: mw-nybkmst
 discovered-from: mw-kjpm691
 verify: "all(exists docs/archive/PROPOSAL-program-read.md, absent docs/pending/PROPOSAL-program-read.md, contains docs/REQUIREMENTS-meshwork.md /Scope ruling \\(director 2026-12-24\\)/)"
 docs:
-  - docs/pending/PROPOSAL-program-read.md
+  - docs/archive/PROPOSAL-program-read.md
 seq: 61
 created: 2026-12-24T15:21Z
+claimed-by: claude (a2ed396f-6365-47d5-ae2a-f025354c7f8a)
 ---
 
 The director, 2026-12-24, on docs/pending/PROPOSAL-program-read.md: *"go for it, program read
@@ -35,3 +36,4 @@ with the verb, since the surface test reads that table against the binary.
 
 ## log
 - 2026-12-24T15:21Z created
+- 2026-12-24T16:48Z open→doing — claimed by claude (a2ed396f-6365-47d5-ae2a-f025354c7f8a)

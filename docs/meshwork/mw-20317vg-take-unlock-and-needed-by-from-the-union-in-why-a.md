@@ -8,8 +8,9 @@ verify: run cargo test e2e::why_counts_what_other_stores_wait_on
 seq: 56
 docs:
   - docs/DESIGN-meshwork.md#6-cli-surface-complete-for-v1-anything-not-here-is-a-non-goal
-status: open
+status: doing
 created: 2026-12-24T01:31Z
+claimed-by: claude (a2ed396f-6365-47d5-ae2a-f025354c7f8a)
 handoff: | # 2026-12-24T15:28Z claude (980460d8-9b1e-4f7d-b6d8-f7eb843ff39d)
   Portfolio's ask po-yjxepa2 on 2026-12-24: parts 4, 2 and 3's proposal
   are done (146d99c,
@@ -112,3 +113,4 @@ split. Needs the owed-to-others task first: it settles how a local read sees for
 - 2026-12-24T14:32Z handoff by claude (980460d8-9b1e-4f7d-b6d8-f7eb843ff39d)
 - 2026-12-24T15:27Z handoff by claude (980460d8-9b1e-4f7d-b6d8-f7eb843ff39d)
 - 2026-12-24T15:28Z handoff by claude (980460d8-9b1e-4f7d-b6d8-f7eb843ff39d)
+- 2026-12-24T15:55Z open→doing — claimed by claude (a2ed396f-6365-47d5-ae2a-f025354c7f8a)
