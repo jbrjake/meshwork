@@ -31,7 +31,10 @@ nothing.
   `contains <task-file> /^20[0-9]{2}-[0-9]{2}-[0-9]{2} director published/`
   (a year written as a class still matches after January). That goes beside the
   held question, never in place of it, and the director writes the line; you
-  never do.
+  never do. Where the whole work is their answer (a read-back of what is
+  already built), the verify waits on the line `reopen --answer` writes:
+  `contains <task-file> /^- 20[0-9]{2}-.* director answered$/`. `--answer`
+  takes only words they said in this session.
 - **Deliverable file** (a doc, a script, a fixture): `exists <path>`, and
   `all(exists <path>, contains <path> <marker>)` when an empty stub must not
   pass. The `exists` arm tells lint the file is the work, so

@@ -280,3 +280,39 @@ fn prime_keeps_questions_under_a_long_weather() {
         "{out}"
     );
 }
+
+/// A task whose whole work is the director's answer closes on the line
+/// `reopen --answer` writes, by the pattern the skill gives for it: red
+/// while the question is held, green once it is answered, and nothing for
+/// lint to say of it. A reopen without an answer is refused, so it writes
+/// no such line.
+#[test]
+fn verify_waits_on_the_director_answered_line() {
+    let skill = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join(".claude/skills/meshwork/references/verifies.md"),
+    )
+    .unwrap();
+    let taught = "/^- 20[0-9]{2}-.* director answered$/";
+    assert!(skill.contains(&format!("contains <task-file> {taught}")), "the skill gives the pattern");
+
+    let (_g, repo) = git_repo("work");
+    init_store(&repo);
+    let id = add_task(&repo, "Read back the five decisions");
+    let run = |args: &[&str]| stdout_of(&meshwork(&repo).args(args).assert().success());
+    let file = task_file(&repo, &id);
+    let file = file.strip_prefix(&repo).unwrap().to_str().unwrap();
+    run(&["set", &id, "--verify", &format!("contains {file} {taught}")]);
+
+    run(&["block", &id, "--director", "Do the five stand?"]);
+    meshwork(&repo).args(["verify", &id]).assert().failure();
+    let lint = stdout_of(&meshwork(&repo).arg("lint").assert());
+    assert!(!lint.contains("verify-self-satisfying") && !lint.contains("director-gate"), "{lint}");
+
+    // The hold has one way out, so the line is never written without an
+    // answer quoted beside it.
+    let refused = stderr_of(&meshwork(&repo).args(["reopen", &id]).assert().failure());
+    assert!(refused.contains("--answer"), "{refused}");
+    run(&["reopen", &id, "--answer", "They stand."]);
+    let closed = run(&["close", &id]);
+    assert!(closed.contains("verify exit 0"), "{closed}");
+}
