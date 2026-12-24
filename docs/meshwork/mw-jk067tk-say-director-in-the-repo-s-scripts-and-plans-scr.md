@@ -10,38 +10,22 @@ docs:
   - CLAUDE.md#the-rest-of-the-tree
 status: open
 created: 2026-12-03T16:27Z
-handoff: | # 2026-12-07T22:49Z claude (37a1a26a-21d4-47bb-9bed-d2c4473b2dcc)
-  v0.6.0 is released. The director said so in session on 2026-12-07 ("ok,
-  let's cut the 0.6.0 release"):
+handoff: | # 2026-12-24T21:39Z claude (b60e2743-92ec-40cb-99d4-ca02871042b3)
+  The perf-under-load proposal is written:
+  `docs/pending/PROPOSAL-perf-under-load.md`, measured 2026-12-24 with
+  `scripts/perf-load/`. Its build is filed in core/perf and holds the
+  question of the proposal's §8. Nothing is built, no budget moved and no
+  row of `bench-baseline.json` was reseeded.
   
-  - The tag is 23c74e6 and main on GitHub is the same commit. The commit
-  that carries this handoff is local.
-  - The release is published with the four binaries and the skill tarball,
-  and its body is the notes file in the tag.
-  - Run after it was published, on macOS arm64: the README's install text
-  at the tag fetched v0.6.0 and it ran, `init` on it wrote a store and the
-  canonical shim, and the plugin hook at the tag moved a store the
-  published v0.5.3 made to v0.6.0 with the real `curl`. The Linux and
-  Windows binaries built green in `release.yml` and were not run.
-  - `scripts/preflight.sh` passed 33 checks of 33 at a435fd0, the commit
-  before the stamps. With no notes file that lacks a tag it stops at its
-  first section, so it has nothing to check until the next notes are
-  drafted.
+  Three tasks hold a question each and prime leads with them: the rubric
+  that replaces bands, what survives of decay and WIP, and the perf
+  ruling. `docs/pending/SPIKE-prioritization-rubric.md` Appendix A quotes
+  him on 2026-12-02 saying the rubric "needs more work, and won't be part
+  of this next meshwork release". That was another session, so it is a
+  claim to put to him and not a reply to record.
   
-  Nothing is uncommitted. What earlier handoffs here called the director's
-  uncommitted work was committed before the cut, as found, because they
-  asked for it in session ("make sure you get random stray files committed
-  first, when they should be"): `docs/pending/PROPOSAL-citation-pins.md`
-  with
-  `scripts/pins/` and the archived task that asked for it, Appendix A of
-  `docs/pending/SPIKE-prioritization-rubric.md` with `scripts/rubric/`,
-  and the one changed line of the v0.6.0 notes.
-  
-  meshwork-demo-notes-portfolio is on GitHub at 79740b6, pushed because
-  the director asked in session ("push the demo repo"). After the push
-  `scripts/demo-full.sh` played it through from GitHub twice: on the
-  release the three demo repos pin, v0.5.2, and on this build with
-  `MESHWORK_BIN`.
+  The gate ran once on 2026-12-24 at load 3 to 15 and every section
+  passed. Nothing is uncommitted.
   
   A push goes over https with gh's sign-in when the ssh agent holds no
   key: `git -c url."https://github.com/".insteadOf="git@github.com:" -c
@@ -62,19 +46,19 @@ handoff: | # 2026-12-07T22:49Z claude (37a1a26a-21d4-47bb-9bed-d2c4473b2dcc)
   ("an owner" → "a director", "An owner", "OWNER", "Owner", "owner").
   Judge before substituting: the word has other senses that stay.
   
-  Files, with the count of lines that carry the word:
+  Files, with the count of lines that carry the word, counted 2026-12-24:
   
   - `scripts/cut-release.sh` 2, `scripts/mine_telemetry.py` 9,
   `scripts/mine_sessions.py` 7, `scripts/mine_cost.py` 1,
-  `scripts/survey/` 22 across five files.
+  `scripts/survey/` 21 across five files.
   - `docs/PLAN-meshwork-build.md` 5, `docs/release-notes/TEMPLATE.md` 1.
-  - `docs/pending/reveal-prep.md` 7. `docs/archive/PLAN-demo-notes.md` 3
-  and `docs/archive/cost-baseline.md` 1 are in the archive, with the
-  finished documents.
-  - Tracked since 2026-12-07 and under `scripts/`, so inside this task's
-  title: `scripts/rubric/` says the word on 10 lines of three files
+  - `docs/pending/reveal-prep.md` 7. `docs/archive/PLAN-demo-notes.md` and
+  `docs/archive/cost-baseline.md` are in the archive, with the finished
+  documents.
+  - `scripts/rubric/` says the word on 10 lines of three files
   (`README.md` 6, `spans.py` 3, `prompts.py` 1). Most of them attribute a
-  quotation of the director. `scripts/pins/` does not say it.
+  quotation of the director. `scripts/pins/`, `scripts/program/` and
+  `scripts/perf-load/` do not say it.
   
   What needs judgment, not substitution:
   
@@ -128,6 +112,8 @@ notes for shipped releases.
 - 2026-12-07T22:44Z handoff by claude (37a1a26a-21d4-47bb-9bed-d2c4473b2dcc)
 - 2026-12-07T22:45Z handoff by claude (37a1a26a-21d4-47bb-9bed-d2c4473b2dcc)
 - 2026-12-07T22:49Z handoff by claude (37a1a26a-21d4-47bb-9bed-d2c4473b2dcc)
+- 2026-12-24T21:39Z handoff by claude (b60e2743-92ec-40cb-99d4-ca02871042b3)
+- 2026-12-24T21:39Z handoff by claude (b60e2743-92ec-40cb-99d4-ca02871042b3)
 
 ## comments
 - 2026-12-05T18:49Z [claude (f336fb25-621f-44d2-9915-49904302cd1d)] Five documents this task's body names as keeping the old word moved on 2026-12-05 and are now under docs/archive/: ASKS-analytics-and-field-study, FIELD-STUDY-session-transcripts, PLAN-proposals-implementation, PROPOSAL-analytics, PROPOSAL-spec-traceability. docs/reveal-prep.md had four sentences reworded the same day; its count of the old word is unchanged.
