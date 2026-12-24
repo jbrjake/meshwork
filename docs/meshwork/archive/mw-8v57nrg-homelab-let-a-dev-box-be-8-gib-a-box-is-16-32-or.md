@@ -1,7 +1,7 @@
 ---
 id: mw-8v57nrg
 title: "homelab: let a dev box be 8 GiB — a box is 16, 32 or 64, and the director wants the one meshwork's runner test opens held to 8"
-status: open
+status: dropped
 category: core/verify
 relates: [mw-9t3t1d0]
 to: homelab
@@ -33,3 +33,4 @@ The check is this repo's: the record of that test shows the box at 8 GiB.
 
 ## log
 - 2026-12-23T22:07Z created
+- 2026-12-24T00:05Z open→dropped — The director, 2026-12-23, in session, told that a dev box is 16, 32 or 64 GiB: "oh yeah sorry use 16". The test box is 16 GiB, and no 8 GiB size is asked of homelab.
