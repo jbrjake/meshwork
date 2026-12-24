@@ -7,8 +7,10 @@ verify: children done
 seq: 50
 docs:
   - docs/DESIGN-meshwork.md#6-cli-surface-complete-for-v1-anything-not-here-is-a-non-goal
-status: open
+status: blocked
 created: 2026-12-24T01:31Z
+blocked-reason: a question for the director
+director-question: "Part 3 of portfolio's ask, what holds a program up: is one read of a program in scope as a verb, or does it stay SQL? Recommended: a verb, one call of about 60 bytes for a 2 to 3 KB answer, its scope the seeds, everything under them, and every live task a member needs in any store. The other way is a recipe in the skill: four portfolio q calls, 2,848 bytes of SQL each time, and no place-in-queue or sequence.md. docs/pending/PROPOSAL-program-read.md has the measurements and, in section 6, the five rulings: in scope or not, the name, roots or labels or both as seeds, the one rule for reaching, and whether it marks what sequence.md does not place."
 ---
 portfolio#po-yjxepa2, in its four parts, one child each. The ask and its two comments carry the
 evidence: on 2026-12-14 `why po-zbj8683` said `unlocks 0` of a task 51 tasks in four stores
@@ -23,3 +25,4 @@ Order: the refusal (small), the two counts, then the proposal, which is the dire
 
 ## log
 - 2026-12-24T01:31Z created
+- 2026-12-24T14:32Z open→blocked — a question for the director: Part 3 of portfolio's ask, what holds a program up: is one read of a program in scope as a verb, or does it stay SQL? Recommended: a verb, one call of about 60 bytes for a 2 to 3 KB answer, its scope the seeds, everything under them, and every live task a member needs in any store. The other way is a recipe in the skill: four portfolio q calls, 2,848 bytes of SQL each time, and no place-in-queue or sequence.md. docs/pending/PROPOSAL-program-read.md has the measurements and, in section 6, the five rulings: in scope or not, the name, roots or labels or both as seeds, the one rule for reaching, and whether it marks what sequence.md does not place.

@@ -7,7 +7,7 @@ verify: exists docs/pending/PROPOSAL-program-read.md
 seq: 58
 docs:
   - docs/pending/README.md
-status: open
+status: done
 created: 2026-12-24T01:31Z
 ---
 Part 3, widened by the ask's second comment: the one read is a program's status. From given
@@ -30,3 +30,8 @@ scalar subquery, which cost the hand-written version a CROSS JOIN.
 
 ## log
 - 2026-12-24T01:31Z created
+- 2026-12-24T14:16Z open→doing — claimed by claude (980460d8-9b1e-4f7d-b6d8-f7eb843ff39d)
+- 2026-12-24T14:32Z doing→done — verify exit 0 @ c97ffc8+1
+
+## comments
+- 2026-12-24T14:32Z [claude (980460d8-9b1e-4f7d-b6d8-f7eb843ff39d)] What the measuring changed. The recipe is not ruled out by the engine: the 12-14 query's walk blew up because it recursed with UNION ALL (27,033 rows for 140 tasks at depth 10); with UNION the same scope comes back in one pass, so option A is real and costs 2,848 bytes of SQL per ask. The ask's claim that following needs and taking parents would find both umbrellas with no hand-picked seed does not hold on 2026-12-24: one of them is joined to the program only by relates and by needs on closed tasks, and only the widest rule takes it in, with twice the tasks. And the root alone reaches 71 of the 137 live tasks the program's labels give, so the seeds are roots and labels both.
