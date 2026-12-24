@@ -42,3 +42,62 @@ fn q_help_and_hints_hold() {
     assert!(!help.contains("Rows are strings"), "{help}");
     assert!(help.contains("In text") && help.contains("keep their types"), "{help}");
 }
+
+/// `SIMILAR TO` is a regex here, matched anywhere in the text, so the
+/// standard's wildcards are literal characters and a pattern written with
+/// them finds nothing. The query runs as the engine reads it, and stderr
+/// says how that was: in text and in `--json`, in `q` and in `portfolio
+/// q`, under `NOT` and inside a subquery. A pattern that is a regex, and
+/// the two words inside a string, say nothing.
+#[test]
+fn q_similar_to_with_the_standard_wildcards_says_how_it_was_read() {
+    let (_g, repo, [umbrella, ..]) = names_store();
+    let run = |args: &[&str]| {
+        let assert = meshwork(&repo).arg("q").args(args).assert().success();
+        (stdout_of(&assert), stderr_of(&assert))
+    };
+    let said = |err: &str, pattern: &str| {
+        let note = err.lines().find(|l| l.contains("SIMILAR TO")).unwrap_or_else(|| panic!("no note: {err:?}"));
+        assert!(note.starts_with("note: "), "{note}");
+        assert!(note.contains(&format!("'{pattern}'")), "the pattern is quoted: {note}");
+        assert!(note.contains("regex") && note.contains("LIKE") && note.contains('~'), "{note}");
+    };
+
+    let (out, err) = run(&["SELECT id FROM tasks WHERE title SIMILAR TO '%mbrell%'"]);
+    assert_eq!(out, "id\n(0 rows)\n", "the rows are the engine's");
+    said(&err, "%mbrell%");
+    assert_eq!(err.lines().filter(|l| l.contains("SIMILAR TO")).count(), 1, "{err}");
+
+    let (out, err) = run(&["SELECT id FROM tasks WHERE title SIMILAR TO '%mbrell%'", "--json"]);
+    let v: serde_json::Value = serde_json::from_str(&out).expect("stdout stays one JSON document");
+    assert_eq!(v["data"]["rows"], serde_json::json!([]), "{out}");
+    said(&err, "%mbrell%");
+
+    // `_` alone is said only where nothing in the pattern is a regex's.
+    said(&run(&["SELECT id FROM tasks WHERE title SIMILAR TO 'Umbrell_'"]).1, "Umbrell_");
+    said(&run(&["SELECT id FROM tasks WHERE title NOT SIMILAR TO '%mbrell%'"]).1, "%mbrell%");
+    let nested = "SELECT id FROM tasks WHERE id IN \
+                  (SELECT id FROM tasks WHERE title SIMILAR TO '%mbrell%')";
+    said(&run(&[nested]).1, "%mbrell%");
+
+    for quiet in [
+        "SELECT id FROM tasks WHERE title SIMILAR TO '.*mbrell.*'",
+        "SELECT id FROM tasks WHERE title SIMILAR TO 'mbrell'",
+        "SELECT id FROM tasks WHERE title SIMILAR TO '(Umbrella|a_b)'",
+        "SELECT id FROM tasks WHERE title LIKE '%mbrell%'",
+        "SELECT id FROM tasks WHERE title = 'x SIMILAR TO %y%'",
+    ] {
+        let (_, err) = run(&[quiet]);
+        assert!(!err.contains("SIMILAR TO"), "{quiet}: {err}");
+    }
+    let (out, _) = run(&["SELECT id FROM tasks WHERE title SIMILAR TO '.*mbrell.*'"]);
+    assert_eq!(out, format!("id\n{umbrella}\n(1 rows)\n"));
+
+    let (dir, portfolio) = portfolio_fixture();
+    let assert = meshwork(dir.path())
+        .env("MESHWORK_PORTFOLIO", &portfolio)
+        .args(["portfolio", "q", "SELECT id FROM tasks WHERE title SIMILAR TO '%door%'"])
+        .assert()
+        .success();
+    said(&stderr_of(&assert), "%door%");
+}

@@ -281,6 +281,20 @@ pub(crate) fn run_typed_query(ctx: &SessionContext, sql: &str) -> Result<QueryRo
     })
 }
 
+/// After a typed query has run: say on stderr what the engine read another
+/// way than the query's author wrote it. Today that is a `SIMILAR TO`
+/// pattern with the standard's wildcards. The rows are never changed, and
+/// stdout stays what it was, so `--json` is still one document.
+pub(crate) fn note_how_it_was_read(ctx: &SessionContext, sql: &str) {
+    if !sql.to_ascii_lowercase().contains("similar") {
+        return;
+    }
+    let notes = block_on(async { Ok(super::query_hints::similar_to_notes(ctx, sql).await) });
+    for note in notes.unwrap_or_default() {
+        eprintln!("note: {}", crate::cli::sanitize(&note));
+    }
+}
+
 /// The refusal for a reached-for name written beside `*`: the name is
 /// real, so `No field named …` would be false; what to write is its
 /// definition under an alias.
@@ -307,6 +321,7 @@ pub(crate) fn sql_rows_local(sql: &str) -> Result<Vec<Vec<String>>, String> {
 pub(crate) fn q(args: &QArgs, json: bool) -> Result<(), String> {
     let (ctx, _) = query_session(&args.sql)?;
     let (columns, batches) = run_typed_query(&ctx, &args.sql)?;
+    note_how_it_was_read(&ctx, &args.sql);
 
     if json {
         crate::cli::emit_json("q", &q_payload(&columns, &batches));

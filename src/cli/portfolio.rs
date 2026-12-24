@@ -430,6 +430,7 @@ fn q(sql: &str, json: bool) -> Result<(), String> {
         crate::views::register_blocking(&ctx, &clock, sql)?;
     }
     let (columns, batches) = run_typed_query(&ctx, sql)?;
+    crate::cli::query::note_how_it_was_read(&ctx, sql);
     if json {
         let mut payload = q_payload(&columns, &batches);
         payload["skipped"] = skips_json(&p.skipped);

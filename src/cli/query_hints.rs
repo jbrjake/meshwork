@@ -115,6 +115,60 @@ fn misread_in(subquery: &Subquery) -> Option<String> {
     ))
 }
 
+/// What only a regex gives meaning to. A pattern with an `_` and none of
+/// these was written for `LIKE`.
+const REGEX_SYNTAX: &[char] = &[
+    '.', '*', '+', '?', '(', ')', '[', ']', '{', '}', '|', '\\', '^', '$',
+];
+
+/// Whether a `SIMILAR TO` pattern was written with the standard's
+/// wildcards: a `%`, which no regex uses, or an `_` in a pattern that has
+/// nothing of a regex in it. An `_` beside regex syntax is a character the
+/// author meant.
+fn standard_wildcards(pattern: &str) -> bool {
+    pattern.contains('%') || (pattern.contains('_') && !pattern.contains(REGEX_SYNTAX))
+}
+
+/// One line for each `SIMILAR TO` pattern of the query, subqueries
+/// included, that carries the standard's wildcards. The engine runs the
+/// operator as a regex matched anywhere in the text, so `%` and `_` are
+/// characters there and such a pattern finds nothing, without a word. The
+/// query has run and its rows stand; the line says how they were read. A
+/// pattern that is not a string in the query's own text is left alone.
+pub(super) async fn similar_to_notes(ctx: &SessionContext, sql: &str) -> Vec<String> {
+    let Ok(plan) = ctx.state().create_logical_plan(sql).await else {
+        return Vec::new();
+    };
+    let mut patterns: Vec<String> = Vec::new();
+    let _ = plan.apply_with_subqueries(|node| {
+        node.apply_expressions(|top| {
+            top.apply(|e| {
+                if let Expr::SimilarTo(like) = e {
+                    if let Expr::Literal(value, _) = like.pattern.as_ref() {
+                        if let Some(Some(pattern)) = value.try_as_str() {
+                            if standard_wildcards(pattern) && !patterns.iter().any(|p| p == pattern)
+                            {
+                                patterns.push(pattern.to_string());
+                            }
+                        }
+                    }
+                }
+                Ok(TreeNodeRecursion::Continue)
+            })
+        })
+    });
+    patterns
+        .iter()
+        .map(|pattern| {
+            format!(
+                "SIMILAR TO '{pattern}' was read as a regex, matched anywhere in the text: % and \
+                 _ are characters there, never wildcards — write LIKE '{pattern}' for the \
+                 wildcards, or ~ '<regex>'"
+            )
+        })
+        .collect()
+}
+
 /// Refused column names, and where what they mean lives.
 const COLUMNS: &[(&[&str], &str)] = &[
     (
