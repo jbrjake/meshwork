@@ -1,7 +1,7 @@
 ---
 id: mw-cd1zfdy
 title: Hold instruction counts in gate section 7 and judge wall-clock budgets by a reference — the director's ruling on the perf-under-load proposal
-status: open
+status: done
 category: core/perf
 verify: "all(contains tests/suite/perf.rs proc_pid_rusage, contains bench-baseline.json reference)"
 docs:
@@ -9,55 +9,6 @@ docs:
 seq: 65
 created: 2026-12-24T21:38Z
 blocked-reason:
-handoff: | # 2026-12-24T21:54Z claude (b60e2743-92ec-40cb-99d4-ca02871042b3)
-  Nothing is built. The director's ruling is recorded on this task and its
-  body is rewritten to it. `docs/archive/PROPOSAL-perf-under-load.md` §7
-  is the design, and `scripts/perf-load/` holds the measurements and the
-  tools that took them.
-  
-  Where the code goes:
-  - `tests/suite/perf.rs`, 323 lines: seven tests, each a loop of `REPS`
-  (7) runs through `assert_cmd`, timed with `Instant` and held by an
-  `assert!` on `median_ms`. `assert_cmd` owns its child, so a sampler
-  that reads the count spawns with `std::process::Command` and waits by
-  hand: `waitid(P_PID, pid, …, WEXITED | WNOWAIT)`, then
-  `proc_pid_rusage(pid, RUSAGE_INFO_V4, …)` on the zombie, then the
-  reap.
-  `scripts/perf-load/measure.py` does exactly that through ctypes, and its
-  counts matched `/usr/bin/time -l`.
-  - `libc` is a dependency already and exports `proc_pid_rusage`,
-  `rusage_info_v4` (with `ri_instructions`) and `RUSAGE_INFO_V4` for
-  Apple targets. `unsafe_op_in_unsafe_fn` is denied in `Cargo.toml`.
-  - The reference is 30M xorshift steps, 45 ms quiet on this machine
-  (`scripts/perf-load/spin.rs`). Timed in-process it needs
-  `std::hint::black_box`, or the loop folds away.
-  - `bench-baseline.json`; `scripts/check-perf.sh`, which today walls at
-  1.5x in Python and reseeds with `UPDATE_BASELINE=1`;
-  `verify_meshwork.sh` section 7, whose pass line is where "not judged"
-  is said and where `STRICT` turns it into a failure;
-  `scripts/preflight.sh`.
-  - The suite's files are held to 500 lines, so the sampler and the
-  decision may want a module of their own beside `perf.rs`.
-  
-  What the samples prove (`scripts/perf-load/samples-2026-12-24.csv`):
-  - Unchanged `prime` read 510M to 641M in every run, at loads from 6 to
-  182, and the `prime` slowed to 1.8x never read under 1,071M.
-  - A count has two states, up to 1.34x apart on `ready`: the kernel's
-  cost of opening files it no longer holds ready. The noise only adds,
-  so both the seed and the gate take the minimum of seven.
-  - The reference read at most 1.06x in the runs where no budget failed
-  and at least 1.19x in the runs where one did. 1.1x sits between.
-  
-  What remains is all of it. The slowed `prime` is a patch the README in
-  `scripts/perf-load/` prints, never committed: a release build with it,
-  copied out, and `git checkout` of the file after.
-  
-  Two questions stay held and prime leads with them. The director said of
-  both on 2026-12-24, in session: "i'm not answering right now ... leave
-  them." Each task carries that as a comment.
-  
-  The gate ran once on 2026-12-24 at load 3 to 15 and every section
-  passed. Nothing is uncommitted and nothing is pushed.
 ---
 
 The director ruled on `docs/archive/PROPOSAL-perf-under-load.md` §8 on 2026-12-24, its four
@@ -95,7 +46,27 @@ unchanged code under a load the reference reads as quiet, and lifting it is his 
 - 2026-12-24T21:38Z open→blocked — a question for the director: Does gate section 7 hold instruction counts at 1.5x their baseline, and on a loaded machine is a wall-clock budget not judged (and said so) or failed as today? docs/pending/PROPOSAL-perf-under-load.md §8 has the four decisions, each with its numbers and what it leaves open.
 - 2026-12-24T21:52Z blocked→open — director answered
 - 2026-12-24T21:54Z handoff by claude (b60e2743-92ec-40cb-99d4-ca02871042b3)
+- 2026-12-24T22:00Z open→doing — claimed by claude (a2fc46f7-5410-43ba-b162-4fad57782e8e)
+- 2026-12-24T22:18Z doing→done — verify exit 0 @ 65f5007+1
 
 ## comments
 - 2026-12-24T21:52Z [claude (b60e2743-92ec-40cb-99d4-ca02871042b3)] director, asked "Does gate section 7 hold instruction counts at 1.5x their baseline, and on a loaded machine is a wall-clock budget not judged (and said so) or failed as today? docs/pending/PROPOSAL-perf-under-load.md §8 has the four decisions, each with its numbers and what it leaves open.": "yes, a, yes, sure."
 - 2026-12-24T21:54Z [claude (b60e2743-92ec-40cb-99d4-ca02871042b3)] The director's reply, "yes, a, yes, sure.", answered the four decisions of `docs/archive/PROPOSAL-perf-under-load.md` §8 as they were put to him in session on 2026-12-24, in order. This session's reading of it, decision by decision: section 7 holds instruction counts at 1.5x their baseline (yes); on a loaded machine a wall-clock budget is not judged and the section's line says so with the reference's number (a); `--strict` and the pre-release pass take "not judged" as a failure (yes); the reseed, counts in place of the seven times and the reference's time beside them (sure). The body is rewritten to that. He was not asked about session ritual 3's exception, and it stays as he wrote it.
+- 2026-12-24T22:18Z [claude (a2fc46f7-5410-43ba-b162-4fad57782e8e)] Built in 65f5007. `tests/suite/perf_wall.rs` is the decision and the reader of `bench-baseline.json`; `tests/suite/perf.rs` takes the numbers (`retired` is the `proc_pid_rusage` call, `reference_us` the reference, `Bench::run` and `Bench::hold` the loop every test shares); DESIGN §14b is the design as built.
+  
+  What the ruling left to the build, and how this session read it:
+  - The strictness is the gate script's, not the tests': section 7 fails a `perf-not-judged` line under `--strict` or `PERF_STRICT=1`, and `scripts/preflight.sh` sets the second. `scripts/cut-release.sh` runs the gate with neither.
+  - A reseed's "new" reference time is the lowest of the seven tests' medians in that run. Under `UPDATE_BASELINE=1` a test holds no count and its wall-clock budget is judged as ever.
+  - With no `reference_us` row a median over its budget fails: nothing says the machine is loaded. A count the kernel reads as zero is no count.
+  - `perf_wall::committed_baseline_has_a_row_for_every_perf_test` holds the file to the tests in every build, so a new `perf::` test is red in section 3 until it is seeded.
+  
+  What the runs showed that the proposal did not have:
+  - Timed in-process, the reference's floor on this machine is 41.7 to 42.3 ms. The first seed, at load 9 to 12, took 45,991 us; a later reseed lowered it to 41,732.
+  - At a load average near 10, with nothing over budget, the reference's median of seven read from 0.92x to 1.25x of its row across the runs. So the machine reads as loaded more often than its load average suggests. That only matters to a test already over its budget.
+  - Under 128 burners the in-process reference read 2.14x to 5.42x, where the proposal's `spin` as a child read 2.22x to 2.62x.
+  - Where the child's output goes does not move its time: a pipe, a file and /dev/null read within each other's noise for `ready`, `prime` and `stats` (21 rounds each).
+  - A reseed taken with the load average in the 50s read every count within 0.3% of one taken at load 9.
+  
+  Not checked: `scripts/preflight.sh` was not run (it needs the network); the test binary was not compiled for any system but macOS, where `retired` is the stub that returns `None`.
+  
+  Session ritual 3's exception is as the director wrote it. What it still covers: a median over its budget while the reference reads within 1.1x.
