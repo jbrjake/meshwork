@@ -33,6 +33,11 @@ Raw SQL over the tables `tasks`, `edges`, `labels`, `comments`, `log`,
   `facts.last_activity`, what a task unblocks is in `graph`, and an answer
   to an ask is in `asks`.
 - `--json` puts the rows under `data.rows`.
+- A walk over `edges` recurses with `UNION`, its columns named in the first
+  arm: `WITH RECURSIVE under AS (SELECT gid AS g FROM tasks WHERE id =
+  'mw-k7f3' UNION SELECT e.src_gid FROM under JOIN edges e ON e.kind =
+  'parent' AND e.dst_gid = under.g) SELECT g FROM under`. `UNION ALL`
+  repeats a task once per path to it and never ends by itself.
 - A script that gates on blockers asks `why` or `q`. It never lists ids.
 
 ```
