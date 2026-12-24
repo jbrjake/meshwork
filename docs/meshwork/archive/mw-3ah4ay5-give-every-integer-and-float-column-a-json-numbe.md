@@ -1,7 +1,7 @@
 ---
 id: mw-3ah4ay5
 title: Give every integer and float column a JSON number in q --json — length() and row_number() come back as strings
-status: open
+status: done
 category: core/query
 discovered-from: mw-bn7aesh
 verify: run cargo test e2e::q_json_types_every_number
@@ -32,3 +32,4 @@ The fix types every integer and float width as a number. The text rendering is u
 
 ## log
 - 2026-12-24T19:46Z created
+- 2026-12-24T20:10Z open→done — verify exit 0 @ 8567e57+2
