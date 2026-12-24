@@ -215,3 +215,68 @@ fn manifest_through_a_symlink_out_of_the_repo_is_refused() {
         "test --manifest-path=crates/engine/Cargo.toml spill::"
     );
 }
+
+/// A pattern that does not compile is refused where it is authored: add,
+/// its dry run, a batch and set --verify write nothing and give the regex
+/// crate's reason. One that arrives by hand-edit or merge is lint's
+/// `verify-malformed`, and start refuses to open work behind it — a red
+/// that no work can turn green — as close does.
+#[test]
+fn verify_regex_that_does_not_compile_is_refused_where_authored() {
+    let (_g, repo) = git_repo("work");
+    init_store(&repo);
+    std::fs::write(repo.join("README.md"), "a(b\n").unwrap();
+    let bad = "contains README.md /a(b/";
+    let refused = |err: &str| {
+        assert!(err.contains("does not parse"), "{err}");
+        assert!(err.contains("/a(b/") && err.contains("unclosed group"), "{err}");
+    };
+
+    for extra in [&[][..], &["--dry-run"][..]] {
+        let mut cmd = meshwork(&repo);
+        cmd.args(["add", "Broken pattern", "--verify", bad]).args(extra);
+        refused(&stderr_of(&cmd.assert().failure()));
+    }
+    let listing = stdout_of(&meshwork(&repo).args(["ready", "--all"]).assert().success());
+    assert!(!listing.contains("Broken pattern"), "nothing minted: {listing}");
+
+    let err = stderr_of(
+        &meshwork(&repo)
+            .args(["add", "--batch", "-"])
+            .write_stdin(format!(
+                "---\ntitle: Fine\nverify: \"exists README.md\"\n---\n---\ntitle: Broken\nverify: \"{bad}\"\n---\n"
+            ))
+            .assert()
+            .failure(),
+    );
+    assert!(err.contains("batch task 2") && err.contains("nothing written"), "{err}");
+    refused(&err);
+
+    let id = add_task(&repo, "Well-formed first");
+    refused(&stderr_of(
+        &meshwork(&repo).args(["set", &id, "--verify", bad]).assert().failure(),
+    ));
+    let path = task_file(&repo, &id);
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(text.contains("verify: \"true\""), "file untouched: {text}");
+
+    std::fs::write(&path, text.replace("verify: \"true\"", &format!("verify: \"{bad}\""))).unwrap();
+    let js = stdout_of(&meshwork(&repo).args(["lint", "--json"]).assert().success());
+    let v: serde_json::Value = serde_json::from_str(&js).unwrap();
+    let finding = v["data"]["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|f| f["code"] == "verify-malformed" && f["subject"] == id.trim_end())
+        .unwrap_or_else(|| panic!("lint names the task: {js}"));
+    let said = finding["message"].as_str().unwrap();
+    assert!(said.contains("unclosed group"), "{said}");
+
+    let err = stderr_of(&meshwork(&repo).args(["start", &id]).assert().failure());
+    assert!(err.contains("cannot start"), "{err}");
+    refused(&err);
+    let err = stderr_of(&meshwork(&repo).args(["close", &id]).assert().failure());
+    assert!(err.contains("malformed") && err.contains("unclosed group"), "{err}");
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(text.contains("status: open"), "no transition: {text}");
+}

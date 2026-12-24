@@ -61,7 +61,8 @@ nothing.
 `contains <path> /<regex>/` is grep-like: `^` and `$` anchor lines and `.`
 stops at a newline, so a two-phrase `.*` pattern misses a marker that
 wrapped. Prefer a one-line marker; a pattern that must span a wrap leads
-with `(?s)`.
+with `(?s)`. A pattern that does not compile is refused where it is
+written, with the reason.
 
 Inside `all(…)` a pattern keeps its own commas:
 `all(exists out.csv, contains out.csv /^1048576,[0-9]+/)`. It ends at the

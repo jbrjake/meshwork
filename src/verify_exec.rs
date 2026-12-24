@@ -308,9 +308,7 @@ fn safe_join(root: &Path, rel: &str) -> Result<std::path::PathBuf, String> {
 fn matches(text: &str, pattern: &Pattern) -> Result<bool, String> {
     match pattern {
         Pattern::Literal(lit) => Ok(text.contains(lit)),
-        Pattern::Regex(re) => regex::RegexBuilder::new(re)
-            .multi_line(true)
-            .build()
+        Pattern::Regex(re) => crate::verify_dsl::compile(re)
             .map(|re| re.is_match(text))
             .map_err(|e| format!("bad regex /{re}/: {e}")),
     }

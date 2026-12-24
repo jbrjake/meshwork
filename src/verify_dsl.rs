@@ -31,8 +31,9 @@
 //! `--package=<crate>`/`--test=<name>`, flag and value in one element
 //! (MW-N1/N2); `manifest=<path>` is `--manifest-path` the same way, its
 //! value a repo-relative path to a `Cargo.toml` (MW-N6).
-//! Regex patterns are stored raw, delimiter-checked only; they may not
-//! contain `,` inside `all(…)`.
+//! A regex pattern is kept as written and compiled here: one that does
+//! not compile can never match, so it refuses where it is authored and
+//! not at close.
 
 use crate::verify_on::On;
 
@@ -134,8 +135,8 @@ pub enum Predicate {
 pub enum Pattern {
     /// Fixed-string match, single tight-class token.
     Literal(String),
-    /// Raw regex source (between `/` delimiters); compiled at execution,
-    /// validated here only for delimiters.
+    /// Regex source as written (between `/` delimiters). The parser has
+    /// compiled it once, so the executor's compile cannot fail on it.
     Regex(String),
 }
 
@@ -311,12 +312,36 @@ fn pattern(pat: &str) -> Result<Pattern, String> {
         if inner.is_empty() {
             return Err("empty regex".into());
         }
+        if let Err(e) = compile(inner) {
+            return Err(format!(
+                "regex /{inner}/ does not compile: {}",
+                compile_reason(&e)
+            ));
+        }
         return Ok(Pattern::Regex(inner.to_string()));
     }
     if pat.starts_with('-') || !class_ok(pat, "_.:/=-") {
         return Err(format!("bad literal token: {pat} (use /regex/ for more)"));
     }
     Ok(Pattern::Literal(pat.to_string()))
+}
+
+/// The regex a `contains` or `lacks` pattern is: grep-like, `^` and `$`
+/// anchoring lines. The parser and the executor both compile through
+/// here, so a pattern that parses is one the executor can match with.
+///
+/// # Errors
+/// The regex crate's, when the pattern does not compile.
+pub fn compile(re: &str) -> Result<regex::Regex, regex::Error> {
+    regex::RegexBuilder::new(re).multi_line(true).build()
+}
+
+/// Why a pattern does not compile, in one line: the regex crate draws the
+/// pattern with a caret under the fault and gives its reason last.
+fn compile_reason(e: &regex::Error) -> String {
+    let text = e.to_string();
+    let last = text.lines().rfind(|l| !l.trim().is_empty()).unwrap_or("");
+    last.trim().trim_start_matches("error: ").to_string()
 }
 
 /// A `run`: an optional `on=` token, then the tool's argv. Per-tool

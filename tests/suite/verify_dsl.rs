@@ -331,6 +331,45 @@ fn lacks_predicate() {
     }
 }
 
+/// A pattern that does not compile is a verify that does not parse: the
+/// reason names the pattern and gives the regex crate's own words, alone
+/// or inside `all(…)`, for `contains` and `lacks` alike. What compiles is
+/// what the executor matches with, so a line anchor still parses.
+#[test]
+fn regex_that_does_not_compile_is_malformed() {
+    for (bad, says) in [
+        ("contains README.md /a(b/", "unclosed group"),
+        ("lacks README.md /a(b/", "unclosed group"),
+        (
+            "all(exists README.md, contains README.md /[a-/)",
+            "unclosed character class",
+        ),
+        ("contains README.md /a{2,1}/", "invalid"),
+    ] {
+        match classify(bad) {
+            Classified::Malformed(why) => {
+                assert!(why.contains(says), "{bad}: {why}");
+                assert!(why.contains("does not compile"), "{bad}: {why}");
+                assert!(!why.contains('\n'), "one line: {why:?}");
+            }
+            _ => panic!("{bad} must refuse: {}", render(bad)),
+        }
+    }
+    let why = render("contains README.md /a(b/");
+    assert!(why.contains("/a(b/"), "the pattern is named: {why}");
+    for good in [
+        "contains README.md /^## Heading$/",
+        "lacks README.md /(?s)one.*two/",
+        "contains README.md /x{2,3}/",
+    ] {
+        assert!(
+            matches!(classify(good), Classified::Dsl(_)),
+            "{good}: {}",
+            render(good)
+        );
+    }
+}
+
 /// `all(…)` splits on the commas outside a pattern, so a regex keeps its
 /// own: a counted quantifier, a line of comma-separated data. A pattern
 /// opened by `/` ends at the next `/` that a comma or the end of the list
