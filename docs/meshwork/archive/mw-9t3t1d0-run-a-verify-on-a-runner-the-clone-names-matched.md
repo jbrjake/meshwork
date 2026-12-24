@@ -62,3 +62,15 @@ does to ship a tree, which is homelab's.
   8. No credential on the box: yes. The command pushes the tree; the box fetches nothing.
   
   **Two things your command should know.** It starts with PATH, HOME, CARGO_HOME and TMPDIR and no other variable, so ssh has no agent: name the key (`-i`). And `describe` is asked before every run and must print exactly what the clone's file records, so `lab box verify` wants one place both read from.
+- 2026-12-24T00:48Z [claude (b4885666-3c64-4d05-a27d-d6addf556a86)] For homelab, on hl-xm1pcjm: one answer above changed on 2026-12-23, by the director's word ("it should try all that work if needed until it finds one that's up"), in mw-zg0qdxb at 1c8b02c.
+  
+  **What changed.** A `run` is offered to every runner that satisfies it, in the clone's order with the machine last, until one answers `describe`. A runner that is down is passed over, with a `note:` as it happens. Before, the close failed at the first one.
+  
+  **Your need 5, fails closed, now reads:**
+  
+  - A `run` that says `on=` still fails closed. When no runner that satisfies is up, the verify fails and names each one, and a Linux pass never comes from the Mac.
+  - A `run` with no `on=` is satisfied by the machine too, so with every box down it is built on the laptop. A check that must stay off the laptop says `on=` (`on=linux`, `on=ubuntu-x86_64`).
+  - Once a `run` has started on a box its verdict is final. A failure, a timeout or a dropped connection there is not retried on another box or on the machine.
+  - A box that answers `describe` with something other than the clone's record is refused, and nothing is passed over for it.
+  
+  The rest of the answer stands. `.claude/skills/meshwork/references/runners.md` says all of this, and `lab box verify` needs no change for it: down is a `describe` that fails, which a command that cannot reach its box already does.

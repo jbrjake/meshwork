@@ -1,7 +1,7 @@
 ---
 id: mw-zg0qdxb
 title: Pass over a runner that is down for the next that satisfies the run
-status: open
+status: done
 category: core/verify
 discovered-from: mw-9t3t1d0
 verify: run cargo test e2e::runner_passes_over
@@ -44,3 +44,8 @@ that held the old line change in the same commit.
 
 ## log
 - 2026-12-24T00:34Z created
+- 2026-12-24T00:34Z open→doing — claimed by claude (b4885666-3c64-4d05-a27d-d6addf556a86)
+- 2026-12-24T00:48Z doing→done — verify exit 0 @ 1c8b02c+2
+
+## comments
+- 2026-12-24T00:48Z [claude (b4885666-3c64-4d05-a27d-d6addf556a86)] Closed on a green gate at 1c8b02c. Played by hand with two stub boxes: with the first down the close passed on the second and said "note: sierra is down (…) — passed over for a runner that is up"; with both down a run that asks for Linux failed, naming each. Three deliberate breaks were each caught by a test: a failed run retried elsewhere, a wrong record routed around, and a box found down asked a second time. Not played against a real box: november was not brought up for this.
