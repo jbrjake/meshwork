@@ -39,11 +39,15 @@ fn single_store_columns() -> Vec<&'static str> {
     cols
 }
 
-const ASK_COLUMNS: &[&str] = &[
+/// Columns only the union can count, which prime reads off it when a
+/// registry is present: what other stores address here, and which of this
+/// store's tasks theirs need.
+const UNION_COLUMNS: &[&str] = &[
     "asks_in_open",
     "asks_in_oldest_d",
     "asks_out_open",
     "asks_out_oldest_d",
+    "owed_foreign",
 ];
 
 fn json_of(assert: &assert_cmd::assert::Assert) -> serde_json::Value {
@@ -235,9 +239,11 @@ fn stats_asks_line_names_in_as_owed_by_me() {
     assert!(!prime.contains("owed to me"), "right asked nothing:\n{prime}");
 }
 
-/// The asks line rides the union read (MW-S6): each half equals the
-/// portfolio-scope pulse for the repo, by the view's rule — a done answer
-/// answers; an open one is an intent and the ask stays owed.
+/// The asks line and `owed to others` ride the union read (MW-S6): each
+/// equals the portfolio-scope pulse for the repo, by the view's rule — a
+/// done answer answers; an open one is an intent and the ask stays owed;
+/// a task of `right` that a live task of `left` needs is owed, which
+/// `right`'s own files cannot say. Every other column is the store's own.
 #[test]
 fn prime_pulse_asks_match_union() {
     let dir = tempfile::tempdir().unwrap();
@@ -253,9 +259,17 @@ fn prime_pulse_asks_match_union() {
         let prime = json_of(&at(name).args(["prime", "--json"]).assert().success());
         let pulse = &prime["data"]["pulse"];
         let union = pulse_view(at(name), &["portfolio", "q"], name);
-        assert_columns(&format!("{name} (union)"), ASK_COLUMNS, pulse, &union);
+        assert_columns(&format!("{name} (union)"), UNION_COLUMNS, pulse, &union);
         let local = pulse_view(at(name), &["q"], name);
-        assert_columns(name, &single_store_columns(), pulse, &local);
+        let own: Vec<&str> = single_store_columns()
+            .into_iter()
+            .filter(|column| !UNION_COLUMNS.contains(column))
+            .collect();
+        assert_columns(name, &own, pulse, &local);
+        if name == "right" {
+            assert_eq!(pulse["owed_foreign"], 1, "left's open task needs one of right's");
+            assert_eq!(local["owed_foreign"], 0, "right's own files hold no such edge");
+        }
     }
     let left = stdout_of(&at("left").arg("prime").assert().success());
     assert!(left.contains("owed to me 2 (oldest 9.1d)"), "{left}");

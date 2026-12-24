@@ -4,7 +4,7 @@
 //! ready set and its order stay the frozen SQL's — a scope only drops
 //! rows from it.
 
-use crate::parse::{Status, Task};
+use crate::parse::Task;
 use crate::store::RepoStore;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -68,23 +68,11 @@ fn subtree<'a>(tasks: &[&'a Task], root: &str) -> Result<BTreeSet<&'a str>, Stri
     }
 }
 
-/// Every name `repo` goes by. With a registry that is its entry's name
-/// and aliases, `None` when the registry holds no such repo; with no
-/// registry it is the name as given.
-fn names_of(registry: Option<&crate::registry::Registry>, repo: &str) -> Option<Vec<String>> {
-    let Some(registry) = registry else {
-        return Some(vec![repo.to_string()]);
-    };
-    let (entry, _) = registry.resolve(repo)?;
-    let mut names = vec![entry.name.clone()];
-    names.extend(entry.aliases.iter().cloned());
-    Some(names)
-}
-
 /// The tasks of this store (`me`) that `repo` is owed: each one that
 /// answers an ask of that repo's, and each one a live task in that repo
-/// needs. The second half is in the other store's files, so it wants the
-/// union; with none, what answers that repo's asks is all one store sees.
+/// needs — the pulse's `owed to others`, taken for one repo. The second
+/// half is in the other store's files, so it wants the union; with none,
+/// what answers that repo's asks is all one store sees.
 fn owed_to<'a>(
     tasks: &[&'a Task],
     repo: &str,
@@ -92,33 +80,26 @@ fn owed_to<'a>(
     union: Option<&[RepoStore]>,
 ) -> Result<BTreeSet<&'a str>, String> {
     let registry = crate::registry::quiet_load().ok().flatten();
-    let Some(theirs) = names_of(registry.as_ref(), repo) else {
+    let Some(theirs) = crate::addressed::names_of(registry.as_ref(), repo) else {
         return Err(format!("--for: no repo {repo} in the registry"));
     };
-    let mine = names_of(registry.as_ref(), me).unwrap_or_else(|| vec![me.to_string()]);
+    let mine =
+        crate::addressed::names_of(registry.as_ref(), me).unwrap_or_else(|| vec![me.to_string()]);
     let named = |names: &[String], gid: &str| {
         gid.split_once('#')
             .is_some_and(|(repo, _)| names.iter().any(|n| n == repo))
     };
-    let mut owed: BTreeSet<&str> = tasks
+    let waited = crate::addressed::waited_on(union.unwrap_or_default(), &mine);
+    let waits = |t: &Task| {
+        waited
+            .get(&t.id)
+            .is_some_and(|repos| repos.iter().any(|r| theirs.contains(r)))
+    };
+    Ok(tasks
         .iter()
-        .filter(|t| t.answers.as_deref().is_some_and(|gid| named(&theirs, gid)))
+        .filter(|t| t.answers.as_deref().is_some_and(|gid| named(&theirs, gid)) || waits(t))
         .map(|t| t.id.as_str())
-        .collect();
-    let their_stores = union
-        .unwrap_or_default()
-        .iter()
-        .filter(|s| theirs.contains(&s.repo));
-    for waiting in their_stores
-        .flat_map(valid_tasks)
-        .filter(|t| matches!(t.status, Status::Open | Status::Doing | Status::Blocked))
-    {
-        for need in waiting.needs.iter().filter(|need| named(&mine, need)) {
-            let id = need.split_once('#').map_or("", |(_, id)| id);
-            owed.extend(tasks.iter().find(|t| t.id == id).map(|t| t.id.as_str()));
-        }
-    }
-    Ok(owed)
+        .collect())
 }
 
 impl<'a> Scope<'a> {

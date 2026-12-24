@@ -12,7 +12,7 @@ use super::prime_render::{
     advisory_lines, also_ready_lines, assemble, counts_line, invalid_ids, next_block_lines,
     recent_dones, rollup, weather_lines, Digest, LINE_CLAMP, READY_ROWS, ROLLUP_GROUPS,
 };
-use crate::parse::Task;
+use crate::parse::{Status, Task};
 use crate::store::load_repo;
 use crate::write::clamp_bytes;
 use std::collections::{BTreeMap, BTreeSet};
@@ -266,8 +266,9 @@ fn upstream_look(
     Some(look)
 }
 
-/// The repo's pulse row. With a registry the asks half is the union's
-/// (MW-S6): only the union sees what other stores address here.
+/// The repo's pulse row. With a registry the asks half and `owed to
+/// others` are the union's (MW-S6): only the union sees what other stores
+/// address here and which of this store's tasks theirs need.
 fn pulse_for(
     store: &crate::store::RepoStore,
     foreign: &[crate::registry::ForeignTask],
@@ -281,6 +282,16 @@ fn pulse_for(
         pulse.asks_in_oldest_d = b;
         pulse.asks_out_open = c;
         pulse.asks_out_oldest_d = d;
+        let registry = crate::registry::quiet_load().ok().flatten();
+        let mine = crate::addressed::names_of(registry.as_ref(), &store.repo)
+            .unwrap_or_else(|| vec![store.repo.clone()]);
+        let waited = crate::addressed::waited_on(stores, &mine);
+        let owed = super::scope::valid_tasks(store)
+            .into_iter()
+            .filter(|t| matches!(t.status, Status::Open | Status::Doing | Status::Blocked))
+            .filter(|t| waited.contains_key(&t.id))
+            .count();
+        pulse.owed_foreign = i64::try_from(owed).unwrap_or(i64::MAX);
     }
     pulse
 }

@@ -265,3 +265,62 @@ fn ready_scoped_to_focus_for_a_repo() {
     let alone = stdout_of(&meshwork(&beta).args(["ready", "--for", "alpha"]).assert().success());
     assert_eq!(ids_of(&alone), std::collections::BTreeSet::from([answer]), "{alone}");
 }
+
+/// What a store owes others through their `needs` is written in their
+/// files, so only the union sees it. With a registry, prime's `owed to
+/// others` is the union's count — the one `portfolio q` reads off `pulse`
+/// — and it counts the tasks `ready --for <repo>` keeps as waited on: one
+/// set, read twice. A task two of their tasks wait on counts once, a need
+/// of a finished task not at all, and a need written under this repo's
+/// former name as any other. With no registry the count is this store's
+/// own, which is none.
+#[test]
+fn owed_to_others_agrees_with_ready_for() {
+    let (dir, portfolio) = portfolio_fixture();
+    let alpha = dir.path().join("alpha");
+    let beta = dir.path().join("beta");
+    let repos = portfolio.join("repos.toml");
+    let text = std::fs::read_to_string(&repos).unwrap();
+    assert!(text.contains("name = \"beta\"\n"));
+    std::fs::write(&repos, text.replace("name = \"beta\"\n", "name = \"beta\"\naliases = [\"bravo\"]\n"))
+        .unwrap();
+    let add = |title: &str| first_line(&at(&beta, &portfolio, &["add", title, "--verify", "true"]));
+    let owed = add("Owed to alpha");
+    let twice = add("Owed to alpha twice over");
+    let renamed = add("Owed to alpha under the old name");
+    let was_owed = add("Was owed to alpha");
+    add("Nobody waits on this");
+    write_waiting(&alpha, "az-w41t01", "open", &format!("beta#{owed}"));
+    write_waiting(&alpha, "az-w41t02", "open", &format!("beta#{twice}"));
+    write_waiting(&alpha, "az-w41t03", "blocked", &format!("beta#{twice}"));
+    write_waiting(&alpha, "az-w41t04", "open", &format!("bravo#{renamed}"));
+    write_waiting(&alpha, "az-w41t05", "done", &format!("beta#{was_owed}"));
+    let waited_on = std::collections::BTreeSet::from([owed, twice, renamed]);
+
+    let owed_foreign = |args: &[&str], path: &[&str]| -> serde_json::Value {
+        let v: serde_json::Value = serde_json::from_str(&at(&beta, &portfolio, args)).unwrap();
+        path.iter().fold(&v, |v, key| &v[*key]).clone()
+    };
+    let union = owed_foreign(
+        &["portfolio", "q", "SELECT owed_foreign FROM pulse WHERE repo = 'beta'", "--json"],
+        &["data", "rows"],
+    );
+    assert_eq!(union, serde_json::json!([[3]]), "the union's count");
+    let prime = owed_foreign(&["prime", "--json"], &["data", "pulse", "owed_foreign"]);
+    assert_eq!(prime, 3, "prime reads the union's count");
+    let text = at(&beta, &portfolio, &["prime"]);
+    let graph = text.lines().find(|l| l.starts_with("- graph:")).unwrap_or_else(|| panic!("{text}"));
+    assert!(graph.contains("owed to others 3"), "{graph}");
+
+    let listed: std::collections::BTreeSet<String> = at(&beta, &portfolio, &["ready", "--all", "--for", "alpha"])
+        .lines()
+        .filter(|l| l.starts_with("bz-"))
+        .filter_map(|l| l.split_whitespace().next().map(str::to_string))
+        .collect();
+    assert_eq!(listed, waited_on, "ready --for keeps the tasks the count counts");
+
+    // One store sees no other store's needs.
+    let alone = stdout_of(&meshwork(&beta).env("MESHWORK_TODAY", "2026-09-07").args(["prime", "--json"]).assert().success());
+    let v: serde_json::Value = serde_json::from_str(&alone).unwrap();
+    assert_eq!(v["data"]["pulse"]["owed_foreign"], 0, "{alone}");
+}

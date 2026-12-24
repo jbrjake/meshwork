@@ -18,7 +18,7 @@
 
 use crate::parse::{ParsedTask, Status};
 use crate::store::RepoStore;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The task that answers an ask — the one the `asks` view names as
 /// `answer_gid`: a done answer over a live one, then the smallest gid. A
@@ -226,6 +226,52 @@ pub fn union() -> Option<Vec<RepoStore>> {
     let registry = crate::registry::quiet_load().ok()??;
     let (stores, _skipped) = crate::registry::load_stores(&registry).ok()?;
     Some(stores)
+}
+
+/// Every name `repo` goes by. With a registry that is its entry's name
+/// and aliases, `None` when the registry holds no such repo; with no
+/// registry it is the name as given.
+#[must_use]
+pub fn names_of(registry: Option<&crate::registry::Registry>, repo: &str) -> Option<Vec<String>> {
+    let Some(registry) = registry else {
+        return Some(vec![repo.to_string()]);
+    };
+    let (entry, _) = registry.resolve(repo)?;
+    let mut names = vec![entry.name.clone()];
+    names.extend(entry.aliases.iter().cloned());
+    Some(names)
+}
+
+/// What the repo `mine` names owes the other stores of the union through
+/// their `needs`: the id of each of its tasks a live task of theirs needs,
+/// with the repos that wait on it. The edge is in their files, so only the
+/// union holds it. The pulse's `owed to others` counts these and `ready
+/// --for <repo>` keeps them, so the two are read from here.
+#[must_use]
+pub fn waited_on(union: &[RepoStore], mine: &[String]) -> BTreeMap<String, BTreeSet<String>> {
+    let mut waited: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for store in union.iter().filter(|s| !mine.contains(&s.repo)) {
+        for entry in &store.entries {
+            let ParsedTask::Valid(waiting) = &entry.parsed else {
+                continue;
+            };
+            if !matches!(
+                waiting.status,
+                Status::Open | Status::Doing | Status::Blocked
+            ) {
+                continue;
+            }
+            for (repo, id) in waiting.needs.iter().filter_map(|n| n.split_once('#')) {
+                if mine.iter().any(|name| name == repo) {
+                    waited
+                        .entry(id.to_string())
+                        .or_default()
+                        .insert(store.repo.clone());
+                }
+            }
+        }
+    }
+    waited
 }
 
 /// The asks addressed to `me` that no done task answers, oldest first.
