@@ -101,3 +101,71 @@ fn q_similar_to_with_the_standard_wildcards_says_how_it_was_read() {
         .success();
     said(&stderr_of(&assert), "%door%");
 }
+
+/// A recursive CTE's column list names its columns for the query after it.
+/// Inside the CTE's own recursive arm they keep the first arm's names, so a
+/// listed name read there is refused. The refusal says where the list
+/// holds, what the arm calls the column, and what to write in the first arm
+/// so the two agree: for a qualified name, a bare one, an alias of the CTE,
+/// the second of two columns, and in `portfolio q`. Each way it names runs.
+/// A refusal for any other name says nothing of it.
+#[test]
+fn q_recursive_cte_column_list_is_read_on_the_refusal() {
+    let (_g, repo, [umbrella, child, _]) = names_store();
+    let tree = |list: &str, seed: &str, arm: &str, from: &str, on: &str, after: &str| {
+        format!(
+            "WITH RECURSIVE tree{list} AS (SELECT {seed} FROM tasks WHERE id = '{umbrella}' \
+             UNION ALL SELECT {arm} FROM edges e JOIN {from} ON e.dst_gid = {on} \
+             WHERE e.kind = 'parent') {after}"
+        )
+    };
+    let refused = |sql: &str| stderr_of(&meshwork(&repo).args(["q", sql]).assert().failure());
+    let said = |err: &str, listed: &str, inside: &str| {
+        let line = err.lines().find(|l| l.contains("recursive arm")).unwrap_or_else(|| panic!("no line: {err}"));
+        assert!(line.contains(&format!("{listed} is {inside} there")), "{line}");
+        assert!(line.contains(&format!("AS {listed}")) && line.contains("first arm"), "{line}");
+        assert!(line.contains("after the CTE"), "where the list holds: {line}");
+        assert!(!line.contains("ignored"), "the list is not ignored: {line}");
+    };
+
+    let all = "SELECT * FROM tree";
+    said(&refused(&tree("(g)", "gid", "e.src_gid", "tree", "tree.g", all)), "g", "tree.gid");
+    said(&refused(&tree("(g)", "gid", "e.src_gid", "tree", "g", all)), "g", "tree.gid");
+    said(&refused(&tree("(g)", "gid", "e.src_gid", "tree t", "t.g", all)), "g", "t.gid");
+    let err = refused(&tree("(g, depth)", "gid, 0", "e.src_gid, tree.depth + 1", "tree", "tree.gid", all));
+    said(&err, "depth", "tree.\"Int64(0)\"");
+    let nested = format!("SELECT id FROM tasks WHERE gid IN ({})", tree("(g)", "gid", "e.src_gid", "tree", "tree.g", "SELECT g FROM tree"));
+    said(&refused(&nested), "g", "tree.gid");
+
+    // What the line says is so: the arm's name runs, and so does the listed
+    // name once the first arm carries it.
+    let rows = format!("g\nwork#{umbrella}\nwork#{child}\n(2 rows)\n");
+    let by_seed_name = tree("(g)", "gid", "e.src_gid", "tree", "tree.gid", "SELECT g FROM tree ORDER BY g");
+    let by_alias = tree("(g)", "gid AS g", "e.src_gid", "tree", "tree.g", "SELECT g FROM tree ORDER BY g");
+    let mut expected: Vec<&str> = rows.lines().collect();
+    expected[1..3].sort_unstable();
+    for sql in [&by_seed_name, &by_alias] {
+        assert_eq!(q_text(&repo, sql).lines().collect::<Vec<_>>(), expected, "{sql}");
+    }
+
+    // Another name refused, no list, a listed name asked of another table,
+    // and a CTE that does not recurse, named for the table its body reads:
+    // the engine's refusal is the whole of it.
+    for quiet in [
+        tree("(g)", "gid", "e.nope", "tree", "tree.gid", all),
+        tree("", "gid", "e.src_gid", "tree", "tree.g", all),
+        tree("(g)", "gid", "e.src_gid", "tree", "tree.gid", "SELECT g FROM tasks"),
+        "WITH tasks(g) AS (SELECT gid FROM tasks WHERE tasks.g = 'x') SELECT g FROM tasks".to_string(),
+    ] {
+        let err = refused(&quiet);
+        assert!(!err.contains("recursive arm"), "{quiet}: {err}");
+    }
+
+    let (dir, portfolio) = portfolio_fixture();
+    let assert = meshwork(dir.path())
+        .env("MESHWORK_PORTFOLIO", &portfolio)
+        .args(["portfolio", "q", &tree("(g)", "gid", "e.src_gid", "tree", "tree.g", all)])
+        .assert()
+        .failure();
+    said(&stderr_of(&assert), "g", "tree.gid");
+}

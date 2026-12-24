@@ -7,7 +7,7 @@
 //! words a query also uses as its own aliases; as columns they could change
 //! what a working `GROUP BY src` means, and resolved this way they cannot.
 
-use datafusion::common::SchemaError;
+use datafusion::common::{Column, SchemaError};
 use datafusion::error::{DataFusionError, Result as DfResult};
 use datafusion::prelude::SessionContext;
 
@@ -53,16 +53,27 @@ pub const NAMES: [Name; 4] = [
     },
 ];
 
-/// The field a planning error could not find, whatever wraps the error.
+/// The column a planning error could not find and the columns that were in
+/// scope where it looked, whatever wraps the error.
 #[must_use]
-pub fn field_not_found(e: &DataFusionError) -> Option<&str> {
+pub fn not_found(e: &DataFusionError) -> Option<(&Column, &[Column])> {
     let DataFusionError::SchemaError(schema, _) = e.find_root() else {
         return None;
     };
-    let SchemaError::FieldNotFound { field, .. } = schema.as_ref() else {
+    let SchemaError::FieldNotFound {
+        field,
+        valid_fields,
+    } = schema.as_ref()
+    else {
         return None;
     };
-    Some(field.name.as_str())
+    Some((field, valid_fields))
+}
+
+/// The field a planning error could not find, whatever wraps the error.
+#[must_use]
+pub fn field_not_found(e: &DataFusionError) -> Option<&str> {
+    not_found(e).map(|(field, _)| field.name.as_str())
 }
 
 /// The projection refused the query for a reached-for name.

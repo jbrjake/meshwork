@@ -18,7 +18,7 @@ Machine-checked by `verify_meshwork.sh` §6: every MW-* MUST must have a row; `d
 | MW-B6 | `e2e::ready_golden` (container-exclusion + unresolved-blocks cases) | done |
 | MW-B7 | `lint::parent_rollup_warn` | done |
 | MW-B8 | `e2e::tree_why_blocked_golden` (5-deep chain, cosmetic level names) | done |
-| MW-C1 | `e2e::raw_sql_tables`, `e2e::query_limit_leading_path`, `e2e::q_refuses_statements_that_write`, `e2e::q_similar_to_with_the_standard_wildcards_says_how_it_was_read` (the dialect's `SIMILAR TO`, said) | done |
+| MW-C1 | `e2e::raw_sql_tables`, `e2e::query_limit_leading_path`, `e2e::q_refuses_statements_that_write`, `e2e::q_similar_to_with_the_standard_wildcards_says_how_it_was_read` (the dialect's `SIMILAR TO`, said), `e2e::q_recursive_cte_column_list_is_read_on_the_refusal` (where a recursive CTE's column list holds, said) | done |
 | MW-C2 | `e2e::tree_why_blocked_golden` | done |
 | MW-C3 | `e2e::json_stable_shapes` | done |
 | MW-C4 | gate §7 (`perf::ready_1k_cold`, `perf::portfolio_20_repos`) | done |

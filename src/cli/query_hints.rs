@@ -10,11 +10,21 @@
 //! run what that made, its message is a dump of the expression, so the
 //! refusal is rebuilt here from the plan: the name, the relation it is no
 //! column of, where it was read from, and the columns that relation has.
+//!
+//! And one refused name is in the query's own text: a recursive CTE's
+//! column list has it, and the CTE's recursive arm does not.
+
+use std::borrow::Cow;
+use std::ops::ControlFlow;
 
 use datafusion::common::tree_node::{TreeNode, TreeNodeRecursion};
+use datafusion::common::{Column, TableReference};
 use datafusion::error::DataFusionError;
 use datafusion::logical_expr::{Expr, LogicalPlan, Subquery};
 use datafusion::prelude::SessionContext;
+use datafusion::sql::sqlparser::ast::{Ident, Query, TableFactor, Visit, Visitor};
+use datafusion::sql::sqlparser::dialect::GenericDialect;
+use datafusion::sql::sqlparser::parser::Parser;
 
 /// How the engine's refusal of an expression it cannot run reads.
 const UNSUPPORTED: &str = "does not support logical expression";
@@ -228,13 +238,127 @@ const FUNCTIONS: &[(&str, &str)] = &[(
     "group_concat is string_agg(<expr>, ', ') here",
 )];
 
+/// A recursive CTE declared with a column list: its name, the names its
+/// own body reads it under (the name, and each alias the body gives it),
+/// and the list.
+struct ListedCte {
+    name: String,
+    read_as: Vec<String>,
+    list: Vec<String>,
+}
+
+/// A name as the engine holds it: lowercased unless it was quoted.
+fn held(ident: &Ident) -> String {
+    if ident.quote_style.is_some() {
+        ident.value.clone()
+    } else {
+        ident.value.to_ascii_lowercase()
+    }
+}
+
+/// Every listed recursive CTE of a statement, nested queries included.
+struct ListedCtes(Vec<ListedCte>);
+
+impl Visitor for ListedCtes {
+    type Break = ();
+
+    fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
+        let recursive = query.with.as_ref().filter(|with| with.recursive);
+        for cte in recursive.iter().flat_map(|with| &with.cte_tables) {
+            if cte.alias.columns.is_empty() {
+                continue;
+            }
+            let name = held(&cte.alias.name);
+            let mut body = ReadAs {
+                cte: &name,
+                names: vec![name.clone()],
+            };
+            let _ = cte.query.visit(&mut body);
+            self.0.push(ListedCte {
+                read_as: body.names,
+                list: cte.alias.columns.iter().map(|c| held(&c.name)).collect(),
+                name,
+            });
+        }
+        ControlFlow::Continue(())
+    }
+}
+
+/// The names one CTE is read under inside its own body.
+struct ReadAs<'a> {
+    cte: &'a str,
+    names: Vec<String>,
+}
+
+impl Visitor for ReadAs<'_> {
+    type Break = ();
+
+    fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
+        if let TableFactor::Table {
+            name,
+            alias: Some(alias),
+            ..
+        } = factor
+        {
+            let of_cte = matches!(name.0.as_slice(), [part]
+                if part.as_ident().is_some_and(|ident| held(ident) == self.cte));
+            if of_cte {
+                self.names.push(held(&alias.name));
+            }
+        }
+        ControlFlow::Continue(())
+    }
+}
+
+/// The relation a column was written under or found in.
+fn relation(column: &Column) -> Option<&str> {
+    column.relation.as_ref().map(TableReference::table)
+}
+
+/// The line for a name refused inside a recursive CTE's own recursive arm
+/// because only the CTE's column list has it. The engine applies the list
+/// to the CTE as the query after it reads it; the arm that reads the CTE
+/// back is planned against the first arm, whose names it keeps. The columns
+/// the refusal found in scope there are the first arm's, in order, so the
+/// listed name's place in the list is its place among them.
+fn listed_name_line(e: &DataFusionError, sql: &str) -> Option<String> {
+    let (refused, in_scope) = crate::reached_for::not_found(e)?;
+    let statements = Parser::parse_sql(&GenericDialect {}, sql).ok()?;
+    let mut ctes = ListedCtes(Vec::new());
+    let _ = statements.visit(&mut ctes);
+    ctes.0.iter().find_map(|cte| {
+        let place = cte.list.iter().position(|name| *name == refused.name)?;
+        let known = |name: &&str| cte.read_as.iter().any(|read| read == name);
+        let read_as = match relation(refused) {
+            Some(written) => Some(written).filter(known)?,
+            None => in_scope.iter().filter_map(relation).find(known)?,
+        };
+        let inside = in_scope
+            .iter()
+            .filter(|column| relation(column) == Some(read_as))
+            .nth(place)?;
+        Some(format!(
+            "{cte}({list}) names the columns for the query after the CTE; inside its \
+             recursive arm they keep the first arm's names, so {listed} is {inside} there — \
+             or write <expr> AS {listed} in the first arm",
+            cte = cte.name,
+            list = cte.list.join(", "),
+            listed = refused.name,
+            inside = inside.quoted_flat_name(),
+        ))
+    })
+}
+
 /// The line for this refusal, when the name it is about lives elsewhere.
-pub(super) fn pointing_line(e: &DataFusionError) -> Option<&'static str> {
+pub(super) fn pointing_line(e: &DataFusionError, sql: &str) -> Option<Cow<'static, str>> {
+    if let Some(line) = listed_name_line(e, sql) {
+        return Some(Cow::Owned(line));
+    }
     if let Some(field) = crate::reached_for::field_not_found(e) {
         return COLUMNS
             .iter()
             .find(|(names, _)| names.contains(&field))
-            .map(|(_, line)| *line);
+            .map(|(_, line)| Cow::Borrowed(*line));
     }
     let message = e.to_string();
     let function = message
@@ -245,7 +369,7 @@ pub(super) fn pointing_line(e: &DataFusionError) -> Option<&'static str> {
     FUNCTIONS
         .iter()
         .find(|(name, _)| name.eq_ignore_ascii_case(function))
-        .map(|(_, line)| *line)
+        .map(|(_, line)| Cow::Borrowed(*line))
 }
 
 #[cfg(test)]

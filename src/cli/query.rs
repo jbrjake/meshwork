@@ -214,6 +214,7 @@ async fn execute(ctx: &SessionContext, sql: &str) -> datafusion::error::Result<Q
 }
 
 fn block_on<T>(
+    sql: &str,
     work: impl std::future::Future<Output = datafusion::error::Result<T>>,
 ) -> Result<T, String> {
     let rt = tokio::runtime::Builder::new_current_thread()
@@ -225,14 +226,14 @@ fn block_on<T>(
     // first, where the refused name lives when it lives somewhere.
     rt.block_on(work).map_err(|e| {
         let mut refusal = e.to_string();
-        if let Some(line) = super::query_hints::pointing_line(&e) {
+        if let Some(line) = super::query_hints::pointing_line(&e, sql) {
             // The engine guesses a function by spelling (`array_concat` for
             // `group_concat`); with the right one in hand its guess goes.
             if let Some(guess) = refusal.find("\nDid you mean") {
                 refusal.truncate(guess);
             }
             refusal.push_str("\n  ");
-            refusal.push_str(line);
+            refusal.push_str(&line);
         }
         format!(
             "{refusal}\n  queryable tables: {} (columns: q --help)\n  views: {} (FORMAT.md §Views)",
@@ -245,7 +246,7 @@ fn block_on<T>(
 /// Execute SQL, returning column names + batches (schema survives empty
 /// results). Shared with `portfolio` — same pipeline, N stores (MW-G3).
 pub(crate) fn run_query(ctx: &SessionContext, sql: &str) -> Result<QueryRows, String> {
-    block_on(execute(ctx, sql))
+    block_on(sql, execute(ctx, sql))
 }
 
 /// [`run_query`] for SQL a person typed — `q`, `portfolio q`. The
@@ -254,7 +255,7 @@ pub(crate) fn run_query(ctx: &SessionContext, sql: &str) -> Result<QueryRows, St
 /// query planned once more with those names in scope. Canned SQL never
 /// comes this way: a name it gets wrong must fail, not resolve.
 pub(crate) fn run_typed_query(ctx: &SessionContext, sql: &str) -> Result<QueryRows, String> {
-    block_on(async {
+    block_on(sql, async {
         let refused = match execute(ctx, sql).await {
             Err(e) if crate::reached_for::refused_for_one(&e) => e,
             settled => return settled,
@@ -289,7 +290,9 @@ pub(crate) fn note_how_it_was_read(ctx: &SessionContext, sql: &str) {
     if !sql.to_ascii_lowercase().contains("similar") {
         return;
     }
-    let notes = block_on(async { Ok(super::query_hints::similar_to_notes(ctx, sql).await) });
+    let notes = block_on(sql, async {
+        Ok(super::query_hints::similar_to_notes(ctx, sql).await)
+    });
     for note in notes.unwrap_or_default() {
         eprintln!("note: {}", crate::cli::sanitize(&note));
     }
