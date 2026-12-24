@@ -1,7 +1,7 @@
 ---
 id: mw-n39xaef
 title: Say in the skill's queries reference that a walk over edges recurses with UNION — UNION ALL repeats a task once per path to it and never ends by itself
-status: doing
+status: open
 category: skill
 parent: mw-nybkmst
 discovered-from: mw-kjpm691
@@ -10,7 +10,6 @@ docs:
   - .claude/skills/meshwork/references/queries.md
 seq: 57
 created: 2026-12-24T14:33Z
-claimed-by: claude (a2ed396f-6365-47d5-ae2a-f025354c7f8a)
 ---
 
 Found while measuring the program-read proposal (mw-kjpm691), and true whatever is ruled on
@@ -32,3 +31,4 @@ each one.
 ## log
 - 2026-12-24T14:33Z created
 - 2026-12-24T16:38Z open→doing — claimed by claude (a2ed396f-6365-47d5-ae2a-f025354c7f8a)
+- 2026-12-24T17:56Z doing→open
