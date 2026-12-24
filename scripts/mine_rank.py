@@ -19,8 +19,10 @@ Env: MESHWORK_BIN (default target/debug/meshwork), MESHWORK_CODE_ROOT (default ~
 MESHWORK_REPOS (comma list; default: the registry's names read from the portfolio repo's
 repos.toml when present, else a built-in list).
 """
+import datetime as dt
 import json
 import os
+import statistics
 import subprocess
 import sys
 from collections import defaultdict, deque
@@ -62,6 +64,25 @@ def q(repo, sql):
         return None
     d = json.loads(r.stdout)["data"]
     return [dict(zip(d["columns"], row)) for row in d["rows"]]
+
+
+# --- shared with mine_cost.py and mine_rubric.py -----------------------------------------------
+
+def now_utc():
+    """The minute the miners measure ages against; MESHWORK_NOW pins it for a reproducible run."""
+    s = os.environ.get("MESHWORK_NOW")
+    if s:
+        return dt.datetime.strptime(s[:16], "%Y-%m-%dT%H:%M").replace(tzinfo=dt.timezone.utc)
+    return dt.datetime.now(dt.timezone.utc).replace(second=0, microsecond=0)
+
+
+def med(xs):
+    return statistics.median(xs) if xs else None
+
+
+def cat2(c):
+    """A category folded to its first two segments, as `prime` rolls it up."""
+    return "/".join(c.split("/")[:2]) if c else "(none)"
 
 
 # --- Sidney blocks ---------------------------------------------------------------------------
