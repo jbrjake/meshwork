@@ -10,7 +10,27 @@ docs:
   - CLAUDE.md#the-rest-of-the-tree
 status: open
 created: 2026-12-03T16:27Z
-handoff: | # 2026-12-24T21:54Z claude (b60e2743-92ec-40cb-99d4-ca02871042b3)
+handoff: | # 2026-12-24T23:25Z claude (aa1e0250-e312-457a-9efd-51d1952f541a)
+  Before this task, from the session of 2026-12-24 that mined the
+  transcripts:
+  `docs/pending/CASE-STUDY-sessions-on-0.6.md` holds 35 proposals in §8,
+  and
+  `docs/pending/README.md` names the ruling it is filed under. No task in
+  the
+  store is held on it, and none of the 35 is filed or to be built from the
+  document alone; §8.9 is the order they are recommended in. It was put
+  to him
+  in that session's closing message.
+  `docs/archive/FIELD-STUDY-adoption-by-version.md`
+  is the numbers per release. The one defect found on the way is filed and
+  in
+  `ready`; the case study's §6.4 names it. The pipeline is
+  `scripts/survey/`
+  (its README has the commands). Its working state was in a session
+  scratch
+  directory and is gone: a rerun starts at `union.py`, and the analysts'
+  records are not kept.
+  
   A push goes over https with gh's sign-in when the ssh agent holds no
   key: `git -c url."https://github.com/".insteadOf="git@github.com:" -c
   credential.helper= -c credential.helper='!gh auth git-credential' push
@@ -33,8 +53,11 @@ handoff: | # 2026-12-24T21:54Z claude (b60e2743-92ec-40cb-99d4-ca02871042b3)
   Files, with the count of lines that carry the word, counted 2026-12-24:
   
   - `scripts/cut-release.sh` 2, `scripts/mine_telemetry.py` 9,
-  `scripts/mine_sessions.py` 7, `scripts/mine_cost.py` 1,
-  `scripts/survey/` 21 across five files.
+  `scripts/mine_sessions.py` 7, `scripts/mine_cost.py` 1.
+  - `scripts/survey/` is done: its scripts, README and BRIEF say director.
+  One line of `common.py` still reads the word, on purpose: a
+  `scrub-extra.txt` written for the earlier study says `phrase = owner`,
+  and both spellings are taken.
   - `docs/PLAN-meshwork-build.md` 5, `docs/release-notes/TEMPLATE.md` 1.
   - `docs/pending/reveal-prep.md` 7. `docs/archive/PLAN-demo-notes.md` and
   `docs/archive/cost-baseline.md` are in the archive, with the finished
@@ -46,7 +69,7 @@ handoff: | # 2026-12-24T21:54Z claude (b60e2743-92ec-40cb-99d4-ca02871042b3)
   
   What needs judgment, not substitution:
   
-  - The mining and survey scripts read transcripts and the binary's
+  - The mining scripts read transcripts and the binary's
   output. The archive holds what earlier builds printed (`--owner`,
   `owner_questions`, "questions to put to the owner"), so a pattern there
   matches both words, as `WORDS` in `src/lint_prose.rs` does for lint.
@@ -99,8 +122,11 @@ notes for shipped releases.
 - 2026-12-24T21:39Z handoff by claude (b60e2743-92ec-40cb-99d4-ca02871042b3)
 - 2026-12-24T21:39Z handoff by claude (b60e2743-92ec-40cb-99d4-ca02871042b3)
 - 2026-12-24T21:54Z handoff by claude (b60e2743-92ec-40cb-99d4-ca02871042b3)
+- 2026-12-24T23:24Z handoff by claude (aa1e0250-e312-457a-9efd-51d1952f541a)
+- 2026-12-24T23:25Z handoff by claude (aa1e0250-e312-457a-9efd-51d1952f541a)
 
 ## comments
 - 2026-12-05T18:49Z [claude (f336fb25-621f-44d2-9915-49904302cd1d)] Five documents this task's body names as keeping the old word moved on 2026-12-05 and are now under docs/archive/: ASKS-analytics-and-field-study, FIELD-STUDY-session-transcripts, PLAN-proposals-implementation, PROPOSAL-analytics, PROPOSAL-spec-traceability. docs/reveal-prep.md had four sentences reworded the same day; its count of the old word is unchanged.
 - 2026-12-05T19:09Z [claude (f336fb25-621f-44d2-9915-49904302cd1d)] Moved on 2026-12-05, second pass: docs/PLAN-demo-notes.md, docs/reveal-prep.md and docs/cost-baseline.md are now under docs/archive/, with the prioritization documents, the case study and bench-startup. This task's verify still names files that stay.
 - 2026-12-05T19:20Z [claude (f336fb25-621f-44d2-9915-49904302cd1d)] Correction to the note above: docs/reveal-prep.md is under docs/pending/, with the documents that wait on the director. docs/PLAN-demo-notes.md and docs/cost-baseline.md are under docs/archive/.
+- 2026-12-24T23:24Z [claude (aa1e0250-e312-457a-9efd-51d1952f541a)] scripts/survey/ now says director: its scripts, README and BRIEF were revised for the 0.6 study on 2026-12-24 and the word went with them. One line of common.py still reads owner, on purpose, as an input spelling scrub-extra.txt may carry. The handoff's file list is amended to match.

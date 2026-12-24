@@ -6,7 +6,7 @@ needs: [mw-98k3hfs]
 category: meta/docs
 verify: "all(exists docs/archive/FIELD-STUDY-adoption-by-version.md, contains docs/archive/README.md FIELD-STUDY-adoption-by-version.md)"
 docs: [scripts/busywork-tokens.py, scripts/survey/README.md, docs/archive/cost-baseline.md]
-status: open
+status: done
 created: 2026-12-24T22:30Z
 ---
 Continues the README's `numbers` section, which measured two repos before
@@ -19,3 +19,5 @@ with a line in that directory's README.
 
 ## log
 - 2026-12-24T22:30Z created
+- 2026-12-24T22:37Z open→doing — claimed by claude (aa1e0250-e312-457a-9efd-51d1952f541a)
+- 2026-12-24T23:24Z doing→done — verify exit 0 @ 82dfd35+18
