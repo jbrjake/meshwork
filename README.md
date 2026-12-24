@@ -313,13 +313,15 @@ verify: contains CHANGELOG.md /^## v0\.5/
 verify: lacks src/lib.rs legacy_parser
 verify: run cargo test spill::batch
 verify: run cargo test package=engine target=spill batch
+verify: run cargo test manifest=tools/bench/Cargo.toml spill::batch
+verify: run on=ubuntu-x86_64-24.04+ cargo test spill::batch
 verify: children done
 verify: all(exists bench/spill.csv, run cargo test spill::batch)
 ```
 
 `exists`, `absent`, `contains` (literal or `/regex/`, anchored per line like grep) and `lacks` (the inverse of `contains`) evaluate natively. No process runs, and there's nothing to approve, because they're just reads. `children done`, similarly, reads the meshwork task store, and passes once everything filed under a task with `--parent` is done or dropped.
 
-`run` executes a real command, but not through a shell: the arguments are validated against a very restricted per-runner grammar (today `cargo test`, `cargo build`, and `cargo fmt`) and spawned directly as an argument list, so shell metacharacters are just characters that fail to parse. No argument may lead with a dash. That means, rustaceans, that `package=<crate>` and `target=<name>` are how you spell `-p` and `--test`.
+`run` executes a real command, but not through a shell: the arguments are validated against a very restricted per-tool grammar (today `cargo test`, `cargo build`, and `cargo fmt`) and spawned directly as an argument list, so shell metacharacters are just characters that fail to parse. No argument may lead with a dash. This means that `package=<crate>`, `target=<name>`, and `manifest=<path>` are how you spell `-p`, `--test`, and `--manifest-path`.
 
 Nothing an author types ever becomes a flag. Paths are repo-relative and can't traverse out.
 
@@ -328,6 +330,33 @@ Because there's no shell to smuggle anything through, DSL verifies generally ski
 `run cargo test` also closes a classic hole: `cargo test` exits 0 when a filter matches nothing, so the DSL demands an observed `ok. N passed` with N ≥ 1 before it counts as green. A filter that matches zero tests can never close a task.
 
 Text that doesn't lead with a keyword gets treated as plain shell, falls to the path below, and `lint` nags about it. Keyword-led text that doesn't parse is refused where you write it (`add`, `set`, a batch file) rather than falling back to shell, and `start` won't open work behind one.
+
+###### remote runs
+
+A `run` can also say what kind of box has to do the verification. `on=macos`, `on=linux-aarch64` or `on=ubuntu-x86_64-24.04+` goes between `run` and the tool. That's the platform, then the architecture, then the version range.
+
+Each clone lists its runner boxes in `docs/meshwork/.cache/runners.toml`, which is gitignored. Each entry declares the name, the runner's platform, arch, and version, and the command to use with it. Put the boxes you want it to try first at the top of the list.
+
+```toml
+[[runner]]
+name = "linux-box"
+platform = "ubuntu"
+arch = "x86_64"
+version = "24.04"
+command = ["scripts/run-on-box.sh", "linux-box"]
+timeout = 900
+
+[[runner]]
+name = "mac-mini"
+platform = "macos"
+arch = "aarch64"
+version = "26.2"
+command = ["scripts/run-on-box.sh", "mac-mini"]
+```
+
+The machine you're on is always in the running. `close` sends the `run` to the first one that fits, confirms its description, and otherwise treats it like any other `verify:` line. (Remote runs do get logged on tasks though.)
+
+If you don't have any boxes listed that'd fit the bill for a task, or they're down, the task stays open until that changes.
 
 #### shell execution
 
