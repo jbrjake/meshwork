@@ -406,11 +406,28 @@ House pattern (verify_alpha.sh precedent: numbered sections, one exit 0):
 | 4 | `cargo llvm-cov --fail-under-lines 80` | coverage <80% (house number) |
 | 5 | file caps: warn >500, fail >750 lines per source file (house numbers) | ceiling breach |
 | 6 | trace: every MW-* MUST in REQUIREMENTS appears in TRACE.md mapped to a test name that exists in the test binaries | unmapped requirement or phantom test |
-| 7 | perf (owned machines, release build): `ready` cold <100ms at 1K synthetic tasks, portfolio <1s at 20 synthetic repos, the strand read <1s over the same 20 from a root that needs every task of every store, `prime` cold <100ms at 1K comment-tailed tasks (the SessionStart hot path; while it holds, the `.cache/tasks.jsonl` projection stays deferrable), `start` <100ms at 1K comment-tailed tasks (the verb run at every pick-up: each rep starts a task of its own that names another with no edge, behind a verify that spawns nothing, so the time is the transition and the unwired-mention scan of §6), `q` over `pulse` cold <1s at 1K tasks (the derived projection, §4); N≥7 reps, median, the tests run serially so they never time each other's contention (MW-C4) | regression |
+| 7 | perf (owned machines, release build): `ready` cold <100ms at 1K synthetic tasks, portfolio <1s at 20 synthetic repos, the strand read <1s over the same 20 from a root that needs every task of every store, `prime` cold <100ms at 1K comment-tailed tasks (the SessionStart hot path; while it holds, the `.cache/tasks.jsonl` projection stays deferrable), `start` <100ms at 1K comment-tailed tasks (the verb run at every pick-up: each rep starts a task of its own that names another with no edge, behind a verify that spawns nothing, so the time is the transition and the unwired-mention scan of §6), `q` over `pulse` cold <1s at 1K tasks (the derived projection, §4); N≥7 reps, median, the tests run serially so they never time each other's contention (MW-C4); and each test's instruction count within 1.5x of its row in `bench-baseline.json` (§14b) | a count over its wall, or a median over a budget the machine can deliver |
 | 8 | self-host (from M1): `meshwork lint` + `meshwork prime` clean on meshwork's own `docs/meshwork/`; prime output ≤6KB measured | dogfood breakage |
 | 9 | README transcript replay: every `$ `-led fence executes in order against scratch stores (`acme` cargo quick-start staged red-then-fixed at the `...` elision, `demo` workflow store, alias `sa`, holding the `scripts/demo-engine` crate whose `spill::cliff` run writes the repro's log); pasted lines must appear in the real output in order, ids mapped pasted→minted, timestamps/git anchors normalized, row order enforced; a distinct `MESHWORK_TODAY` minute per command pins tied-seq ordering, and a fixed `MESHWORK_ID_SEED` pins the ids, so `lint`'s id-ordered findings read the same on every run | divergent transcript — first divergence named by README line number |
 
 No network anywhere in the gate (MW-J6). The live scratch-GitHub drill (REQUIREMENTS §4) is a manual acceptance step outside it.
+
+### 14b. Section 7 on a loaded machine
+
+The machine the gate runs on runs other work. Under that load wall-clock time and CPU time rise on code that has not changed, and the instructions a process retires do not (`docs/archive/PROPOSAL-perf-under-load.md` has the measurements). So each of a test's seven runs gives two numbers: its wall-clock time, and the instructions the process retired, which macOS answers for a process's own exited child before it is reaped (`proc_pid_rusage`). Before each run the test times a reference, 30 million xorshift steps on one thread, which reads no file and makes no system call. `perf_wall::judge` decides from the five numbers:
+
+| Instructions, lowest of seven | Wall-clock median | Reference, median of seven | Section 7 |
+|---|---|---|---|
+| over 1.5x the test's count in `bench-baseline.json` | any | any | fails: the code does more work |
+| within | within budget | any | passes |
+| within | over budget | over 1.1x its time in `bench-baseline.json` | passes, and the section's line says `wall-clock not judged` with the reference's number |
+| within | over budget | within | fails: the code waits |
+
+- The count is the lowest of seven because its noise only adds. The kernel charges up to 1.34x more to open files it no longer holds ready, and one run in seven without that charge reads the code's own count.
+- The count is the process's own. Waiting adds none and a child adds none, so it replaces no budget: a change that only waits fails on wall-clock, at the first gate on a machine the reference reads as able to deliver the budget.
+- `./verify_meshwork.sh --strict` takes "not judged" as a failure. So does `scripts/preflight.sh`, which runs the gate under `PERF_STRICT=1`.
+- `bench-baseline.json` holds the seven counts and the reference's time, and `perf_wall::committed_baseline_has_a_row_for_every_perf_test` holds it to the tests in every build. `UPDATE_BASELINE=1 scripts/check-perf.sh` reseeds it: each count becomes the one that run read, and the reference's time the lower of the file's and the run's. That time is a floor the machine cannot beat, and one taken under load is too high. The script holds nothing of its own.
+- Where the kernel counts nothing, which is any system but macOS, no count is held and a median over its budget fails at any load.
 
 ## 15. Decisions (formerly open questions — resolved 2026-08-04 so "go" means build, not deliberate)
 

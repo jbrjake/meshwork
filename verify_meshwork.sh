@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # verify_meshwork.sh — THE gate (docs/DESIGN-meshwork.md §14, MW-J5). One exit 0 or it didn't pass.
 # House pattern: numbered sections, each PASS / FAIL / SKIP(reason). Skips are loud, never silent.
-# --strict: skips and TRACE rows still marked `planned` become failures (v1 acceptance mode, PLAN 4.3).
+# --strict: skips and TRACE rows still marked `planned` become failures (v1 acceptance mode, PLAN 4.3),
+# and so does a wall-clock budget §7 did not judge. PERF_STRICT=1 is that last one alone (scripts/preflight.sh).
 # No network anywhere in the gate (MW-J6): proxies cleared, mirror tests use the stub gh.
 set -u
 cd "$(dirname "$0")"
@@ -86,7 +87,7 @@ else
 fi
 
 # ---------------------------------------------------------------- §7 perf (MW-C4; N>=7 median; arrives M2)
-section 7 "perf: ready + prime + start <100ms @1K tasks, portfolio <1s @20 repos"
+section 7 "perf: instruction counts within 1.5x of bench-baseline.json; ready + prime + start <100ms @1K tasks, portfolio <1s @20 repos"
 if PATH="$TEST_PATH" cargo test -- --list 2>/dev/null | grep -q '^perf::'; then
   # Exit code, not output-grep: cargo's doc-test phase ends the merged
   # stream with a blank line, so `tail -1` sees "" and a grep for the ok
@@ -97,9 +98,25 @@ if PATH="$TEST_PATH" cargo test -- --list 2>/dev/null | grep -q '^perf::'; then
   if [[ $PERF_RC -eq 0 ]]; then
     # --nocapture puts a test's line after the harness's own `test x ... `,
     # so the marker is matched wherever it lands, never at a line start.
-    pass "$(printf '%s' "$PERF_OUT" | grep -o 'perf-median [A-Za-z0-9_]* [0-9]*' | tr '\n' ' ')"
+    PERF_LINE=$(printf '%s' "$PERF_OUT" | grep -o 'perf-median [A-Za-z0-9_]* [0-9]*' | tr '\n' ' ')
+    # The highest count and the slowest reference, each as a multiple of its
+    # row in bench-baseline.json. A system that counts nothing prints neither.
+    PERF_LINE+=$(printf '%s\n' "$PERF_OUT" | grep -o 'perf-count [A-Za-z0-9_]* [0-9]* [0-9.]*x' \
+      | awk '$4 + 0 >= top { top = $4 + 0; name = $2 } END { if (name) printf "· highest count %s %.2fx its baseline ", name, top }')
+    PERF_LINE+=$(printf '%s\n' "$PERF_OUT" | grep -o 'perf-reference [A-Za-z0-9_]* [0-9]* [0-9.]*x' \
+      | awk '$4 + 0 >= top { top = $4 + 0; seen = 1 } END { if (seen) printf "· reference at most %.2fx", top }')
+    # A test whose median was over its budget while the reference read the
+    # machine as loaded passes, and this line says so.
+    NOT_JUDGED=$(printf '%s\n' "$PERF_OUT" | sed -n 's/.*perf-not-judged //p' | paste -sd ';' - | sed 's/;/; /g')
+    if [[ -z $NOT_JUDGED ]]; then
+      pass "$PERF_LINE"
+    elif [[ $STRICT -eq 1 || ${PERF_STRICT:-0} == 1 ]]; then
+      fail "wall-clock not judged, a failure here (--strict, PERF_STRICT=1): $NOT_JUDGED"
+    else
+      pass "wall-clock not judged: $NOT_JUDGED · $PERF_LINE"
+    fi
   else
-    fail "perf regression"; printf '%s\n' "$PERF_OUT" | grep -E 'panicked|FAILED|perf-median' | head -10
+    fail "perf regression"; printf '%s\n' "$PERF_OUT" | grep -E 'panicked|FAILED|perf-median|bench-baseline|wall-clock' | head -12
   fi
 else
   skip "no perf:: tests yet (pending M2, PLAN 2.5)"

@@ -337,9 +337,12 @@ elif MESHWORK_BIN=$NEW ./scripts/demo-full.sh >"$S/demo.out" 2>&1; then pass "sc
 else fail "scripts/demo-full.sh:"; tail -8 "$S/demo.out" | cut -c1-140 | sed 's/^/        /'; fi
 
 # ------------------------------------------------- §9 the gate
+# PERF_STRICT=1: on a loaded machine the gate passes a wall-clock budget it could
+# not judge, and before a release that is a failure. The pass wants a machine that
+# can deliver the budgets.
 section 9 "the gate"
 if [[ $GATE -eq 0 ]]; then skip "./verify_meshwork.sh (--no-gate; cut-release.sh runs it before it tags)"
-elif ./verify_meshwork.sh >"$S/gate.out" 2>&1; then pass "$(tail -1 "$S/gate.out")"
+elif PERF_STRICT=1 ./verify_meshwork.sh >"$S/gate.out" 2>&1; then pass "$(tail -1 "$S/gate.out")"
 else fail "./verify_meshwork.sh:"; grep -E 'FAIL|FAILED' "$S/gate.out" | head -8 | cut -c1-140 | sed 's/^/        /'; fi
 
 # ------------------------------------------------- the reader's checks

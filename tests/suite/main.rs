@@ -16,6 +16,7 @@ mod id;
 mod lint;
 mod parse;
 mod perf;
+mod perf_wall;
 mod query;
 mod ride_along;
 mod runner;

@@ -4,8 +4,7 @@
 yes, sure."* Section 7 holds instruction counts at 1.5x their baseline. On a loaded machine a
 wall-clock budget is not judged, and the section's line says so. `--strict` and the
 pre-release pass take "not judged" as a failure. `bench-baseline.json` is reseeded as counts,
-with the reference's time. The build is a task in the store, and DESIGN §14 takes the design
-in the build's commit.
+with the reference's time. DESIGN §14b is the design as built.
 
 Gate section 7 times seven verbs, takes the median of seven wall-clock runs of each, and fails
 when a median is over a fixed budget. The machine it runs on also runs the director's other
