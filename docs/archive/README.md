@@ -20,3 +20,4 @@ Measurements:
 - `bench-startup.md`: what `meshwork ready` costs beyond process start at 1K tasks, measured 2026-08-19. `cargo bench --bench startup` is the method.
 - `cost-baseline.md`: tokens per session and per task by category, data through 2026-09-08. Written by `scripts/mine_cost.py`.
 - `setup-cost-matrix.md`: what it costs an agent to switch context, data through 2026-08-17. Written by `scripts/mine_setup_cost.py`.
+- `FIELD-STUDY-adoption-by-version.md`: every adopter session against the release line its repo had pinned, data through 2026-12-24: the mechanics, what the director typed, the cost of a closed task and the tracker's share of context, line by line from before meshwork to 0.6. Its tables are printed by `scripts/survey/versions.py`.
