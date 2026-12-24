@@ -1,6 +1,6 @@
 # scripts/perf-load — the measurements behind the perf-under-load proposal
 
-`docs/pending/PROPOSAL-perf-under-load.md` asks what number gate section 7 can hold while other
+`docs/archive/PROPOSAL-perf-under-load.md` asks what number gate section 7 can hold while other
 work loads the machine. These scripts produce its numbers: the verbs section 7 times, run on
 the corpora it writes, with four quantities recorded for every run.
 

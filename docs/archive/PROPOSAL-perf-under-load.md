@@ -1,7 +1,11 @@
 # PROPOSAL — a perf number the gate can hold on a loaded machine
 
-**Status: waits on the director's ruling.** §8 is what he decides. No budget moves and no
-baseline row is reseeded before he does.
+**Status: ruled in on 2026-12-24.** The director, to §8's four decisions in order: *"yes, a,
+yes, sure."* Section 7 holds instruction counts at 1.5x their baseline. On a loaded machine a
+wall-clock budget is not judged, and the section's line says so. `--strict` and the
+pre-release pass take "not judged" as a failure. `bench-baseline.json` is reseeded as counts,
+with the reference's time. The build is a task in the store, and DESIGN §14 takes the design
+in the build's commit.
 
 Gate section 7 times seven verbs, takes the median of seven wall-clock runs of each, and fails
 when a median is over a fixed budget. The machine it runs on also runs the director's other
