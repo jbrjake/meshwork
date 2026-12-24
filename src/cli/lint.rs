@@ -48,8 +48,9 @@ const EXPLAINED: &[(&str, &str)] = &[
         "verify-self-satisfying",
         "a `contains` or bare grep whose target is the task's own file is judged satisfiable \
          by whoever writes the file, unless its pattern is a date-first line (the director-marker \
-         idiom: only an appended, dated line matches). Lexical — it sees the shape of the \
-         verify, never who will write the file.",
+         idiom: only an appended, dated line matches). The year may be a literal or a class \
+         (`2026-`, `20[0-9]{2}-`, `\\d{4}-`); a class still matches after the year turns. \
+         Lexical — it sees the shape of the verify, never who will write the file.",
     ),
     (
         "ruling-without-quote",

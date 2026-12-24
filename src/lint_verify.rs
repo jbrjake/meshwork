@@ -55,7 +55,8 @@ pub(crate) fn check(store: &RepoStore, valid: &[&Task], out: &mut Vec<Finding>) 
                 format!(
                     "verify reads the task's own file for `{pattern}` — satisfiable by whoever \
                      writes the file (a heuristic: lint cannot know who); the sanctioned shape \
-                     is the date-first director marker, `contains <own file> /^- 2026-…/`"
+                     is the date-first director marker, `contains <own file> \
+                     /^- 20[0-9]{{2}}-…/`"
                 ),
             ));
         }
@@ -222,13 +223,7 @@ fn self_satisfying(
         .find(|e| matches!(&e.parsed, crate::parse::ParsedTask::Valid(x) if x.id == t.id))
         .map(|e| format!("docs/meshwork/{}", e.file_name))?;
     let is_own = |path: &str| path.trim_start_matches("./") == own;
-    let date_first = |pattern: &str| {
-        let core = pattern.trim_matches(['/', '"', '\'']);
-        let core = core.trim_start_matches(['^', '-', ' ', '\\', 's']);
-        core.len() >= 5
-            && core[..4].bytes().all(|b| b.is_ascii_digit())
-            && core.as_bytes()[4] == b'-'
-    };
+    let date_first = |pattern: &str| opens_with_a_year(pattern.trim_matches(['/', '"', '\'']));
     match classified {
         Classified::Dsl(preds) => preds.iter().find_map(|p| match p {
             Predicate::Contains { path, pattern } if is_own(path) => {
@@ -255,6 +250,48 @@ fn self_satisfying(
         }
         Classified::Malformed(_) => None,
     }
+}
+
+/// Whether a pattern's line opens with a year and a `-`: the dated line
+/// only an append can match. Before the year it may anchor and take a
+/// list dash and space (`^`, `-`, a space, `\s`, each with `*` or `+`).
+/// The year is four digits however the pattern spells them — a digit,
+/// `[0-9]` or `\d`, alone or counted (`20[0-9]{2}`, `\d{4}`) — since a
+/// literal year stops matching when the year turns. Two digits and a run
+/// of digits and dashes (`20[0-9-]+`) is the same line, written looser.
+fn opens_with_a_year(pattern: &str) -> bool {
+    let mut rest = pattern;
+    while let Some(after) = ["^", "-", " ", "\\s", "*", "+"]
+        .iter()
+        .find_map(|lead| rest.strip_prefix(lead))
+    {
+        rest = after;
+    }
+    let mut digits = 0;
+    while digits < 4 {
+        let run = ["[0-9-]", "[-0-9]"]
+            .iter()
+            .find_map(|r| rest.strip_prefix(r));
+        if let Some(repeated) = run {
+            return digits >= 2 && repeated.starts_with(['+', '*', '{']);
+        }
+        let after = if let Some(after) = ["[0-9]", "\\d"].iter().find_map(|d| rest.strip_prefix(d))
+        {
+            after
+        } else if rest.as_bytes().first().is_some_and(u8::is_ascii_digit) {
+            &rest[1..]
+        } else {
+            return false;
+        };
+        let counted = after
+            .strip_prefix('{')
+            .and_then(|braced| braced.split_once('}'))
+            .and_then(|(count, tail)| Some((count.parse::<usize>().ok()?, tail)));
+        let (count, after) = counted.unwrap_or((1, after));
+        digits += count;
+        rest = after;
+    }
+    digits == 4 && rest.starts_with('-')
 }
 
 /// The file a bare `grep [flags] <pattern> <path>` reads, when the text

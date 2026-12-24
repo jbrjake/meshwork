@@ -28,7 +28,8 @@ nothing.
   `reopen <id> --answer "<their words>"` records the reply. Where the
   director's own act is the work (a publish, a push), the verify may also wait
   on a line they write, date first so no CLI stamp can match it:
-  `contains <task-file> /2026-09-01 director published/`. That goes beside the
+  `contains <task-file> /^20[0-9]{2}-[0-9]{2}-[0-9]{2} director published/`
+  (a year written as a class still matches after January). That goes beside the
   held question, never in place of it, and the director writes the line; you
   never do.
 - **Deliverable file** (a doc, a script, a fixture): `exists <path>`, and

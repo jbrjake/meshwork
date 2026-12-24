@@ -304,6 +304,49 @@ fn verify_self_satisfying() {
     );
 }
 
+/// A date-first pattern is one whose line opens with a year, and a year
+/// is four digits however the pattern spells them: `2026`, `20[0-9]{2}`,
+/// `\d{4}`. A literal year stops matching on January 1, so the pattern
+/// that outlives the year must read as the same dated line. A class that
+/// is not four digits, or no `-` after it, is no date.
+#[test]
+fn verify_self_satisfying_reads_a_year_written_as_a_class() {
+    let (_dir, root) = channel_store();
+    let cases = [
+        ("zz-yr01", r"/^- 2026-/", false),
+        ("zz-yr02", r"/^- 20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}Z blocked→open — director answered$/", false),
+        ("zz-yr03", r"/^- \d{4}-\d\d-\d\d director published/", false),
+        ("zz-yr04", r"/^- [0-9]{4}-/", false),
+        ("zz-yr05", r"/^20[0-9][0-9]-[0-9]{2}-[0-9]{2} director ruled/", false),
+        ("zz-yr06", r"/^\s*- 20\d\d-/", false),
+        ("zz-yr07", r"/^- [0-9]{3}-/", true),
+        ("zz-yr08", r"/^- [0-9]{2}:[0-9]{2} shipped/", true),
+        ("zz-yr09", r"/^- 20[0-9]{2} shipped/", true),
+        ("zz-yr10", r"/^- \d+ shipped/", true),
+        ("zz-yr11", r"/^- shipped 2026-/", true),
+        ("zz-yr12", r"/^\s*-\s+shipped/", true),
+        ("zz-yr13", r"/^- 20[0-9-]+[0-9TZ:]* .*the lab answered/", false),
+        ("zz-yr14", r"/^- [0-9-]+ shipped/", true),
+        ("zz-yr15", r"/^- 20[0-9-] shipped/", true),
+    ];
+    for (id, pattern, _) in cases {
+        write_task(
+            &root,
+            id,
+            &format!("status: open\nverify: contains docs/meshwork/{id}-t.md {pattern}\n"),
+            "",
+        );
+    }
+    let f = lint_store(&load_repo(&root).unwrap());
+    for (id, pattern, warned) in cases {
+        assert_eq!(
+            has(&f, Severity::Warning, "verify-self-satisfying", id),
+            warned,
+            "{id} `{pattern}`: {f:?}"
+        );
+    }
+}
+
 /// mw-xb9prd6: prose that invokes a director ruling without quoting the
 /// director is the authority-laundering shape; a quoted span settles it.
 #[test]
