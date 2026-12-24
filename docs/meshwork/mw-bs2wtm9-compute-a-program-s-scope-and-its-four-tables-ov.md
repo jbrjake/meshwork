@@ -10,14 +10,21 @@ docs:
   - docs/archive/PROPOSAL-program-read.md
 seq: 62
 created: 2026-12-24T15:21Z
-handoff: | # 2026-12-24T17:23Z claude (a2ed396f-6365-47d5-ae2a-f025354c7f8a)
+relates: [mw-3hdpsc4]
+handoff: | # 2026-12-24T17:39Z claude (a2ed396f-6365-47d5-ae2a-f025354c7f8a)
   Portfolio's ask po-yjxepa2 on 2026-12-24: parts 1, 2 and 4 are built and
   part 3 is ruled and
-  named. This session closed part 1 (5865dfc: `why` and prime's `unlocks
-  most` read the union's
-  rows, `graph::rows_in_union`), the skill's `UNION` clause (5e6be08) and
-  the ruling's documents
-  (195bebe). All of it is local and unpushed.
+  named. Three tasks before this one under mw-nybkmst are finished and
+  committed: part 1
+  (5865dfc: `why` and prime's `unlocks most` read the union's rows,
+  `graph::rows_in_union`),
+  the skill's `UNION` clause (5e6be08) and the ruling's documents
+  (195bebe). If one of them is
+  not `done` when you read this, no work is owed on it, only `close` after
+  a green gate: two
+  whole gates on 195bebe passed every section but perf, at load 40 to 60
+  from other work on the
+  machine. All of it is local and unpushed.
   
   The director, in this session's question dialog: the read is a
   *"strand"* (`portfolio strand`),
@@ -111,3 +118,4 @@ column's statement is its own.
 ## log
 - 2026-12-24T15:21Z created
 - 2026-12-24T17:23Z handoff by claude (a2ed396f-6365-47d5-ae2a-f025354c7f8a)
+- 2026-12-24T17:39Z handoff by claude (a2ed396f-6365-47d5-ae2a-f025354c7f8a)
