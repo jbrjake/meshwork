@@ -11,11 +11,12 @@ docs:
 seq: 64
 created: 2026-12-24T15:21Z
 blocked-reason:
+relates: [mw-3hdpsc4]
 handoff: | # 2026-12-24T19:14Z claude (ef5fbc20-6d88-413f-a2e9-d0f8291430db)
-  The model under this verb is built and held to its SQL (mw-bs2wtm9,
-  closed 2026-12-24 on 97aa998, the gate green in all nine sections). This
-  task is the verb over it and nothing else. All of mw-nybkmst's work is
-  local and unpushed.
+  The model under this verb is built and held to its SQL: commit 97aa998,
+  2026-12-24, the gate green in all nine sections. The task this one needs
+  closed on it. This task is the verb over the model and nothing else. All
+  of mw-nybkmst's work is local and unpushed.
   
   What exists:
   - `src/strand.rs`: `strand::read(&[RepoStore], &Seeds) -> Strand`.
@@ -34,7 +35,8 @@ handoff: | # 2026-12-24T19:14Z claude (ef5fbc20-6d88-413f-a2e9-d0f8291430db)
   `repos.toml` over it and expect those rows.
   
   What the model decided, each in DESIGN §9's prose and pinned by the
-  test. The comment on mw-bs2wtm9 has the measurements:
+  test. The closing comment on the task this one needs has the
+  measurements:
   - An ask out is never a ready blocker, and `queued` is what `ready`
   lists in that store.
   - An umbrella's stores count tasks, not edges, and only what live
@@ -100,6 +102,7 @@ it prints has a published SQL statement, and SQL cannot see that file.
 - 2026-12-24T15:21Z created
 - 2026-12-24T15:22Z open→blocked — a question for the director: The program read is ruled in as a verb. What is it called (portfolio program is the proposal's placeholder), and does it mark the ready blockers that sequence.md does not place? Recommended: portfolio program, and yes, one mark on the blocker's line, since the union pipeline already holds the overlay.
 - 2026-12-24T16:46Z blocked→open — director answered
+- 2026-12-24T19:14Z handoff by claude (ef5fbc20-6d88-413f-a2e9-d0f8291430db)
 - 2026-12-24T19:14Z handoff by claude (ef5fbc20-6d88-413f-a2e9-d0f8291430db)
 
 ## comments
