@@ -85,6 +85,10 @@ verify: run cargo test door_close
   bad one.
 - Values are as plain as the flags take: a title with `: ` in it needs no
   quoting.
+- `director-question: <question>` files that task blocked on the question,
+  as `block <id> --director` leaves one: `prime` leads with it, and `reopen
+  <id> --answer` releases it. A `blocked-reason:` beside it is the block's
+  prose. Every other task is filed open.
 
 ## Changing a task
 

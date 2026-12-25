@@ -506,6 +506,25 @@ fn transition(
     Ok(())
 }
 
+/// The text of a task filed holding a question for the director, or `None`
+/// when its document carries none: what `block --director` writes over the
+/// same task filed open, by the function that writes it. `text` is the
+/// task as filed open and `task` its parse. The document's own two keys
+/// come out first, so the verb's lines land where the verb puts them.
+pub(super) fn filed_held(text: &str, task: &crate::parse::Task) -> Result<Option<String>, String> {
+    let Some((question, reason)) = super::director_question::filed(task)? else {
+        return Ok(None);
+    };
+    let text = remove_scalar(text, "director-question")?;
+    let text = remove_scalar(&text, "blocked-reason")?;
+    let carry = Carry {
+        reason,
+        director: Some(question),
+        ..Carry::default()
+    };
+    rewritten(&text, task, Status::Blocked, &carry).map(Some)
+}
+
 /// The task file's text after a transition: the status, the fields a
 /// status change carries with it, and the dated log line.
 fn rewritten(

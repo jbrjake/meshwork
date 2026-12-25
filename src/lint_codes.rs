@@ -45,6 +45,7 @@ pub const CODES: &[&str] = &[
     "parent-rollup",
     "parse",
     "path-escape",
+    "question-unheld",
     "ready-stale",
     "registry-collision",
     "renamed-repo",

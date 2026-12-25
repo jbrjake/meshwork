@@ -1,6 +1,8 @@
 //! Lint over the prose (mw-xb9prd6): the shapes a session's own text
 //! takes when it is laundering authority. Lexical heuristics, warnings,
-//! and each finding says it is one — the reader judges the intent.
+//! and each finding says it is one — the reader judges the intent. One
+//! finding here reads fields and no prose: `question-unheld`, the question
+//! for the director that no block holds.
 
 use crate::lint::{finding, Finding, Severity};
 use crate::parse::{Status, Task};
@@ -254,15 +256,40 @@ fn director_gate(reader: &Reader, t: &Task, out: &mut Vec<Finding>) {
     ));
 }
 
+/// `question-unheld`: a live task that carries `director-question:` and is
+/// not blocked. The key holds a question only on a blocked task, so here
+/// the queue offers the work and `prime` asks nothing. No heuristic: the
+/// fields say it. `director-gate-in-prose` reads the key as the record
+/// that the question is held, so this is the one finding for the state.
+fn question_unheld(t: &Task, out: &mut Vec<Finding>) {
+    if t.status == Status::Blocked || t.director_question.is_none() {
+        return;
+    }
+    out.push(finding(
+        Severity::Warning,
+        "question-unheld",
+        &t.id,
+        format!(
+            "`director-question:` on a task that is {} \u{2014} nothing holds the question, so \
+             the queue offers the task and prime does not ask: `block {} --director \
+             \"<question>\"` holds it, or delete the line if it was answered",
+            t.status.as_str(),
+            t.id
+        ),
+    ));
+}
+
 /// `ruling-without-quote`: a live task whose body, handoff or comments
 /// invoke a director ruling and quote nothing — a paraphrase wearing the
-/// director's authority. `director-gate-in-prose` rides the same pass.
+/// director's authority. `director-gate-in-prose` and `question-unheld`
+/// ride the same pass.
 pub(crate) fn check(valid: &[&Task], out: &mut Vec<Finding>) {
     let reader = Reader::new();
     for t in valid {
         if matches!(t.status, Status::Done | Status::Dropped) {
             continue;
         }
+        question_unheld(t, out);
         if let Some(reader) = &reader {
             director_gate(reader, t, out);
         }

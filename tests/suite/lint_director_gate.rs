@@ -229,3 +229,55 @@ fn lint_director_gate_reads_the_body() {
         assert!(!has(&f, Severity::Warning, code, id), "{id}: {:?}", said(id));
     }
 }
+
+/// `director-question:` holds a question only on a blocked task. On a live
+/// task that is not blocked the queue offers the work and `prime` asks
+/// nothing: a hand edit or a merge leaves that state, and it is not prose
+/// for `director-gate-in-prose` to read. `question-unheld` names it, with
+/// the call that holds the question.
+#[test]
+fn lint_question_unheld() {
+    let (_dir, root) = channel_store();
+    let asked = "verify: \"true\"\ndirector-question: Which rig runs it?\n";
+    write_task(&root, "zz-unh1", &format!("status: open\n{asked}"), "");
+    write_task(
+        &root,
+        "zz-unh2",
+        &format!("status: doing\nclaimed-by: s1\n{asked}"),
+        "\n## log\n- 2026-09-01 created\n- 2026-09-02 open\u{2192}doing \u{2014} claimed by s1\n",
+    );
+    // Held: the state the key is for.
+    write_task(
+        &root,
+        "zz-unh3",
+        &format!("status: blocked\nblocked-reason: a question for the director\n{asked}"),
+        "",
+    );
+    // History: a terminal task has no work to hold.
+    write_task(
+        &root,
+        "zz-unh4",
+        &format!("status: dropped\n{asked}"),
+        "\n## log\n- 2026-09-01 created\n- 2026-09-02 open\u{2192}dropped\n",
+    );
+
+    let f = lint_store(&load_repo(&root).unwrap());
+    let code = "question-unheld";
+    for (id, status) in [("zz-unh1", "open"), ("zz-unh2", "doing")] {
+        assert!(
+            has(&f, Severity::Warning, code, &format!("{id} `director-question:` on a task that is {status}")),
+            "{id}: {f:?}"
+        );
+        assert!(
+            has(&f, Severity::Warning, code, &format!("block {id} --director \"<question>\"")),
+            "the finding names the call that holds it: {f:?}"
+        );
+    }
+    for (id, why) in [("zz-unh3", "a blocked task holds its question"), ("zz-unh4", "terminal tasks are history")] {
+        assert!(!has(&f, Severity::Warning, code, id), "{why}: {f:?}");
+    }
+    assert!(
+        !f.iter().any(|x| x.code == "director-gate-in-prose"),
+        "one finding for one state: {f:?}"
+    );
+}

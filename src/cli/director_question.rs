@@ -22,10 +22,48 @@ pub(super) fn block_note(reason: Option<&str>, question: &str) -> String {
     }
 }
 
-/// Under the transition line of a block that holds a question: where it
-/// will surface, and the one call that releases it.
+/// Where a held question will surface, and the one call that releases it.
+pub(super) fn release(id: &str) -> String {
+    format!("prime leads with it until it is answered: reopen {id} --answer \"<their words>\"")
+}
+
+/// Under the transition line of a block that holds a question.
 pub(super) fn print_release(id: &str) {
-    println!("prime leads with it until it is answered: reopen {id} --answer \"<their words>\"");
+    println!("{}", release(id));
+}
+
+/// Under the path of a batch task filed holding a question: the state it
+/// was filed in, and the same release.
+pub(super) fn filed_line(id: &str) -> String {
+    format!("  blocked \u{2014} {REASON}; {}", release(id))
+}
+
+/// The question and the reason a task document carries, as `block` takes
+/// them: one line each, no control characters. `None` when the document
+/// holds no question.
+pub(super) fn filed(task: &crate::parse::Task) -> Result<Option<(&str, Option<&str>)>, String> {
+    let Some(question) = task.director_question.as_deref().map(str::trim) else {
+        return Ok(None);
+    };
+    let reason = task
+        .blocked_reason
+        .as_deref()
+        .map(str::trim)
+        .filter(|r| !r.is_empty());
+    for (key, value) in [
+        ("director-question", Some(question)),
+        ("blocked-reason", reason),
+    ] {
+        let Some(value) = value else { continue };
+        if value.contains('\n') {
+            return Err(format!(
+                "`{key}:` runs over a line \u{2014} on a task that holds a question for the \
+                 director it is one line, as `block` takes it"
+            ));
+        }
+        crate::cli::reject_controls(key, value, false)?;
+    }
+    Ok(Some((question, reason)))
 }
 
 /// The question a task takes to the archive when it is closed or dropped

@@ -69,6 +69,10 @@ is wrong; these are the ones no `--fix` settles:
   they are in the session; otherwise `block <id> --director "<question>"`,
   so `prime` does. A sentence that records what they already said is not
   one: give it the date, or their words in quotes.
+- `question-unheld` — a task carries `director-question:` and is not
+  blocked, so the queue offers it and `prime` asks nothing: a hand edit or
+  a merge leaves that. `block <id> --director "<question>"` holds the
+  question. If the director already answered it, delete the line.
 - `verify-path-missing` — a verify reads a file that does not exist, so the
   task cannot close until it does. If the file moved, re-point the verify.
 - `verify-shell` — a verify is legacy shell, behind the per-clone approval

@@ -6,7 +6,7 @@
 //! file or none: all validation happens before the first write. Handles
 //! never persist to disk. `--dry-run` prints the would-be files.
 
-use super::add_batch_keys::{parse_entry, refuse_unknown_keys, Entry};
+use super::add_batch_keys::{parse_entry, refuse_unknown_keys, status_refusal, Entry};
 use crate::id::{mint_unique, slugify, IdGen};
 use crate::parse::{parse_task_str, ParsedTask};
 use std::collections::BTreeMap;
@@ -33,33 +33,7 @@ pub(crate) fn run(source: &str, dry_run: bool, json: bool) -> Result<(), String>
     };
 
     let entries = split_documents(&input)?;
-
-    // Mint one id per entry (same generator across the batch, so seeded
-    // runs stay deterministic), collision-checked against disk AND the
-    // batch itself — these files don't exist yet.
-    let seed = std::env::var("MESHWORK_ID_SEED").ok();
-    let mut idgen = IdGen::from_seed_str(seed.as_deref());
-    let mut ids: Vec<String> = Vec::new();
-    for _ in &entries {
-        let id = loop {
-            let id =
-                mint_unique(&config.alias, &tasks_dir, &mut idgen).map_err(|e| e.to_string())?;
-            if !ids.contains(&id) {
-                break id;
-            }
-        };
-        ids.push(id);
-    }
-    let mut by_handle: BTreeMap<String, String> = BTreeMap::new();
-    for (entry, id) in entries.iter().zip(&ids) {
-        if let Some(h) = &entry.handle {
-            if by_handle.insert(h.clone(), id.clone()).is_some() {
-                return Err(format!(
-                    "duplicate handle `{h}` — handles are batch-local names and must be unique"
-                ));
-            }
-        }
-    }
+    let (ids, by_handle) = mint(&entries, &config.alias, &tasks_dir)?;
 
     // Resolve refs + inject defaults, then validate EVERY document before
     // writing ANY file (partial failure writes nothing).
@@ -67,6 +41,8 @@ pub(crate) fn run(source: &str, dry_run: bool, json: bool) -> Result<(), String>
     let author = super::session::author()?;
     let mut files: Vec<(std::path::PathBuf, String, String)> = Vec::new(); // (path, rel, text)
     let mut verifies: Vec<Option<String>> = Vec::new();
+    // Per task, the question it was filed holding for the director.
+    let mut questions: Vec<Option<String>> = Vec::new();
     let mut froms: Vec<String> = Vec::new();
     let mut needs = crate::cycle::Edges::new();
     let mut parents = crate::cycle::Edges::new();
@@ -89,6 +65,9 @@ pub(crate) fn run(source: &str, dry_run: bool, json: bool) -> Result<(), String>
         };
         validate_task(&root, &tasks_dir, &task, &ids)
             .map_err(|e| format!("batch task {n}: {e} — nothing written"))?;
+        let (text, question) =
+            held(entry, &task, text).map_err(|e| format!("batch task {n}: {e}"))?;
+        questions.push(question);
         verifies.push(task.verify.clone());
         froms.extend(task.discovered_from.clone());
         needs.insert(id.clone(), task.needs.clone());
@@ -105,9 +84,14 @@ pub(crate) fn run(source: &str, dry_run: bool, json: bool) -> Result<(), String>
     // §6: --dry-run prints the would-be files, writes nothing. With --json
     // the files travel inside the one envelope — never a text dump with
     // JSON appended (MW-C3, mw-0wvndqa).
+    let report = Report {
+        ids: &ids,
+        files: &files,
+        questions: &questions,
+    };
     if dry_run {
         if json {
-            emit(json, &ids, &files, true, &Afterword::default());
+            emit(json, &report, true, &Afterword::default());
         } else {
             for (_, rel, text) in &files {
                 println!("--- {rel}");
@@ -133,8 +117,73 @@ pub(crate) fn run(source: &str, dry_run: bool, json: bool) -> Result<(), String>
         }
     }
     let afterword = Afterword::read(&root, &ids, &froms, author.as_deref());
-    emit(json, &ids, &files, false, &afterword);
+    emit(json, &report, false, &afterword);
     Ok(())
+}
+
+/// One id per entry, and the ids its handles name. The generator is one
+/// across the batch, so seeded runs stay deterministic, and each id is
+/// collision-checked against disk and the batch itself, whose files do not
+/// exist yet.
+fn mint(
+    entries: &[Entry],
+    alias: &str,
+    tasks_dir: &std::path::Path,
+) -> Result<(Vec<String>, BTreeMap<String, String>), String> {
+    let seed = std::env::var("MESHWORK_ID_SEED").ok();
+    let mut idgen = IdGen::from_seed_str(seed.as_deref());
+    let mut ids: Vec<String> = Vec::new();
+    for _ in entries {
+        let id = loop {
+            let id = mint_unique(alias, tasks_dir, &mut idgen).map_err(|e| e.to_string())?;
+            if !ids.contains(&id) {
+                break id;
+            }
+        };
+        ids.push(id);
+    }
+    let mut by_handle: BTreeMap<String, String> = BTreeMap::new();
+    for (entry, id) in entries.iter().zip(&ids) {
+        if let Some(h) = &entry.handle {
+            if by_handle.insert(h.clone(), id.clone()).is_some() {
+                return Err(format!(
+                    "duplicate handle `{h}` — handles are batch-local names and must be unique"
+                ));
+            }
+        }
+    }
+    Ok((ids, by_handle))
+}
+
+/// The text a document is filed as, and the question it is filed holding.
+/// One that carries a question for the director is filed as `block
+/// --director` leaves a task, in the batch's own write: the key on an open
+/// task holds nothing. `status: blocked` with no question is refused, as
+/// every other non-open status is.
+fn held(
+    entry: &Entry,
+    task: &crate::parse::Task,
+    text: String,
+) -> Result<(String, Option<String>), String> {
+    let held =
+        super::transition::filed_held(&text, task).map_err(|e| format!("{e} — nothing written"))?;
+    match held {
+        Some(held) => {
+            let question = task.director_question.as_deref().map(str::trim);
+            Ok((held, question.map(str::to_string)))
+        }
+        None if entry.blocked => Err(status_refusal("blocked")),
+        None => Ok((text, None)),
+    }
+}
+
+/// The batch as it is reported, a row per task.
+struct Report<'a> {
+    ids: &'a [String],
+    /// (path, repo-relative path, text)
+    files: &'a [(std::path::PathBuf, String, String)],
+    /// The question each task was filed holding for the director.
+    questions: &'a [Option<String>],
 }
 
 /// What a batch that wrote its files says after listing them: the tasks in
@@ -243,23 +292,19 @@ fn warn_unresolvable_to(task: &crate::parse::Task, n: usize) {
     }
 }
 
-fn emit(
-    json: bool,
-    ids: &[String],
-    files: &[(std::path::PathBuf, String, String)],
-    dry: bool,
-    afterword: &Afterword,
-) {
+fn emit(json: bool, report: &Report, dry: bool, afterword: &Afterword) {
+    let rows = report.ids.iter().zip(report.files).zip(report.questions);
     if json {
-        let tasks: Vec<_> = ids
-            .iter()
-            .zip(files)
-            .map(|(id, (_, rel, text))| {
+        let tasks: Vec<_> = rows
+            .map(|((id, (_, rel, text)), question)| {
+                let mut task = serde_json::json!({ "id": id, "path": rel });
                 if dry {
-                    serde_json::json!({ "id": id, "path": rel, "content": text })
-                } else {
-                    serde_json::json!({ "id": id, "path": rel })
+                    task["content"] = text.as_str().into();
                 }
+                if let Some(question) = question {
+                    task["director_question"] = question.as_str().into();
+                }
+                task
             })
             .collect();
         let mut data = serde_json::json!({ "tasks": tasks, "dry_run": dry });
@@ -273,9 +318,12 @@ fn emit(
         }
         crate::cli::emit_json("add", &data);
     } else {
-        for (id, (_, rel, _)) in ids.iter().zip(files) {
+        for ((id, (_, rel, _)), question) in rows {
             println!("{id}");
             println!("  {rel}");
+            if question.is_some() {
+                println!("{}", super::director_question::filed_line(id));
+            }
         }
         for held in &afterword.in_hand {
             println!("{}", held.line());

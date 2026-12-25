@@ -1,6 +1,7 @@
 //! The frontmatter-key pass of an `add --batch` document. `handle:` comes
 //! out (it never persists); a supplied `id:` and a non-open `status:` are
-//! refused; the flag's name for a slot is rewritten to its schema key;
+//! refused, `blocked` being left for the caller to refuse or file once the
+//! task is parsed; the flag's name for a slot is rewritten to its schema key;
 //! values are normalized to what the flags would write; and every key the
 //! schema does not know is collected, so one refusal names them all.
 
@@ -13,8 +14,20 @@ pub(super) struct Entry {
     /// schema spelling, refs unresolved.
     pub(super) fm: String,
     pub(super) body: String,
+    /// The document said `status: blocked`. The line is not in `fm`: a
+    /// task is filed blocked only by the question it holds for the
+    /// director, and whether it holds one is read from its parse.
+    pub(super) blocked: bool,
     /// Keys neither the schema nor `SPELLINGS` knows, as written.
     unknown: Vec<String>,
+}
+
+/// The refusal of a `status:` a batch does not file.
+pub(super) fn status_refusal(value: &str) -> String {
+    format!(
+        "status: {value} — a batch files open tasks; start, block, \
+         close and drop are the only ways to any other status"
+    )
 }
 
 /// Input names read as a schema key: the flag that fills the same slot
@@ -33,6 +46,7 @@ const LIST_KEYS: &[&str] = &["labels", "needs", "relates", "docs"];
 
 pub(super) fn parse_entry(fm: &str, body: &str) -> Result<Entry, String> {
     let mut handle = None;
+    let mut blocked = false;
     let mut kept = String::new();
     let mut unknown = Vec::new();
     // Schema key → the spelling that first wrote it in this task.
@@ -86,14 +100,16 @@ pub(super) fn parse_entry(fm: &str, body: &str) -> Result<Entry, String> {
         seen.push((key, written));
         // A batch files open tasks: close is the one door to done, drop to
         // dropped, start and block to the rest — each writes the log line a
-        // bare status never gets.
+        // bare status never gets. `blocked` waits for the parse: beside a
+        // question for the director it is the state the batch files.
         if key == "status" {
-            let value = rest.trim().trim_matches(['"', '\'']);
-            if value != "open" {
-                return Err(format!(
-                    "status: {value} — a batch files open tasks; start, block, \
-                     close and drop are the only ways to any other status"
-                ));
+            match rest.trim().trim_matches(['"', '\'']) {
+                "open" => {}
+                "blocked" => {
+                    blocked = true;
+                    continue;
+                }
+                value => return Err(status_refusal(value)),
             }
         }
         // `add --docs` takes scalar links and writes the sequence form; the
@@ -114,6 +130,7 @@ pub(super) fn parse_entry(fm: &str, body: &str) -> Result<Entry, String> {
         handle,
         fm: kept,
         body: body.to_string(),
+        blocked,
         unknown,
     })
 }

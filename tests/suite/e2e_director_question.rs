@@ -316,3 +316,140 @@ fn verify_waits_on_the_director_answered_line() {
     let closed = run(&["close", &id]);
     assert!(closed.contains("verify exit 0"), "{closed}");
 }
+
+/// A batch task that carries `director-question:` is filed held: its file
+/// is, byte for byte, what `block --director` leaves of the same task
+/// filed without the key, and it is written with the rest of the batch.
+/// The reads hold the question from there: the queue passes over the
+/// task, `blocked` and `prime` carry the question, and an answer releases
+/// it.
+#[test]
+fn batch_files_a_held_question() {
+    let (g, repo) = git_repo("work");
+    init_store(&repo);
+    let day = "2026-08-02";
+    let question = "Ship 250ms or keep 1500ms?";
+    let batch = |name: &str, text: &str, flags: &[&str]| {
+        let path = g.path().join(name);
+        std::fs::write(&path, text).unwrap();
+        on_day(&repo, day, None, &[&["add", "--batch", path.to_str().unwrap()], flags].concat())
+    };
+    let doc = |keys: &str| {
+        format!("---\ntitle: Decide the default\nverify: contains out.txt ruled\n{keys}---\nTwo defaults stand.\n")
+    };
+
+    let asked = format!("director-question: {question}\n");
+    let out = batch("held.md", &format!("{}---\ntitle: Up next\nverify: \"true\"\n---\n", doc(&asked)), &[]);
+    let lines: Vec<&str> = out.lines().collect();
+    assert_eq!(lines.len(), 5, "a task with no question says nothing more:\n{out}");
+    let (held, next) = (lines[0], lines[3]);
+    assert_eq!(
+        lines[2],
+        format!(
+            "  blocked \u{2014} a question for the director; prime leads with it until it is \
+             answered: reopen {held} --answer \"<their words>\""
+        ),
+        "{out}"
+    );
+
+    // Three days on, in another session.
+    let ready = on_day(&repo, "2026-08-05", None, &["ready"]);
+    assert_eq!(ready, format!("{next}  Up next  (ready 3d)\n"), "the queue passes over it");
+    let blocked = on_day(&repo, "2026-08-05", None, &["blocked"]);
+    assert!(blocked.contains(held) && blocked.contains(&format!("  director: {question}\n")), "{blocked}");
+    let prime = on_day(&repo, "2026-08-05", Some(S2), &["prime"]);
+    let top = line_at(&prime, &format!("{PUT_TO_DIRECTOR} (1) \u{2014} {RECORDS_THE_REPLY}"));
+    let rows: Vec<&str> = prime.lines().collect();
+    assert_eq!(rows[top + 1], format!("- {held} [3d] {question}"), "{prime}");
+    assert_eq!(rows[top + 2], format!("next \u{2192} {next} Up next"), "{prime}");
+    let lint = stdout_of(&meshwork(&repo).arg("lint").assert());
+    assert!(!lint.contains("question-unheld") && !lint.contains("director-gate"), "{lint}");
+
+    // A plain reopen is refused, as it is for a task the verb blocked; the
+    // director's words release it.
+    let refused = stderr_of(&meshwork(&repo).args(["reopen", held]).assert().failure());
+    assert!(refused.contains("it holds a question for the director"), "{refused}");
+    let out = on_day(&repo, "2026-08-06", Some(S2), &["reopen", held, "--answer", "250ms"]);
+    assert_eq!(out, format!("{held} blocked\u{2192}open \u{2014} director answered\n"));
+    let text = file_text(&repo, held);
+    assert!(text.contains("status: open\n") && !text.contains("director-question:"), "{text}");
+
+    // The twin of each form a batch can write the hold in: the same task
+    // filed with no hold, then blocked by the verb.
+    let reason = "two defaults stand";
+    let forms: [(&str, String, Vec<&str>); 4] = [
+        ("the key alone", asked.clone(), vec!["--director", question]),
+        ("the status the key implies", format!("status: blocked\n{asked}"), vec!["--director", question]),
+        (
+            "a reason beside it",
+            format!("blocked-reason: {reason}\n{asked}"),
+            vec!["--reason", reason, "--director", question],
+        ),
+        (
+            "a question YAML would misread",
+            "director-question: \"Which: 250ms, or 1500ms?\"\n".to_string(),
+            vec!["--director", "Which: 250ms, or 1500ms?"],
+        ),
+    ];
+    for (n, (form, keys, block)) in forms.iter().enumerate() {
+        let held = first_line(&batch(&format!("form-{n}.md"), &doc(keys), &[]));
+        let twin = first_line(&batch("plain.md", &doc(""), &[]));
+        on_day(&repo, day, None, &[&["block", twin.as_str()], block.as_slice()].concat());
+        assert_eq!(file_text(&repo, &held), file_text(&repo, &twin).replace(&twin, &held), "{form}");
+    }
+
+    // A program reads the hold from `--json`, and a preview shows the file.
+    let out = batch("json.md", &format!("{}{}", doc(&asked), doc("")), &["--json"]);
+    let json: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(json["data"]["tasks"][0]["director_question"], question, "{out}");
+    assert!(json["data"]["tasks"][1].get("director_question").is_none(), "{out}");
+    let preview = batch("preview.md", &doc(&asked), &["--dry-run"]);
+    assert!(preview.contains("status: blocked\n") && preview.contains("open\u{2192}blocked"), "{preview}");
+
+    // A question the verb would refuse is refused here, and the whole batch
+    // with it; so is a hold with no question to put.
+    let before = crate::common::file_inventory(&repo);
+    for (keys, said) in [
+        ("director-question: |\n  Ship 250ms,\n  or keep 1500ms?\n", "director-question"),
+        ("status: blocked\n", "status: blocked"),
+        ("status: blocked\ndirector-question: \"\"\n", "status: blocked"),
+    ] {
+        let path = g.path().join("refused.md");
+        std::fs::write(&path, format!("{}{}", doc(""), doc(keys))).unwrap();
+        let refused = meshwork(&repo).args(["add", "--batch", path.to_str().unwrap()]).assert().failure();
+        let err = stderr_of(&refused);
+        assert!(err.contains("batch task 2") && err.contains(said), "{keys:?}: {err}");
+        assert_eq!(before, crate::common::file_inventory(&repo), "{keys:?}: nothing written");
+    }
+}
+
+/// The key on a task that is not blocked: what a hand edit or a merge
+/// leaves, and what a batch wrote before it filed such a task blocked.
+/// `lint` names it, and the call its finding gives holds the question.
+#[test]
+fn lint_names_a_question_nothing_holds() {
+    let (_g, repo) = git_repo("work");
+    init_store(&repo);
+    let id = add_task(&repo, "Decide the default");
+    let path = task_file(&repo, &id);
+    let text = std::fs::read_to_string(&path).unwrap();
+    let keyed = text.replacen("status: open\n", "status: open\ndirector-question: Ship 250ms?\n", 1);
+    assert_ne!(keyed, text);
+    std::fs::write(&path, keyed).unwrap();
+
+    let finding = format!("warning[question-unheld] {id}: `director-question:` on a task that is open");
+    let call = format!("`block {id} --director \"<question>\"` holds it");
+    for args in [vec!["lint"], vec!["lint", "--explain", "question-unheld"]] {
+        let out = stdout_of(&meshwork(&repo).args(&args).assert().success());
+        assert!(out.contains(&finding) && out.contains(&call), "{args:?}:\n{out}");
+    }
+    let prime = stdout_of(&meshwork(&repo).arg("prime").assert().success());
+    assert!(!prime.contains(PUT_TO_DIRECTOR), "nothing holds it yet:\n{prime}");
+
+    meshwork(&repo).args(["block", &id, "--director", "Ship 250ms?"]).assert().success();
+    let lint = stdout_of(&meshwork(&repo).arg("lint").assert().success());
+    assert!(!lint.contains("question-unheld"), "{lint}");
+    let prime = stdout_of(&meshwork(&repo).arg("prime").assert().success());
+    assert!(prime.contains(PUT_TO_DIRECTOR), "{prime}");
+    assert_eq!(file_text(&repo, &id).matches("director-question:").count(), 1);
+}
