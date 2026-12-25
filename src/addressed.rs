@@ -219,12 +219,14 @@ pub fn answered_suffix(answer: Option<&Answer>, sep: &str) -> String {
 }
 
 /// The portfolio union as the read-time join sees it: every store the
-/// registry resolves, or `None` when there is no registry to resolve
-/// (quiet by rule — absent repos simply contribute nothing).
+/// registry resolves and this binary can read, or `None` when there is no
+/// registry to resolve (quiet by rule — an absent repo, or one whose store
+/// does not load, simply contributes nothing, and takes no other repo's
+/// asks with it).
 #[must_use]
 pub fn union() -> Option<Vec<RepoStore>> {
     let registry = crate::registry::quiet_load().ok()??;
-    let (stores, _skipped) = crate::registry::load_stores(&registry).ok()?;
+    let (stores, _skipped) = crate::registry::load_readable_stores(&registry);
     Some(stores)
 }
 

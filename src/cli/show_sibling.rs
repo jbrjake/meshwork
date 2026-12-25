@@ -21,7 +21,9 @@ pub(super) fn owner_of(root: &Path, id: &str) -> Option<(RepoStore, String)> {
         return None;
     }
     let registry = crate::registry::quiet_load().ok()??;
-    let (stores, _) = crate::registry::load_stores(&registry).ok()?;
+    // The stores that load: a sibling this binary cannot read hides only
+    // its own tasks.
+    let (stores, _) = crate::registry::load_readable_stores(&registry);
     stores
         .into_iter()
         .find(|s| repo_part.map_or(s.config.alias == prefix, |repo| s.repo == repo))

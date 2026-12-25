@@ -356,3 +356,43 @@ fn prime_leads_with_a_stale_ask() {
     );
     assert_eq!(at(&beta, &portfolio, &["prime"]), prime, "computed per render, no state");
 }
+
+/// An ask is read from the store that holds it, and a third store this
+/// binary cannot read — one on a format a newer release writes — takes
+/// nothing of it away: the addressee's `ready`, `prime` and `asks` still
+/// carry the ask, and `show <repo>#<id>` still reads it. The store that
+/// does not load is the only thing missing.
+#[test]
+fn asks_survive_a_sibling_store_that_does_not_load() {
+    let (dir, portfolio) = portfolio_fixture();
+    let alpha = dir.path().join("alpha");
+    let beta = dir.path().join("beta");
+    write_ask(&alpha, "az-a5k060", "beta", "2026-08-17");
+    let carried = |when: &str| {
+        for verb in ["ready", "prime", "asks"] {
+            let out = at(&beta, &portfolio, &[verb]);
+            assert!(out.contains("alpha#az-a5k060"), "{when}: {verb} carries the ask:\n{out}");
+        }
+        let shown = at(&beta, &portfolio, &["show", "alpha#az-a5k060"]);
+        assert!(shown.contains("Ask az-a5k060 of beta"), "{when}: show reads it:\n{shown}");
+    };
+    carried("every store loads");
+
+    // gamma is registered and now has a checkout, on a format from the future.
+    let gamma = dir.path().join("gamma");
+    std::fs::create_dir_all(&gamma).unwrap();
+    git(&gamma, &["init", "-q"]);
+    init_store(&gamma);
+    let config = gamma.join("docs/meshwork/config.toml");
+    let text = std::fs::read_to_string(&config).unwrap();
+    assert!(text.contains("format = 2\n"), "{text}");
+    std::fs::write(&config, text.replace("format = 2\n", "format = 99\n")).unwrap();
+    let union = meshwork(&beta)
+        .env("MESHWORK_PORTFOLIO", &portfolio)
+        .args(["portfolio", "q", "SELECT count(*) FROM tasks"])
+        .assert()
+        .failure();
+    assert!(stderr_of(&union).contains("format 99"), "gamma does not load: {}", stderr_of(&union));
+
+    carried("one sibling does not load");
+}
