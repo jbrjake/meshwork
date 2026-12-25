@@ -182,9 +182,14 @@ pub(crate) fn why(args: &super::transition::IdArg, json: bool) -> Result<(), Str
 
     // Placement is the other half of "why is this not next": the frontier
     // says what blocks it, the graph row says where it stands once nothing
-    // does.
-    let resolved: Vec<crate::registry::ForeignTask> = foreign.values().cloned().collect();
-    let (rows, coverage) = placement_rows(&store, &resolved, registry.as_ref())?;
+    // does. A blocked task's answer prints none, so the union it is
+    // counted over is read only for the answers that carry one.
+    let (rows, coverage) = if json || frontier.is_empty() {
+        let resolved: Vec<crate::registry::ForeignTask> = foreign.values().cloned().collect();
+        placement_rows(&store, &resolved, registry.as_ref())
+    } else {
+        (Vec::new(), Coverage::ALONE)
+    };
     let row = rows.iter().find(|r| r.id == args.id);
 
     if json {
@@ -248,30 +253,34 @@ struct Coverage {
     registered: usize,
 }
 
+impl Coverage {
+    /// The store alone.
+    const ALONE: Self = Self {
+        read: 1,
+        registered: 1,
+    };
+}
+
 /// The graph rows a placement is read from. With a registry that holds
 /// this repo they are the union's, so what other stores wait on counts;
 /// otherwise the store's own, over the foreign rows the frontier resolved
-/// — the query session's inputs.
+/// — the query session's inputs. `why` answers for this store, so a
+/// sibling that does not load is one of the registered stores the count
+/// was not over, and never a reason to answer nothing.
 fn placement_rows(
     store: &RepoStore,
     foreign: &[crate::registry::ForeignTask],
     registry: Option<&crate::registry::Registry>,
-) -> Result<(Vec<crate::graph::GraphRow>, Coverage), String> {
+) -> (Vec<crate::graph::GraphRow>, Coverage) {
     if let Some(registry) = registry {
-        let (union, _skipped) = crate::registry::load_stores(registry)?;
+        let (union, _skipped) = crate::registry::load_readable_stores(registry);
         if let Some((rows, read)) = crate::graph::rows_in_union(registry, store, &union) {
             let registered = registry.entries.len();
-            return Ok((rows, Coverage { read, registered }));
+            return (rows, Coverage { read, registered });
         }
     }
     let rows = crate::graph::compute(std::slice::from_ref(store), foreign);
-    Ok((
-        rows,
-        Coverage {
-            read: 1,
-            registered: 1,
-        },
-    ))
+    (rows, Coverage::ALONE)
 }
 
 /// The graph row's placement columns, numbers as the view carries them,

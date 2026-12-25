@@ -355,6 +355,24 @@ pub struct SkippedRepo {
 /// A checkout whose store exists but fails to load — its tasks silently
 /// missing from the union would misreport the portfolio.
 pub fn load_stores(registry: &Registry) -> Result<(Vec<RepoStore>, Vec<SkippedRepo>), String> {
+    let (stores, skipped) = load_readable_stores(registry);
+    match skipped.iter().find(|s| s.reason == UNREADABLE) {
+        Some(broken) => Err(format!("{}: {}", broken.repo, broken.detail)),
+        None => Ok((stores, skipped)),
+    }
+}
+
+/// The reason a store that is present and does not load is skipped for.
+const UNREADABLE: &str = "unreadable";
+
+/// As [`load_stores`], for a verb that answers for one store and reads the
+/// others only to count over them: a store that is present and does not
+/// load is skipped with the absent ones, reason `unreadable`, and is no
+/// error. A sibling on a format this binary does not read is the ordinary
+/// case of projects that pin different releases, and the caller says how
+/// many stores its count is over.
+#[must_use]
+pub fn load_readable_stores(registry: &Registry) -> (Vec<RepoStore>, Vec<SkippedRepo>) {
     let mut stores = Vec::new();
     let mut skipped = Vec::new();
     for entry in &registry.entries {
@@ -384,10 +402,14 @@ pub fn load_stores(registry: &Registry) -> Result<(Vec<RepoStore>, Vec<SkippedRe
                 reason: "no-store",
                 detail: format!("{} is not a meshwork store", p.display()),
             }),
-            Err(e) => return Err(format!("{}: {e}", entry.name)),
+            Err(e) => skipped.push(SkippedRepo {
+                repo: entry.name.clone(),
+                reason: UNREADABLE,
+                detail: e.to_string(),
+            }),
         }
     }
-    Ok((stores, skipped))
+    (stores, skipped)
 }
 
 /// Absolute values pass through; `~`/`~/…` expand against HOME; anything

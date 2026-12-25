@@ -8,7 +8,7 @@ one table. A field lookup with `q` and a `search` are in SKILL.md.
 |---|---|
 | What can be worked now? | `ready`. `--all` lifts the cap; `--cat <prefix>`, `--label <l>`, `--under <id>` and `--for <repo>` scope it. A row ends `(ready 12d)` once the task has been ready a day: since its last blocker closed, not since it was filed. |
 | What became ready, and when? | `q "SELECT id, ready_since FROM attention WHERE ready_since IS NOT NULL ORDER BY ready_since"`. |
-| Why is this task not ready? | `why <id>`: its open blockers, its placement, an umbrella's hidden live children. Where the line ends `over N stores`, `unlocks` counts the tasks of other stores that wait on it; `q` over `graph` counts this store's alone. |
+| Why is this task not ready? | `why <id>`: its open blockers, its placement, an umbrella's hidden live children. Where the line ends `over N stores`, `unlocks` counts the tasks of other stores that wait on it; `q` over `graph` counts this store's alone. `over N of M stores` leaves out a registered repo with no checkout here, or one whose store this binary cannot read. |
 | What is blocked, and on what? | `blocked`. |
 | What is waiting on the director? | `blocked` prints each held question under its task, and `prime` leads with them. In SQL: `q "SELECT id, director_question FROM tasks WHERE director_question IS NOT NULL"`. |
 | What sits under this task? | `tree <id>`. |

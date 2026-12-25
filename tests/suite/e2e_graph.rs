@@ -401,3 +401,46 @@ fn why_counts_what_other_stores_wait_on() {
     let graph = prime.lines().find(|l| l.starts_with("- graph:")).unwrap_or_else(|| panic!("{prime}"));
     assert!(graph.contains(&format!("unlocks most {local} (1)")), "{graph}");
 }
+
+/// `why` is a verb of one store. A sibling the union cannot load — a store
+/// on a format this binary does not read, as a project that pins a newer
+/// release has — costs the placement its count of that store and nothing
+/// more: `why` answers from its own store, and the line says how many of
+/// the registered stores it was counted over. A blocked task's answer has
+/// no placement in it and reads no other store at all. The verbs that
+/// answer for the union still refuse a store they cannot read.
+#[test]
+fn why_answers_when_a_sibling_store_does_not_load() {
+    let (dir, portfolio) = portfolio_fixture();
+    let alpha = dir.path().join("alpha");
+    let beta = dir.path().join("beta");
+    let add = |extra: &[&str]| {
+        first_line(&at(&beta, &portfolio, &[&["add", "Work in beta", "--verify", "true"], extra].concat()))
+    };
+    let ready = add(&[]);
+    let waiting = add(&["--needs", &ready]);
+    let whole = at(&beta, &portfolio, &["why", &ready]);
+    assert!(whole.contains("over 2 of 3 stores"), "{whole}");
+
+    let config = alpha.join("docs/meshwork/config.toml");
+    let text = std::fs::read_to_string(&config).unwrap();
+    assert!(text.contains("alias = \"az\"\n"), "{text}");
+    std::fs::write(&config, text.replace("alias = \"az\"\n", "alias = \"az\"\nformat = 99\n")).unwrap();
+
+    let why = |args: &[&str]| meshwork(&beta).env("MESHWORK_PORTFOLIO", &portfolio).args(args).assert();
+    let answered = why(&["why", &ready]).success();
+    let text = stdout_of(&answered);
+    assert!(text.contains("nothing blocking"), "{text}");
+    assert!(text.contains("unlocks 1 (depth 1)"), "its own store's edges: {text}");
+    assert!(text.contains("over 1 of 3 stores"), "{text}");
+    assert_eq!(stderr_of(&answered), "", "a sibling's trouble is not this verb's to report");
+    let json: serde_json::Value =
+        serde_json::from_str(&stdout_of(&why(&["why", &ready, "--json"]).success())).unwrap();
+    assert_eq!(json["data"]["placement"]["stores"], 1, "{json}");
+
+    let blocked = stdout_of(&why(&["why", &waiting]).success());
+    assert!(blocked.contains(&format!("{waiting} blocked by 1:")), "{blocked}");
+
+    let union = stderr_of(&why(&["portfolio", "q", "SELECT count(*) FROM tasks"]).failure());
+    assert!(union.contains("alpha") && union.contains("format 99"), "{union}");
+}
