@@ -71,45 +71,91 @@ fn doc_missing_exempts_own_deliverable() {
     );
 }
 
+/// A store in a repository, as a clone has it: approvals are read only
+/// where git can say it tracks none of them, and the ignore `init` writes
+/// is what keeps `add -A` from committing them.
+fn clone_store() -> (tempfile::TempDir, std::path::PathBuf) {
+    let (dir, root) = channel_store();
+    crate::common::git(&root, &["init", "-q"]);
+    crate::common::git(&root, &["config", "user.name", "Fixture User"]);
+    crate::common::git(&root, &["config", "user.email", "fixture@example.invalid"]);
+    let cache = root.join("docs/meshwork/.cache");
+    std::fs::create_dir_all(&cache).unwrap();
+    std::fs::write(cache.join(".gitignore"), "*\n!.gitignore\n").unwrap();
+    (dir, root)
+}
+
+fn commit_all(root: &std::path::Path, message: &str) {
+    crate::common::git(root, &["add", "-A"]);
+    crate::common::git(root, &["commit", "-q", "-m", message]);
+}
+
+fn changed_since_approval(root: &std::path::Path) -> Vec<String> {
+    lint_store(&load_repo(root).unwrap())
+        .into_iter()
+        .filter(|x| x.code == "verify-changed-since-approval")
+        .map(|x| format!("{} {}", x.subject, x.message))
+        .collect()
+}
+
+/// mw-yyf1bab: a verify edited after this clone approved it is the
+/// silent-weakening attack — lint shows approved-vs-current instead of
+/// leaving the change to a close-time prompt the operator clicks through.
+#[test]
+fn verify_changed_since_approval() {
+    let (_dir, root) = clone_store();
+    let file = root.join("docs/meshwork/zz-chg1-weakened.md");
+    let task = |status: &str, verify: &str| {
+        format!("---\nid: zz-chg1\ntitle: Weakened\nstatus: {status}\nverify: {verify:?}\n---\n")
+    };
+    std::fs::write(&file, task("open", "run cargo test real::gate")).unwrap();
+    commit_all(&root, "approved text");
+    meshwork::trust::record_approval(&root, "zz-chg1", "run cargo test real::gate").unwrap();
+    let clean = changed_since_approval(&root);
+    assert!(clean.is_empty(), "matching approval stays silent: {clean:?}");
+
+    std::fs::write(&file, task("open", "true")).unwrap();
+    commit_all(&root, "weakened");
+    let found = changed_since_approval(&root);
+    // The diff is the finding: both what was approved and what stands now.
+    let [said] = found.as_slice() else {
+        panic!("one finding: {found:?}");
+    };
+    assert!(said.starts_with("zz-chg1 "), "{said}");
+    assert!(said.contains("approved: `run cargo test real::gate`"), "{said}");
+    assert!(said.contains("now: `true`"), "{said}");
+
+    // Terminal tasks are history — an old approval mismatch is not noise.
+    std::fs::write(&file, task("done", "true")).unwrap();
+    commit_all(&root, "closed");
+    let done = changed_since_approval(&root);
+    assert!(done.is_empty(), "terminal tasks stay silent: {done:?}");
+}
+
 /// A verify rewritten by hand on this clone — uncommitted in the tree —
 /// is not a silent weakening arriving from elsewhere. The finding waits
 /// until the differing text arrives by commit; the close gate is untouched.
 #[test]
 fn verify_changed_since_approval_quiet_when_dirty() {
-    let (_dir, root) = channel_store();
-    crate::common::git(&root, &["init", "-q"]);
-    crate::common::git(&root, &["config", "user.name", "Fixture User"]);
-    crate::common::git(&root, &["config", "user.email", "fixture@example.invalid"]);
+    let (_dir, root) = clone_store();
     let file = root.join("docs/meshwork/zz-chg2-weakened.md");
     let task = |verify: &str| {
         format!("---\nid: zz-chg2\ntitle: Weakened\nstatus: open\nverify: {verify:?}\n---\n")
     };
     std::fs::write(&file, task("run cargo test real::gate")).unwrap();
-    crate::common::git(&root, &["add", "-A"]);
-    crate::common::git(&root, &["commit", "-q", "-m", "approved text"]);
+    commit_all(&root, "approved text");
     meshwork::trust::record_approval(&root, "zz-chg2", "run cargo test real::gate").unwrap();
 
     // The hand-edit sits uncommitted: this clone wrote it, no finding.
     std::fs::write(&file, task("true")).unwrap();
-    let dirty = lint_store(&load_repo(&root).unwrap());
-    assert!(
-        !dirty
-            .iter()
-            .any(|x| x.code == "verify-changed-since-approval"),
-        "an uncommitted edit is this clone's own: {dirty:?}"
-    );
+    let dirty = changed_since_approval(&root);
+    assert!(dirty.is_empty(), "an uncommitted edit is this clone's own: {dirty:?}");
 
     // Committed, the differing text is an arrival to review.
-    crate::common::git(&root, &["add", "-A"]);
-    crate::common::git(&root, &["commit", "-q", "-m", "weakened"]);
-    let committed = lint_store(&load_repo(&root).unwrap());
+    commit_all(&root, "weakened");
+    let committed = changed_since_approval(&root);
     assert!(
-        has(
-            &committed,
-            Severity::Warning,
-            "verify-changed-since-approval",
-            "zz-chg2"
-        ),
+        matches!(committed.as_slice(), [said] if said.starts_with("zz-chg2 ")),
         "{committed:?}"
     );
 }

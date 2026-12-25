@@ -82,6 +82,13 @@ is wrong; these are the ones no `--fix` settles:
   that has the runner, or name one for this clone: `references/runners.md`.
   On `docs/meshwork/.cache/runners.toml` itself, the file does not read
   and no `run` goes anywhere until it is mended.
+- `cache-tracked` — an error: git tracks this clone's approvals
+  (`.cache/trusted-verifies`) or its runners (`.cache/runners.toml`), so
+  the file came by a commit and is not read. It approves nothing, or
+  routes no `run`. Run the `git rm` the finding names and commit: it
+  deletes the file, which `git rm --cached` would leave on disk to be
+  read as the clone's own. Then approve again at `close --approve`, or
+  write the clone's runners again from `references/runners.md`.
 
 ## Hand-edits
 

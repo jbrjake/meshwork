@@ -1,11 +1,13 @@
 //! Runners (DESIGN §12b Runners, MW-E7): the places a `run` may execute.
 //! The clone names them in `docs/meshwork/.cache/runners.toml`, beside the
-//! approvals and for their reason — per-clone state cannot arrive by
-//! merge, and a merged file must never choose where the tree is sent. The
-//! machine the binary is on is a runner too, named `here`: it is described
+//! approvals and for their reason: a merged file must never choose where
+//! the tree is sent. The machine the binary is on is a runner too, named
+//! `here`: it is described
 //! from the build target and the system's version file, with no process
-//! spawned, and it is tried last. Nothing in this module spawns anything.
-//! It says what the clone has and which runner a `run` goes to.
+//! spawned, and it is tried last. Nothing in this module spawns a runner.
+//! It says what the clone has and which runner a `run` goes to, and it
+//! asks git one thing first: a file that git tracks came by a commit, is
+//! not the clone's, and is refused ([`foreign`]).
 
 use crate::verify_on::{Arch, On, Version};
 use serde::Deserialize;
@@ -156,13 +158,21 @@ struct Entry {
     timeout: Option<u64>,
 }
 
+/// The clone's file, repo-relative, as every message names it.
+pub const FILE: &str = "docs/meshwork/.cache/runners.toml";
+
 /// Where the clone names its runners.
 #[must_use]
 pub fn file_path(root: &Path) -> PathBuf {
-    root.join("docs")
-        .join("meshwork")
-        .join(".cache")
-        .join("runners.toml")
+    root.join(FILE)
+}
+
+/// Why the file under `root` is not the clone's own, when it is not: git
+/// tracks it, or could not say. `None` for the clone's own file and where
+/// there is none.
+#[must_use]
+pub fn foreign(root: &Path) -> Option<String> {
+    crate::provenance::clone_own(root, FILE).err()
 }
 
 /// The runners a file names, in its order. Every entry is read or none
@@ -213,15 +223,15 @@ pub fn parse_file(text: &str) -> Result<Vec<Runner>, String> {
 /// file's, then `here`. No file is no runner but `here`.
 ///
 /// # Errors
-/// A file that is there and cannot be read whole — refused, never
-/// skipped, with the file's path.
+/// A file that is there and is not the clone's own, or cannot be read
+/// whole — refused, never skipped, with the file's path.
 pub fn load(root: &Path) -> Result<Vec<Runner>, String> {
+    if let Some(why) = foreign(root) {
+        return Err(format!("{FILE} is not read, and no run is routed: {why}"));
+    }
     let path = file_path(root);
     let refused = |why: String| {
-        format!(
-            "docs/meshwork/.cache/runners.toml does not read, and no run is routed until it \
-             is mended \u{2014} {why}"
-        )
+        format!("{FILE} does not read, and no run is routed until it is mended \u{2014} {why}")
     };
     let mut runners = match std::fs::read_to_string(&path) {
         Ok(text) => parse_file(&text).map_err(refused)?,

@@ -11,6 +11,9 @@
 //! the net to the delivered group; it never exempts a commit. No merge
 //! style is forced on contributors. Local refs only, zero network
 //! (MW-J6); when git cannot answer, degrade toward gating, never trust.
+//!
+//! The same question is asked of the clone's own state: [`clone_own`]
+//! says whether a file under `.cache/` came by a commit.
 
 use std::collections::HashSet;
 use std::path::Path;
@@ -131,6 +134,115 @@ fn landing_merge(root: &Path, commit: &str, merges: &[String]) -> Result<String,
 fn merge_offender(root: &Path, merge: &str) -> Result<Option<String>, String> {
     let delta = git_lines(root, &["diff", "--name-only", &format!("{merge}^1"), merge])?;
     Ok(delta.into_iter().find(|p| !p.starts_with(STORE_PREFIX)))
+}
+
+/// Is the file at `rel`, a path under the gitignored `.cache/`, this
+/// clone's own? Per-clone state is trusted because no merge delivers it,
+/// and the ignore that keeps it out stops `git add`, never `git add -f`:
+/// a tracked file is checked out by a merge whatever the ignore says. So
+/// the file is the clone's own only while git tracks nothing that is the
+/// file or a step on the way to it from the root.
+///
+/// The question is put to the filesystem, never to a name. A filesystem
+/// that folds case opens `RUNNERS.TOML` and `me\u{17f}hwork/` as the
+/// names the binary reads, and git holds each as a path of its own; a
+/// tracked link or submodule may stand where a directory is expected.
+/// Every tracked path is therefore resolved to its directory entry and
+/// held against the entries of the route. A file that is not there has
+/// nothing to refuse, and no process is spawned for it.
+///
+/// # Errors
+/// Why the file is not read: git tracks a path on the route, named as git
+/// spells it with the `git rm` that removes it; or git could not say.
+pub fn clone_own(root: &Path, rel: &str) -> Result<(), String> {
+    if std::fs::symlink_metadata(root.join(rel)).is_err() {
+        return Ok(());
+    }
+    let route = route(root, rel);
+    let unsaid = |why: String| format!("git could not say whether it is tracked ({why})");
+    let out = Command::new("git")
+        .args(["ls-files", "-z", "--", ":(top)"])
+        .current_dir(root)
+        .output()
+        .map_err(|e| unsaid(format!("git ls-files: {e}")))?;
+    if !out.status.success() {
+        return Err(unsaid(
+            String::from_utf8_lossy(&out.stderr).trim().to_string(),
+        ));
+    }
+    let tracked = out
+        .stdout
+        .split(|b| *b == 0)
+        .filter(|path| !path.is_empty())
+        .find(|path| entry(&root.join(tracked_path(path))).is_some_and(|e| route.contains(&e)));
+    match tracked {
+        None => Ok(()),
+        Some(path) => {
+            let named: String = String::from_utf8_lossy(path).escape_default().collect();
+            let what = if named == rel {
+                "it".to_string()
+            } else {
+                format!("{named}, which is the file or a step on the way to it")
+            };
+            Err(format!(
+                "git tracks {what}, so it came by a commit and is not this clone's own \
+                 \u{2014} `git rm {named}` removes it"
+            ))
+        }
+    }
+}
+
+/// The directory entries that lead from `root` to the file at `rel`: each
+/// step of the path, and the file that a link among them ends at.
+fn route(root: &Path, rel: &str) -> Vec<Entry> {
+    let mut held = Vec::new();
+    let mut at = root.to_path_buf();
+    for step in rel.split('/') {
+        at.push(step);
+        held.extend(entry(&at));
+    }
+    held.extend(
+        std::fs::canonicalize(&at)
+            .ok()
+            .and_then(|real| entry(&real)),
+    );
+    held
+}
+
+/// One directory entry, as the filesystem tells two apart: the device and
+/// inode of what the path names, a link counted as itself.
+#[cfg(unix)]
+type Entry = (u64, u64);
+
+#[cfg(unix)]
+fn entry(path: &Path) -> Option<Entry> {
+    use std::os::unix::fs::MetadataExt;
+    std::fs::symlink_metadata(path)
+        .ok()
+        .map(|m| (m.dev(), m.ino()))
+}
+
+/// A path as `git ls-files -z` printed it: bytes, which are the name.
+#[cfg(unix)]
+fn tracked_path(bytes: &[u8]) -> std::path::PathBuf {
+    use std::os::unix::ffi::OsStrExt;
+    std::ffi::OsStr::from_bytes(bytes).into()
+}
+
+/// One directory entry where the system gives no device and inode: the
+/// open file, which a link is followed to. A tracked link that ends on
+/// the route is then read as a step of it.
+#[cfg(not(unix))]
+type Entry = same_file::Handle;
+
+#[cfg(not(unix))]
+fn entry(path: &Path) -> Option<Entry> {
+    same_file::Handle::from_path(path).ok()
+}
+
+#[cfg(not(unix))]
+fn tracked_path(bytes: &[u8]) -> std::path::PathBuf {
+    String::from_utf8_lossy(bytes).into_owned().into()
 }
 
 fn is_merge(root: &Path, commit: &str) -> Result<bool, String> {

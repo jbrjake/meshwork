@@ -15,6 +15,8 @@ fn verify_no_runner() {
     let mw = root.join("docs/meshwork");
     std::fs::create_dir_all(mw.join(".cache")).unwrap();
     std::fs::write(mw.join("config.toml"), "alias = \"zz\"\n").unwrap();
+    // The clone's runners are read where git can say it tracks none of them.
+    crate::common::git(&root, &["init", "-q"]);
     let mine = meshwork::runner::here().description.platform;
     let cases = [
         ("zz-nr00001", "open", "run on=windows cargo test a::".to_string(), true),

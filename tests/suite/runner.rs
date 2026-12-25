@@ -4,6 +4,7 @@
 
 use meshwork::runner::{
     candidates, choose, here, load, os_release, parse_file, product_version, Description, Runner,
+    FILE,
 };
 use meshwork::verify_on::On;
 
@@ -291,7 +292,8 @@ fn a_file_that_is_not_whole_is_refused() {
 
 /// The clone's file sits beside the approvals. With no file the clone has
 /// one runner, the machine; a file that does not read refuses and names
-/// its path.
+/// its path. The file is the clone's own only where git can say it tracks
+/// none of it: outside a repository it is refused whole.
 #[test]
 fn load_reads_the_clones_file_and_ends_with_the_machine() {
     let dir = tempfile::tempdir().unwrap();
@@ -304,6 +306,12 @@ fn load_reads_the_clones_file_and_ends_with_the_machine() {
     let cache = root.join("docs/meshwork/.cache");
     std::fs::create_dir_all(&cache).unwrap();
     std::fs::write(cache.join("runners.toml"), TWO).unwrap();
+    let unvouched = load(root).unwrap_err();
+    assert!(
+        unvouched.contains(FILE) && unvouched.contains("git could not say"),
+        "{unvouched}"
+    );
+    crate::common::git(root, &["init", "-q"]);
     assert_eq!(names(root), ["sierra", "victor", "here"]);
 
     std::fs::write(

@@ -7,8 +7,9 @@
 //! refuse at close — plus `verify-changed-since-approval` (mw-yyf1bab):
 //! a live verify differing from what this clone approved, shown as
 //! approved-vs-current, because the close-time re-approval prompt is
-//! only a speed bump if the operator is clicking through. Warnings all;
-//! nothing here executes anything.
+//! only a speed bump if the operator is clicking through. Warnings, but
+//! for `cache-tracked`: the clone's approvals or runners came by a commit,
+//! which is an error. Nothing here executes a verify.
 
 use crate::lint::{finding, Finding, Severity};
 use crate::parse::{Status, Task};
@@ -17,6 +18,7 @@ use crate::verify_dsl::{classify, Classified, Predicate};
 
 /// All verify-shaped checks over the live tasks.
 pub(crate) fn check(store: &RepoStore, valid: &[&Task], out: &mut Vec<Finding>) {
+    let runners_are_own = cache_tracked(store, out);
     for (t, approved) in changed_since_approval(store, valid) {
         let now = t.verify.as_deref().map(str::trim).unwrap_or_default();
         out.push(finding(
@@ -30,7 +32,9 @@ pub(crate) fn check(store: &RepoStore, valid: &[&Task], out: &mut Vec<Finding>) 
             ),
         ));
     }
-    no_runner(store, valid, out);
+    if runners_are_own {
+        no_runner(store, valid, out);
+    }
     for t in valid {
         if matches!(t.status, Status::Done | Status::Dropped) {
             continue;
@@ -94,6 +98,29 @@ pub(crate) fn check(store: &RepoStore, valid: &[&Task], out: &mut Vec<Finding>) 
     }
 }
 
+/// `cache-tracked` (DESIGN §12b): the two files of `.cache/` whose word is
+/// acted on, the approvals and the runners, are the clone's own only while
+/// git tracks neither. One that came by a commit is refused where it would
+/// be read, and is an error here whatever the tasks say. Returns whether
+/// the runners are the clone's own: when they are not, every `run` is
+/// unroutable for that one reason, which is this finding and no other.
+fn cache_tracked(store: &RepoStore, out: &mut Vec<Finding>) -> bool {
+    let mut own = |file: &str, foreign: Option<String>| {
+        let own = foreign.is_none();
+        out.extend(foreign.map(|why| {
+            finding(
+                Severity::Error,
+                "cache-tracked",
+                file,
+                format!("not read: {why}"),
+            )
+        }));
+        own
+    };
+    own(crate::trust::FILE, crate::trust::foreign(&store.root));
+    own(crate::runner::FILE, crate::runner::foreign(&store.root))
+}
+
 /// `verify-no-runner` (MW-E7): a live task whose `run` no runner of this
 /// clone satisfies cannot close here, and lint says so before a close
 /// does. The clone's runners are read once, and only when some live
@@ -126,7 +153,7 @@ fn no_runner(store: &RepoStore, valid: &[&Task], out: &mut Vec<Finding>) {
             out.push(finding(
                 Severity::Warning,
                 "verify-no-runner",
-                "docs/meshwork/.cache/runners.toml",
+                crate::runner::FILE,
                 brief.join(": "),
             ));
             return;

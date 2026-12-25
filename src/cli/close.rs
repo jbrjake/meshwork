@@ -49,9 +49,18 @@ fn require_trusted(
              task files arrive via merge and are untrusted; review the \
              command, then:\n  \
              meshwork close {id} --approve   (records approval for this clone)\n  \
-             reviewed checkouts (CI, gates) may grant MESHWORK_TRUST=1 instead"
+             reviewed checkouts (CI, gates) may grant MESHWORK_TRUST=1 instead{}",
+            approvals_unread(root)
         ))
     }
+}
+
+/// The last line of a refusal in a clone whose approvals are not its own:
+/// why none of them counted. Nothing for the clone's own file.
+fn approvals_unread(root: &std::path::Path) -> String {
+    crate::trust::foreign(root).map_or_else(String::new, |why| {
+        format!("\n  {} approves nothing here: {why}", crate::trust::FILE)
+    })
 }
 
 /// mw-ntn0t32: anchor the close to the repo moment — ` @ <short-sha>[+N]`
@@ -556,7 +565,8 @@ fn gate_run(
         Err(format!(
             "refusing run verify for {id}\n  verify: {verify}\n  {why}\n  \
              review the named arrival, then: meshwork close {id} --approve\n  \
-             reviewed checkouts (CI, gates) may grant MESHWORK_TRUST=1 instead"
+             reviewed checkouts (CI, gates) may grant MESHWORK_TRUST=1 instead{}",
+            approvals_unread(root)
         ))
     }
 }

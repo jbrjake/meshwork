@@ -14,6 +14,7 @@ pub const CODES: &[&str] = &[
     "attachment-missing",
     "attachment-size",
     "blocked-no-reason",
+    "cache-tracked",
     "claim-stale",
     "close-attempts",
     "covers-malformed",

@@ -8,7 +8,7 @@
 //! exempts single commits. No merge style is forced on contributors.
 
 use crate::common::git;
-use meshwork::provenance::{task_provenance, Provenance};
+use meshwork::provenance::{clone_own, task_provenance, Provenance};
 use std::path::Path;
 
 const TASK: &str = "docs/meshwork/mw-t1-task.md";
@@ -147,4 +147,60 @@ fn ride_along_unreadable_gates() {
         ),
         "outside git, the guard degrades toward gating"
     );
+}
+
+const CACHED: &str = "docs/meshwork/.cache/runners.toml";
+
+/// A file under `.cache/` is the clone's own while git tracks nothing that
+/// is the file: one that is not there, and one the clone wrote, both pass;
+/// the same file once force-added is refused with the `git rm` that
+/// removes it.
+#[test]
+fn clone_own_refuses_a_file_git_tracks() {
+    let (_g, repo) = repo_with_base();
+    assert_eq!(clone_own(&repo, CACHED), Ok(()), "nothing there");
+
+    std::fs::create_dir_all(repo.join("docs/meshwork/.cache")).unwrap();
+    std::fs::write(repo.join(CACHED), "").unwrap();
+    assert_eq!(clone_own(&repo, CACHED), Ok(()), "the clone's own");
+
+    git(&repo, &["add", "-f", CACHED]);
+    let why = clone_own(&repo, CACHED).unwrap_err();
+    assert!(
+        why.contains("git tracks it") && why.contains(&format!("`git rm {CACHED}`")),
+        "{why}"
+    );
+}
+
+/// The clone's own link to a file git tracks reads what a commit brought:
+/// the link is untracked and what it ends at is not.
+#[test]
+fn clone_own_refuses_a_link_to_a_file_git_tracks() {
+    let (_g, repo) = repo_with_base();
+    std::fs::write(repo.join("shared.toml"), "").unwrap();
+    commit_all(&repo, "a shared file");
+    std::fs::create_dir_all(repo.join("docs/meshwork/.cache")).unwrap();
+    std::os::unix::fs::symlink(repo.join("shared.toml"), repo.join(CACHED)).unwrap();
+    let why = clone_own(&repo, CACHED).unwrap_err();
+    assert!(why.contains("git tracks shared.toml, which is"), "{why}");
+
+    // A tracked link that ends at the clone's own file is no step on the
+    // way to it.
+    std::fs::remove_file(repo.join(CACHED)).unwrap();
+    std::fs::write(repo.join(CACHED), "").unwrap();
+    std::os::unix::fs::symlink(CACHED, repo.join("runners")).unwrap();
+    git(&repo, &["add", "runners"]);
+    git(&repo, &["commit", "-qm", "a link to the clone's file"]);
+    assert!(repo.join("runners").is_file(), "the link resolves");
+    assert_eq!(clone_own(&repo, CACHED), Ok(()));
+}
+
+/// No git answer → the file is not read as the clone's own.
+#[test]
+fn clone_own_refuses_where_git_cannot_say() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(dir.path().join("docs/meshwork/.cache")).unwrap();
+    std::fs::write(dir.path().join(CACHED), "").unwrap();
+    let why = clone_own(dir.path(), CACHED).unwrap_err();
+    assert!(why.contains("git could not say"), "{why}");
 }

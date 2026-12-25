@@ -8,9 +8,10 @@ is reached by, and when a close says no runner satisfies a `run`.
 A runner is a place a `run` executes. The machine you are on is one, named
 `here`: the binary describes it (`macos-aarch64-27.2`) and tries it last.
 A clone names its other runners in `docs/meshwork/.cache/runners.toml`.
-That file is gitignored and never arrives by merge: where this clone's
-tree is sent is this clone's choice. A task names a platform (`on=`, in
-`verifies.md`) and never a machine.
+That file is gitignored and is never committed: where this clone's tree
+is sent is this clone's choice, and one that git tracks is refused, with
+every `run`, until `git rm` removes it. A task names a platform (`on=`,
+in `verifies.md`) and never a machine.
 
 ```toml
 [[runner]]
