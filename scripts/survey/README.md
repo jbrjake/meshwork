@@ -16,6 +16,8 @@ a path inside the repository. Nicknames a directory listing cannot know go in
     export SURVEY_WORK=<a directory outside the repo>
     export CLAUDE_PROJECTS=<transcript archive>/projects      # default ~/.claude/projects
     python3 -I scripts/survey/union.py <dir> <root> [<root> …] # or: one tree out of an archive and the live transcripts
+                                                              # <dir> first: it replaces links it made, and stops
+                                                              # untouched at a path that is there and is no link
 
     python3 -I scripts/survey/index.py --era v0.5             # every session once -> index.json
     python3 -I scripts/survey/batch.py counts                 # the selection funnel
