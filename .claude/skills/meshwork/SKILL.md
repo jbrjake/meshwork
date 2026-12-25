@@ -82,9 +82,10 @@ missing.
   writing it into a handoff, a comment or a block reason is not asking. One
   they cannot take now is held as state: `block <id> --director "<question>"`.
   `prime` then leads every session with it, and `reopen <id> --answer
-  "<their words>"` records the reply and releases the task. Director-scoped
-  fields (asset picks, rulings, licenses) reach the director as a conflict; the
-  task stays as it is.
+  "<their words>"` records the reply and releases the task. One the
+  director declines stays blocked: `comment` their words, never `--answer`.
+  Director-scoped fields (asset picks, rulings, licenses) reach the director
+  as a conflict; the task stays as it is.
 - The store is the team's record. A lesson from the director about the tracker
   becomes a task, an edge or a config line in the same turn — a memory file
   never reaches the next session's `prime`. Work for a later session is
@@ -97,26 +98,24 @@ missing.
 
 - **Every turn that runs a verb, and before filing: invoke this skill.** Its
   frontmatter grants the verbs for that turn only.
-- **Start.** The SessionStart hook injects `prime`. The store is the
-  worklist, and `prime` leads the next task with its `handoff:`. Commit
-  what its first line names, and put the questions it holds for the director
-  to them first. Re-run `prime` when the question changes, and
-  scoped when the prompt states a focus — `--cat <prefix>`, `--label <l>`,
-  `--under <id>`, `--for <repo>`, on `prime` and on `ready`, the queue.
+- **Start.** The SessionStart hook injects `prime`, which leads the next
+  task with its `handoff:`. Commit what its first line names, and put its
+  questions for the director to them first. Re-run `prime` when the question
+  changes, and scoped when the prompt states a focus — `--cat <prefix>`,
+  `--label <l>`, `--under <id>`, `--for <repo>`, on `prime` and `ready`, the
+  queue.
 - **Pick.** `show <id> --docs` before work on a task. A linked document is
   a lead; the code is the fact.
 - **Work.** `start <id>` claims the task (`claimed-by:`; leave another
   session's claim under 24h old, finish or `reopen` an older one) and
-  red-checks its verify. With a checklist tool
-  (`TaskCreate`, `TodoWrite`), the task and its steps go on the checklist
-  now: `references/checklist.md`. No tool: say nothing. `comment <id>
-  "text"` (`@file` or `-` for prose) records what you learn; the shim
-  supplies the session author, and outside it you pass `--as`. `block <id>
-  --reason "…"` when stuck, `drop <id> --reason "…"` to abandon, `reopen
-  <id>` to undo a block, a start, a close or a drop.
+  red-checks its verify. With a checklist tool (`TaskCreate`, `TodoWrite`),
+  the task and its steps go on the checklist now. No tool: say nothing.
+  `comment <id> "text"` (`@file` or `-` for prose) records what you learn;
+  the shim supplies the session author, and outside it you pass `--as`.
+  `block <id> --reason "…"` when stuck, `drop <id> --reason "…"` to abandon,
+  `reopen <id>` to undo a block, a start, a close or a drop.
 - **Close.** `close <id>` is the one way: it runs `verify:` and closes on
-  exit 0. `--waive "reason"` is the loud escape hatch. Closed tasks archive
-  and stay queryable.
+  exit 0. `--waive "reason"` is the loud escape hatch.
 - **File.** `search <term>` for prior art: literal, case-insensitive, every
   field, archives included. Then `add "Fix the door check" --verify
   '<predicate>' --docs <path>#<anchor> --body @file --cat a/b --seq N`
@@ -128,17 +127,17 @@ missing.
   puts rows under `data.rows`. A script that gates on blockers asks `why`
   or `q`; it never lists ids.
 - **Asks.** An ask is a task in YOUR store carrying `to: <repo>`; nothing is
-  sent. `asks` lists every ask, in and out, by its answer's state, and
-  names the next answered one. Adopt one at a time: read what the answerer
-  wrote, close, adopt, commit.
+  sent. Stopped by another repo's tool, rule or gate: file the ask
+  before any workaround. `asks` lists every ask, in and out, by its answer's
+  state, and names the next answered one. Adopt one at a time: read what the
+  answerer wrote, close, adopt, commit.
 - **End.** `reopen` what you still hold in `doing`. `lint` before you
-  commit the store; `lint --session` reports
-  only the tasks you wrote to. `lint --fix <id>` mends one task's
-  mechanical damage, bare `lint --fix` the whole store's. Then
-  `set <id> --handoff @file` on whatever is up
-  next: an implementation brief in your voice — files, symbols, what is
-  proven, what remains. A closed task carries no `handoff:`; its history is
-  a comment.
+  commit the store; `lint --session` reports only the tasks you wrote to.
+  `lint --fix <id>` mends one task's mechanical damage, bare `lint --fix`
+  the whole store's. Then `set <id> --handoff @file` on whatever is up next:
+  an implementation brief in your voice — files, symbols, what is proven,
+  what remains. A closed task carries no `handoff:`; its history is a
+  comment.
 
 ## Verifies
 
@@ -184,6 +183,6 @@ red-checks it, and "already green" means it is blind to the work.
 ## Boundaries, and done
 
 The CLI surface is frozen; a missing verb is a non-goal to raise with the
-director. The binary touches no network, no GitHub, no git hooks. Done means:
-`close <id>` printed `verify exit 0` in this session, `handoff:` sits on the
-next task and on no closed one, and every fact you learned is in the store.
+director. The binary touches no GitHub, no git hooks. Done means: `close
+<id>` printed `verify exit 0` in this session, `handoff:` sits on the next
+task, and every fact you learned is in the store.
