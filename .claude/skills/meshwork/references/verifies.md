@@ -25,16 +25,16 @@ nothing.
 - **Director-gated hold** (a ruling or a pick only the director makes): not a
   verify. Ask in the session; a question they cannot take now is
   `block <id> --director "<question>"`, which `prime` puts to them until
-  `reopen <id> --answer "<their words>"` records the reply. Where the
-  director's own act is the work (a publish, a push), the verify may also wait
-  on a line they write, date first so no CLI stamp can match it:
-  `contains <task-file> /^20[0-9]{2}-[0-9]{2}-[0-9]{2} director published/`
-  (a year written as a class still matches after January). That goes beside the
-  held question, never in place of it, and the director writes the line; you
-  never do. Where the whole work is their answer (a read-back of what is
-  already built), the verify waits on the line `reopen --answer` writes:
-  `contains <task-file> /^- 20[0-9]{2}-.* director answered$/`. `--answer`
-  takes only words they said in this session.
+  `reopen <id> --answer "<their words>"` records the reply. An act
+  only the director can do (a release, an install, a publish, an approval)
+  is held the same way: `block <id> --director "<what is asked of them>"`,
+  and when they say it is done, `reopen <id> --answer "<their words>"`.
+  Where their answer or their act is the whole work (a read-back of what
+  is already built, a sign-off), the verify waits on the line `reopen
+  --answer` writes:
+  `contains <task-file> /^- 20[0-9]{2}-.* director answered$/`. You never
+  write that line by hand, and `--answer` takes only words they said in
+  this session.
 - **Deliverable file** (a doc, a script, a fixture): `exists <path>`, and
   `all(exists <path>, contains <path> <marker>)` when an empty stub must not
   pass. The `exists` arm tells lint the file is the work, so

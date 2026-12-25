@@ -294,6 +294,9 @@ fn verify_waits_on_the_director_answered_line() {
     .unwrap();
     let taught = "/^- 20[0-9]{2}-.* director answered$/";
     assert!(skill.contains(&format!("contains <task-file> {taught}")), "the skill gives the pattern");
+    // It is the one check on the task's own file the skill gives: the
+    // director edits no task file, so no verify waits on a line of theirs.
+    assert_eq!(skill.matches("contains <task-file>").count(), 1, "one check on the task's own file");
 
     let (_g, repo) = git_repo("work");
     init_store(&repo);
