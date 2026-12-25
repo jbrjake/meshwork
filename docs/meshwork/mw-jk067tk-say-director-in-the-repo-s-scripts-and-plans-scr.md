@@ -10,7 +10,20 @@ docs:
   - CLAUDE.md#the-rest-of-the-tree
 status: open
 created: 2026-12-03T16:27Z
-handoff: | # 2026-12-25T01:32Z claude (aa1e0250-e312-457a-9efd-51d1952f541a)
+handoff: | # 2026-12-25T02:12Z claude (fdbbc65d-07ee-4b54-8c44-125228251f4d)
+  The three fixes the director ranked first on 2026-12-24 are built and
+  closed, each with a comment on what was done (`prime` lists them under
+  recently done): a
+  batch task that carries `director-question:` is filed blocked and lint
+  has
+  `question-unheld`; `references/verifies.md` holds his sign-off and acts
+  with `block --director`; the skill root has its two sentences and sits
+  at
+  8,192 of 8,192 bytes, so the next sentence there is paid for by
+  tightening. Nothing else in `docs/pending/CASE-STUDY-sessions-on-0.6.md`
+  §8 is ruled: file and build none of it. main is ahead of upstream and
+  not pushed.
+  
   A push goes over https with gh's sign-in when the ssh agent holds no
   key: `git -c url."https://github.com/".insteadOf="git@github.com:" -c
   credential.helper= -c credential.helper='!gh auth git-credential' push
@@ -105,6 +118,8 @@ notes for shipped releases.
 - 2026-12-24T23:24Z handoff by claude (aa1e0250-e312-457a-9efd-51d1952f541a)
 - 2026-12-24T23:25Z handoff by claude (aa1e0250-e312-457a-9efd-51d1952f541a)
 - 2026-12-25T01:32Z handoff by claude (aa1e0250-e312-457a-9efd-51d1952f541a)
+- 2026-12-25T02:12Z handoff by claude (fdbbc65d-07ee-4b54-8c44-125228251f4d)
+- 2026-12-25T02:12Z handoff by claude (fdbbc65d-07ee-4b54-8c44-125228251f4d)
 
 ## comments
 - 2026-12-05T18:49Z [claude (f336fb25-621f-44d2-9915-49904302cd1d)] Five documents this task's body names as keeping the old word moved on 2026-12-05 and are now under docs/archive/: ASKS-analytics-and-field-study, FIELD-STUDY-session-transcripts, PLAN-proposals-implementation, PROPOSAL-analytics, PROPOSAL-spec-traceability. docs/reveal-prep.md had four sentences reworded the same day; its count of the old word is unchanged.

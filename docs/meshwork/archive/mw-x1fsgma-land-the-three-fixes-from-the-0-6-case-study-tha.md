@@ -5,7 +5,7 @@ category: meta/docs
 verify: children done
 docs:
   - docs/pending/CASE-STUDY-sessions-on-0.6.md#89-what-to-do-first
-status: open
+status: done
 created: 2026-12-25T01:32Z
 ---
 The director asked on 2026-12-24 for the smallest set of the case study's
@@ -21,3 +21,4 @@ the README pastes. The rest of the case study's §8 still waits on him.
 
 ## log
 - 2026-12-25T01:32Z created
+- 2026-12-25T02:11Z open→done — verify exit 0 @ 5e36dca+8

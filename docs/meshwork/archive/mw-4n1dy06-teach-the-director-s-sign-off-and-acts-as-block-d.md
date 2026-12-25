@@ -6,7 +6,7 @@ category: docs/skill
 seq: 20
 verify: "all(lacks .claude/skills/meshwork/references/verifies.md /a line they write/, contains .claude/skills/meshwork/references/verifies.md /only the director can/)"
 docs: [.claude/skills/meshwork/references/verifies.md, docs/pending/CASE-STUDY-sessions-on-0.6.md#33-things-only-he-can-do]
-status: open
+status: done
 created: 2026-12-25T01:32Z
 ---
 
@@ -34,3 +34,10 @@ say the same thing.
 
 ## log
 - 2026-12-25T01:32Z created
+- 2026-12-25T02:03Z open→doing — claimed by claude (fdbbc65d-07ee-4b54-8c44-125228251f4d)
+- 2026-12-25T02:11Z doing→done — verify exit 0 @ 5e36dca+6
+
+## comments
+- 2026-12-25T02:11Z [claude (fdbbc65d-07ee-4b54-8c44-125228251f4d)] `references/verifies.md` holds an act only the director can do the way it holds a question: `block <id> --director "<what is asked of them>"`, then `reopen <id> --answer "<their words>"`. The one check it gives on a task's own file is the `director answered` line, and `e2e::verify_waits_on_the_director_answered_line` holds the page to that one check (red against the text before: 2, not 1). DESIGN §6's transition row says the same.
+  
+  Searched for `published`. One hit carries the shape, `tests/suite/lint_channel.rs` (`zz-yr03`), and it stays: it holds `verify-self-satisfying` reading a year class in a pattern that stores written before this still carry. The binary did not move: `block --help` and `prime` call what is held a question.
