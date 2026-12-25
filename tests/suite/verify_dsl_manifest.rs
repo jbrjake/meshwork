@@ -86,3 +86,43 @@ fn manifest_refuses_what_is_not_a_cargo_toml_of_the_repo() {
         }
     }
 }
+
+/// The store carries tasks, and a branch that touches the store alone is
+/// trusted because nothing there is built: no `manifest=` names a crate
+/// inside `docs/meshwork/`. The path is read as a filesystem may read it,
+/// empty and `.` steps dropped and ASCII case folded. A path that only
+/// resembles the store's is a crate like any other.
+#[test]
+fn manifest_refuses_a_crate_inside_the_store() {
+    for inside in [
+        "docs/meshwork/Cargo.toml",
+        "docs/meshwork/attachments/helper/Cargo.toml",
+        "./docs/meshwork/attachments/Cargo.toml",
+        "docs//meshwork/./attachments/Cargo.toml",
+        "Docs/Meshwork/attachments/Cargo.toml",
+        "docs/MESHWORK/Cargo.toml",
+    ] {
+        for tool in ["test", "build", "fmt"] {
+            let text = format!("run cargo {tool} manifest={inside}");
+            match classify(&text) {
+                Classified::Malformed(why) => {
+                    assert!(why.contains("inside docs/meshwork/"), "{text}: {why}");
+                }
+                other => panic!("{text} must refuse: {}", render_class(&other)),
+            }
+        }
+    }
+    for outside in [
+        "docs/Cargo.toml",
+        "docs/meshwork-tools/Cargo.toml",
+        "docs/meshworks/Cargo.toml",
+        "crates/docs/meshwork/Cargo.toml",
+        "meshwork/Cargo.toml",
+    ] {
+        let text = format!("run cargo test manifest={outside}");
+        assert!(
+            matches!(classify(&text), Classified::Dsl(_)),
+            "{text} names no crate of the store"
+        );
+    }
+}

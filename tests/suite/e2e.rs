@@ -120,6 +120,7 @@ include!("e2e_lint_explain.rs");
 include!("e2e_lint_scope.rs");
 include!("e2e_ready_since.rs");
 include!("e2e_log_table.rs");
+include!("e2e_manifest_store.rs");
 include!("e2e_merge.rs");
 include!("e2e_merged_cache.rs");
 include!("e2e_mint_controls.rs");

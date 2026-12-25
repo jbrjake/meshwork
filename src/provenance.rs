@@ -19,8 +19,37 @@ use std::collections::HashSet;
 use std::path::Path;
 use std::process::Command;
 
-/// The store prefix that makes a merge delta harmless.
-const STORE_PREFIX: &str = "docs/meshwork/";
+/// The store prefix that makes a merge delta harmless. It is harmless
+/// because nothing under it is built: [`in_store`] is what a `run` is held
+/// to before it names a manifest.
+pub const STORE_PREFIX: &str = "docs/meshwork/";
+
+/// Is `path` the store or inside it, as the filesystem resolves both? A
+/// `run` whose manifest is there would build what a store-only arrival
+/// carried, with nothing for the guard to gate. Asked of directory
+/// entries, as [`clone_own`] asks: another spelling of the store's path,
+/// or a link that leads into it, is still the store. A path that is not
+/// there builds nothing and is not inside.
+#[must_use]
+pub fn in_store(root: &Path, path: &Path) -> bool {
+    let entry_of = |path: &Path| std::fs::canonicalize(path).ok();
+    let Some(store) = entry_of(&root.join(STORE_PREFIX)).and_then(|real| entry(&real)) else {
+        return false;
+    };
+    entry_of(path).is_some_and(|real| {
+        real.ancestors()
+            .any(|dir| entry(dir).as_ref() == Some(&store))
+    })
+}
+
+/// The refusal of a `manifest=` that is [`in_store`], or names it as text.
+#[must_use]
+pub fn manifest_in_store(manifest: &str) -> String {
+    format!(
+        "manifest= names a crate outside the store: {manifest:?} is inside {STORE_PREFIX}, \
+         which carries tasks, and a task never builds what came with it"
+    )
+}
 
 /// Verdict on one task file's arrival history.
 #[derive(Debug)]

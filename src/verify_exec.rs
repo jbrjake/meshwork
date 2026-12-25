@@ -209,11 +209,17 @@ pub fn execute(
 /// A `manifest=` value is a path the tool will read, so it is confined
 /// like every DSL path before anything is spawned (MW-N6): a manifest
 /// reached through a symlink that leaves the repo would build code the
-/// repo does not hold.
+/// repo does not hold. One that resolves inside the store is refused for
+/// the other half of that reason: the store is what a trusted branch may
+/// carry, so nothing in it is built.
 fn confine_manifest(root: &Path, argv: &[String]) -> Result<(), String> {
     for arg in argv {
         if let Some(path) = arg.strip_prefix(crate::verify_dsl::MANIFEST_PREFIX) {
-            safe_join(root, path).map_err(|e| format!("run {}: {e}", argv.join(" ")))?;
+            let refused = |why: String| format!("run {}: {why}", argv.join(" "));
+            let manifest = safe_join(root, path).map_err(refused)?;
+            if crate::provenance::in_store(root, &manifest) {
+                return Err(refused(crate::provenance::manifest_in_store(path)));
+            }
         }
     }
     Ok(())

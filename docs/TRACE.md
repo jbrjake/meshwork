@@ -96,7 +96,7 @@ Machine-checked by `verify_meshwork.sh` §6: every MW-* MUST must have a row; `d
 | MW-N3 | `verify_dsl::lacks_predicate`, `e2e::lacks_missing_path_refuses` | done |
 | MW-N4 | `verify_dsl::exists_single_segment_glob`, `verify_dsl::contains_dir_refused` | done |
 | MW-N5 | `e2e::verify_children_done_arm`, `e2e::verify_children_done_arm_is_grammar`, `e2e::children_done_refuses_an_unreadable_child`, `verify_dsl::grammar_corpus_golden` | done |
-| MW-N6 | `verify_dsl::manifest_names_a_second_workspace`, `verify_dsl::manifest_refuses_what_is_not_a_cargo_toml_of_the_repo`, `e2e::manifest_runs_a_second_workspaces_tests`, `e2e::manifest_through_a_symlink_out_of_the_repo_is_refused` | done |
+| MW-N6 | `verify_dsl::manifest_names_a_second_workspace`, `verify_dsl::manifest_refuses_what_is_not_a_cargo_toml_of_the_repo`, `e2e::manifest_runs_a_second_workspaces_tests`, `e2e::manifest_through_a_symlink_out_of_the_repo_is_refused`, `verify_dsl::manifest_refuses_a_crate_inside_the_store`, `e2e::manifest_inside_the_store_runs_nothing`, `e2e::manifest_inside_the_store_through_a_link_is_refused` | done |
 | MW-T1 | `parse::covers_key`, `tables::covers_projection` | done |
 | MW-T2 | `format::clause_ref_survives_heading_edit` | done |
 | MW-T3 | `e2e::cover_pins_hash`, `lint::covers_hand_written` | done |

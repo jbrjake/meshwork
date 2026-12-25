@@ -452,7 +452,9 @@ fn scoping_token_ok(sub: &str, arg: &str) -> Result<(), String> {
 /// A `manifest=` value: a repo-relative path, held to the class every DSL
 /// path is, to a file named `Cargo.toml`. Cargo reads the flag's value as
 /// a path and nothing else, and a value that leads with a dash is refused
-/// all the same, as every scoping value is.
+/// all the same, as every scoping value is. A crate inside the store is
+/// refused too: a branch that touches the store alone is trusted because
+/// nothing there is built ([`crate::provenance`]).
 fn manifest_ok(value: &str) -> Result<(), String> {
     if value.starts_with('-') {
         return Err(format!(
@@ -464,7 +466,28 @@ fn manifest_ok(value: &str) -> Result<(), String> {
             "{MANIFEST_PREFIX} names a Cargo.toml of the repo: {value:?}"
         ));
     }
-    path_token(value).map(|_| ())
+    path_token(value)?;
+    if names_the_store(value) {
+        return Err(crate::provenance::manifest_in_store(value));
+    }
+    Ok(())
+}
+
+/// Does a repo-relative path lead into the store, as text? It is read as
+/// a filesystem may read it: empty and `.` steps dropped, ASCII case
+/// folded. The executor asks the filesystem itself before it spawns.
+fn names_the_store(path: &str) -> bool {
+    let steps = || {
+        path.split('/')
+            .filter(|step| !step.is_empty() && *step != ".")
+    };
+    let store = crate::provenance::STORE_PREFIX
+        .split('/')
+        .filter(|step| !step.is_empty());
+    store.clone().count() < steps().count()
+        && store
+            .zip(steps())
+            .all(|(ours, theirs)| ours.eq_ignore_ascii_case(theirs))
 }
 
 /// ASCII-alphanumeric plus `extra`, non-empty.
