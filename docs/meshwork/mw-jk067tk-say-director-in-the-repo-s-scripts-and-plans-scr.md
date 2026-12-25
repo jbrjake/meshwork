@@ -10,27 +10,7 @@ docs:
   - CLAUDE.md#the-rest-of-the-tree
 status: open
 created: 2026-12-03T16:27Z
-handoff: | # 2026-12-24T23:25Z claude (aa1e0250-e312-457a-9efd-51d1952f541a)
-  Before this task, from the session of 2026-12-24 that mined the
-  transcripts:
-  `docs/pending/CASE-STUDY-sessions-on-0.6.md` holds 35 proposals in §8,
-  and
-  `docs/pending/README.md` names the ruling it is filed under. No task in
-  the
-  store is held on it, and none of the 35 is filed or to be built from the
-  document alone; §8.9 is the order they are recommended in. It was put
-  to him
-  in that session's closing message.
-  `docs/archive/FIELD-STUDY-adoption-by-version.md`
-  is the numbers per release. The one defect found on the way is filed and
-  in
-  `ready`; the case study's §6.4 names it. The pipeline is
-  `scripts/survey/`
-  (its README has the commands). Its working state was in a session
-  scratch
-  directory and is gone: a rerun starts at `union.py`, and the analysts'
-  records are not kept.
-  
+handoff: | # 2026-12-25T01:32Z claude (aa1e0250-e312-457a-9efd-51d1952f541a)
   A push goes over https with gh's sign-in when the ssh agent holds no
   key: `git -c url."https://github.com/".insteadOf="git@github.com:" -c
   credential.helper= -c credential.helper='!gh auth git-credential' push
@@ -124,6 +104,7 @@ notes for shipped releases.
 - 2026-12-24T21:54Z handoff by claude (b60e2743-92ec-40cb-99d4-ca02871042b3)
 - 2026-12-24T23:24Z handoff by claude (aa1e0250-e312-457a-9efd-51d1952f541a)
 - 2026-12-24T23:25Z handoff by claude (aa1e0250-e312-457a-9efd-51d1952f541a)
+- 2026-12-25T01:32Z handoff by claude (aa1e0250-e312-457a-9efd-51d1952f541a)
 
 ## comments
 - 2026-12-05T18:49Z [claude (f336fb25-621f-44d2-9915-49904302cd1d)] Five documents this task's body names as keeping the old word moved on 2026-12-05 and are now under docs/archive/: ASKS-analytics-and-field-study, FIELD-STUDY-session-transcripts, PLAN-proposals-implementation, PROPOSAL-analytics, PROPOSAL-spec-traceability. docs/reveal-prep.md had four sentences reworded the same day; its count of the old word is unchanged.

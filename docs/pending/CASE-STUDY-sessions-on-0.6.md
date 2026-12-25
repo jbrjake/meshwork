@@ -1,7 +1,9 @@
 # Case study — sessions on meshwork 0.6
 
-**Status: findings and proposals, written 2026-12-24. Nothing in §8 is filed as a task; each
-waits on the director. One defect found while reproducing is filed (§6.4).** Source: an archive of
+**Status: findings and proposals, written 2026-12-24. The director ruled three in the same day,
+and `meshwork tree mw-x1fsgma` lists their tasks: item 19, the reference half of item 4, and two
+sentences for the skill root (the first of item 30, and one that keeps a declined question
+blocked). The rest of §8 waits on him and is not filed.** Source: an archive of
 Claude Code session transcripts from the twelve repos running v0.6.0, the coordinating
 repo among them, and from this one since the tag: 410 sessions, 2026-12-07 → 2026-12-24, 12,706
 tracker commands. Other projects appear only as counts and as generic descriptions of what
