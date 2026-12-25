@@ -76,3 +76,11 @@ other variable. There is no `SSH_AUTH_SOCK`, so an ssh command names its
 key (`-i`, or `IdentityFile` in `~/.ssh/config`). ssh hands its arguments
 to the remote shell as one string, so quote each element of the argv. The
 binary opens no connection and ships nothing itself: the command does.
+
+The run is over when the command exits. A process it leaves behind, such
+as an ssh master kept for the next call, is not waited on, so print the
+output before exiting. A run that passes its `timeout` is killed with
+every process the command started on this machine, and so is one the
+session interrupts; what it started on the box is the command's to end
+(`ssh -tt`, or a `timeout` on the far side). The command has no terminal
+and cannot prompt.

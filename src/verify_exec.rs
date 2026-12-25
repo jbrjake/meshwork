@@ -14,9 +14,8 @@
 
 use crate::verify_dsl::{Pattern, Predicate};
 use crate::verify_route::{Plan, Ran};
-use std::io::Read;
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 /// Wall clock for one `run` predicate — generous for a filtered
 /// `cargo test`, fatal for a hang.
@@ -326,7 +325,8 @@ fn matches(text: &str, pattern: &Pattern) -> Result<bool, String> {
 ///
 /// # Errors
 /// Spawn failure, a nonzero exit (with an output tail), or the wall
-/// clock expiring — the child is killed on timeout, never orphaned.
+/// clock expiring — the child is killed on timeout with what it started
+/// ([`crate::supervise`]), never orphaned.
 pub fn run_argv(
     root: &Path,
     argv: &[String],
@@ -356,7 +356,8 @@ pub fn output_tail(out: &str) -> String {
 ///
 /// # Errors
 /// Spawn failure or the wall clock expiring — the child is killed on
-/// timeout, never orphaned. A nonzero exit is not an error here.
+/// timeout with what it started, never orphaned. A nonzero exit is not an
+/// error here.
 pub fn spawn_capped(
     root: &Path,
     argv: &[String],
@@ -400,55 +401,7 @@ pub fn spawn_streams(
             cmd.env(key, v);
         }
     }
-    let mut child = cmd
-        .spawn()
+    let child = crate::supervise::spawn(&mut cmd)
         .map_err(|e| SpawnError::Other(format!("spawn {first}: {e}")))?;
-    // Drain pipes on threads: the cap bounds what we keep, while the
-    // drain keeps a chatty child from blocking on a full pipe.
-    let stdout = drain(child.stdout.take(), out_cap);
-    let stderr = drain(child.stderr.take(), out_cap);
-
-    let started = Instant::now();
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break status,
-            Ok(None) if started.elapsed() >= timeout => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return Err(SpawnError::Timeout(timeout));
-            }
-            Ok(None) => std::thread::sleep(Duration::from_millis(25)),
-            Err(e) => return Err(SpawnError::Other(format!("wait {first}: {e}"))),
-        }
-    };
-    Ok((
-        status,
-        stdout.join().unwrap_or_default(),
-        stderr.join().unwrap_or_default(),
-    ))
-}
-
-/// Read a pipe to the byte cap, then keep draining into the void so the
-/// child never blocks; lossy-decode what was kept.
-fn drain<R: Read + Send + 'static>(
-    stream: Option<R>,
-    cap: usize,
-) -> std::thread::JoinHandle<String> {
-    std::thread::spawn(move || {
-        let Some(mut stream) = stream else {
-            return String::new();
-        };
-        let mut kept = Vec::new();
-        let mut buf = [0u8; 8192];
-        loop {
-            match stream.read(&mut buf) {
-                Ok(0) | Err(_) => break,
-                Ok(n) => {
-                    let room = cap.saturating_sub(kept.len());
-                    kept.extend_from_slice(&buf[..n.min(room)]);
-                }
-            }
-        }
-        String::from_utf8_lossy(&kept).into_owned()
-    })
+    crate::supervise::watch(child, first, timeout, out_cap)
 }

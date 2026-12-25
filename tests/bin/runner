@@ -9,9 +9,14 @@
 #   output        what `run` prints in place of one passing test
 #   exit          the status `run` exits with in place of 0
 #   sleep         seconds `run` waits before it answers
+#   linger        seconds a process `run` leaves behind holds its output
+#                 open after `run` has answered and exited
+#   wrap          seconds a child of `run` works while `run` waits on it,
+#                 before `run` answers
 # It records what it was asked: each call's word on a line of `calls`, and
 # the last `run`'s argv, one element a line, in `argv`, with the directory
-# it was started from in `cwd`.
+# it was started from in `cwd`. The pid of a process started for `linger`
+# or `wrap` is in `child`.
 state=$1
 shift
 printf '%s\n' "$1" >>"$state/calls"
@@ -28,6 +33,15 @@ run)
   printf '%s\n' "$@" >"$state/argv"
   pwd -P >"$state/cwd"
   [ -e "$state/sleep" ] && sleep "$(cat "$state/sleep")"
+  if [ -e "$state/wrap" ]; then
+    sleep "$(cat "$state/wrap")" &
+    echo $! >"$state/child"
+    wait $!
+  fi
+  if [ -e "$state/linger" ]; then
+    sleep "$(cat "$state/linger")" &
+    echo $! >"$state/child"
+  fi
   if [ -e "$state/output" ]; then
     cat "$state/output"
   else
