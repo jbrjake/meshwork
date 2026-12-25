@@ -20,7 +20,7 @@ what to change.
 that open with the standard prompt ran on it alone, against 37% on 0.5; later prompts per session
 fell from 1.70 to 0.90; a wrap-up prompt arrives in 5% of sessions, down from 28%. The same holds
 with the model held constant and in four of seven repos taken one at a time. (3) A closed task
-costs more on 0.6: 64 requests per task closed against 46, and 12.2 tracker commands against 8.9.
+costs more on 0.6: 68 requests per task closed against 55, and 13.5 tracker commands against 10.9.
 (4) The tracker's own share of context tripled between 0.2 and 0.5 and has stayed there: 6.7% of
 everything a session re-submits is tracker content, against 2.8% on 0.2. The README measured the
 TODO.md regime at 9.5–10.6% and the first meshwork sessions at 2.1–2.8%, so more than half of
@@ -76,7 +76,7 @@ holds the model constant and §4 holds the repo constant. Neither holds the work
 | commands ending in an error | 1.9% | 7.1% | 4.2% | 3.5% | 2.1% | 1.4% |
 | verbs that do not exist, per 1,000 commands | 0.0 | 0.0 | 3.2 | 3.5 | 1.9 | 0.4 |
 | hand-edits of task files, share of store writes | 18.9% (7) | 61.4% (62) | 17.6% (24) | 18.4% (753) | 5.9% (609) | 8.3% (277) |
-| shell reads of the store, per 100 sessions | 538 | 425 | 194 | 323 | 267 | 311 |
+| shell reads of the store, per 100 sessions | 72 | 131 | 184 | 303 | 254 | 287 |
 | skill loaded, of sessions that used the tracker | 75% | 75% | 33% | 58% | 92% | 91% |
 | sessions with a digest injected at start | 2% | 27% | 16% | 28% | 99% | 100% |
 | harness todo tool used beside the store, sessions | 18% | 4% | 0% | 24% | 2% | 0% |
@@ -101,16 +101,16 @@ holds the model constant and §4 holds the repo constant. Neither holds the work
 
 | | pre | 0.2 | 0.3 | 0.4 | 0.5 | 0.6 |
 |---|---:|---:|---:|---:|---:|---:|
-| sessions that closed a task | 2% | 19% | 74% | 82% | 86% | 73% |
-| tasks closed per session, median / p90 | 0 / 0 | 0 / 1 | 1 / 2 | 2 / 7 | 3 / 9 | 2 / 5 |
+| sessions that closed a task | 2% | 15% | 74% | 79% | 79% | 66% |
+| tasks closed per session, median / p90 | 0 / 0 | 0 / 1 | 1 / 2 | 2 / 6 | 2 / 7 | 1 / 5 |
 | peak context, median | 310.8K | 320.1K | 253.8K | 355.4K | 463.0K | 405.4K |
 | requests per session, median | 169 | 173 | 90 | 160 | 181 | 147 |
 | fresh tokens per session, median | 510.4K | 566.6K | 381.9K | 509.3K | 676.8K | 608.2K |
-| fresh tokens per task closed | 93.9K | 287.1K | 320.1K | 164.7K | 168.0K | 297.3K |
-| requests per task closed | 26 | 42 | 89 | 50 | 46 | 64 |
-| tracker commands per task closed | 8.3 | 7.4 | 14.2 | 8.3 | 8.9 | 12.2 |
-| tasks filed per task closed | 0.00 | 0.46 | 1.60 | 0.95 | 0.82 | 0.93 |
-| `lint` runs per session | 2.0 | 1.2 | 2.3 | 2.1 | 2.5 | 2.9 |
+| fresh tokens per task closed | 93.9K | 225.0K | 337.0K | 195.3K | 197.9K | 312.8K |
+| requests per task closed | 26 | 39 | 94 | 59 | 55 | 68 |
+| tracker commands per task closed | 8.3 | 7.1 | 14.9 | 9.8 | 10.9 | 13.5 |
+| tasks filed per task closed | 0.00 | 0.50 | 1.68 | 1.12 | 1.01 | 1.03 |
+| `lint` runs per session | 0.3 | 0.4 | 2.2 | 2.0 | 2.4 | 2.7 |
 
 ### Busywork
 
@@ -133,9 +133,15 @@ holds the model constant and §4 holds the repo constant. Neither holds the work
   without him. Too few sessions on 0.2 and 0.3 opened that way to count.
 - *A wrap-up prompt* tells the session to stop taking tasks and hand off. *A heated prompt* is
   one with capitals, repeated punctuation or profanity, by `scripts/mine_sessions.py`'s test.
-- *Tasks closed* counts the tracker's own `→done` lines and the tally `close` prints. Agents pipe
-  `close` through `tail` in 99% of sessions, and on 0.6 the tally is the last line, so without it
-  the count reads low.
+- *Tasks closed* counts what `close` prints when it closes, in the output of a `close` and of no
+  other verb: its own line (`<id> doing→done (verify exit 0)`, or `(waived: …)`), `"closed": true`
+  under `--json`, and the tally. Agents pipe `close` through `tail` in 99% of sessions, and on 0.6
+  the tally is the last line, so without it the count reads low. A task's log line reads `→done`
+  too, so `show` of a closed task prints one and is not counted.
+- *Per task closed* divides the tokens, requests, commands and filings of the sessions that closed
+  a task by the tasks those sessions closed. A session that closed nothing is in neither number:
+  21% of sessions on 0.5 and 34% on 0.6, so each line's figure is over a different share of its
+  sessions.
 - *Fresh tokens* are input, cache-creation and output tokens, as `scripts/mine_cost.py` counts
   them. *Requests per task closed* is the same question asked without the model's token
   accounting in it.
@@ -165,13 +171,13 @@ change on 0.6 is the release or the model.
 | …ran on the opening prompt alone | 33% | 42% | 64% | 44% | 41% |
 | …later prompts per session, mean | 1.96 | 1.14 | 0.79 | 1.22 | 1.05 |
 | …got a wrap-up prompt | 32% | 31% | 6% | 15% | 26% |
-| tasks closed per session, median / p90 | 3 / 10 | 1 / 5 | 2 / 5 | 1 / 3 | 3 / 7 |
+| tasks closed per session, median / p90 | 3 / 8 | 1 / 4 | 1 / 3 | 1 / 3 | 2 / 7 |
 | requests per session, median | 211 | 75 | 102 | 175 | 81 |
-| fresh tokens per task closed | 152.0K | 204.3K | 201.7K | 451.2K | 200.4K |
-| requests per task closed | 46 | 37 | 44 | 97 | 30 |
-| tracker commands per task closed | 8.8 | 9.7 | 9.0 | 13.2 | 8.3 |
-| tasks filed per task closed | 0.83 | 0.69 | 0.66 | 1.14 | 0.82 |
-| `lint` runs per session | 2.6 | 2.4 | 2.1 | 2.3 | 2.9 |
+| fresh tokens per task closed | 182.3K | 239.6K | 220.8K | 500.9K | 238.0K |
+| requests per task closed | 56 | 44 | 48 | 107 | 38 |
+| tracker commands per task closed | 10.7 | 11.6 | 11.1 | 14.7 | 9.9 |
+| tasks filed per task closed | 1.02 | 0.82 | 0.85 | 1.28 | 0.98 |
+| `lint` runs per session | 2.4 | 2.3 | 2.1 | 2.2 | 2.9 |
 | busywork compounded, share of what sessions re-submit | 6.8% | 5.4% | 6.2% | 3.6% | 5.6% |
 
 ### 0.6, by model
@@ -183,18 +189,18 @@ change on 0.6 is the release or the model.
 | …ran on the opening prompt alone | 62% | 73% | 56% |
 | …later prompts per session, mean | 1.05 | 0.66 | 0.92 |
 | …got a wrap-up prompt | 3% | 2% | 15% |
-| tasks closed per session, median / p90 | 2 / 5 | 1 / 4 | 1 / 5 |
+| tasks closed per session, median / p90 | 2 / 5 | 1 / 4 | 0 / 5 |
 | requests per session, median | 159 | 171 | 94 |
-| fresh tokens per task closed | 242.1K | 440.5K | 333.0K |
-| requests per task closed | 67 | 85 | 39 |
-| tracker commands per task closed | 12.3 | 15.2 | 9.3 |
-| tasks filed per task closed | 0.92 | 1.24 | 0.67 |
-| `lint` runs per session | 3.3 | 3.4 | 1.3 |
+| fresh tokens per task closed | 259.8K | 448.1K | 362.0K |
+| requests per task closed | 71 | 86 | 42 |
+| tracker commands per task closed | 13.7 | 16.5 | 10.4 |
+| tasks filed per task closed | 1.02 | 1.36 | 0.73 |
+| `lint` runs per session | 3.1 | 3.4 | 1.1 |
 | busywork compounded, share of what sessions re-submit | 6.5% | 5.6% | 9.2% |
 
 With the model held constant the change in what the director typed is as large as in the pooled
 table (33% → 62% ran on the opening prompt alone; 32% → 3% got a wrap-up prompt), and so is the
-rise in cost per task (46 → 67 requests, 8.8 → 12.3 tracker commands).
+rise in cost per task (56 → 71 requests, 10.7 → 13.7 tracker commands).
 
 ## 4. The same repo on both lines
 
@@ -202,13 +208,13 @@ rise in cost per task (46 → 67 requests, 8.8 → 12.3 tracker commands).
 
 | | sessions | ran on the opening prompt alone | later prompts per session, mean | got a wrap-up prompt | tasks closed per session, median / p90 | requests per task closed | tracker commands per task closed | busywork compounded, share of what sessions re-submit |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| repo-A | 315 → 50 | 32% → 65% | 1.87 → 1.00 | 33% → 8% | 4 / 9 → 3 / 6 | 47 → 61 | 7.6 → 11.8 | 5.2% → 7.0% |
-| repo-B | 101 → 8 | 43% → 60% | 1.05 → 0.40 | 24% → 0% | 1 / 4 → 0 / 5 | 73 → 56 | 11.6 → 11.0 | 3.9% → 5.4% |
-| repo-C | 68 → 52 | 60% → 86% | 0.53 → 0.24 | 20% → 2% | 3 / 7 → 2 / 5 | 35 → 75 | 9.0 → 14.5 | 7.4% → 5.5% |
-| repo-F | 42 → 31 | 50% → 50% | 1.21 → 1.32 | 16% → 4% | 1 / 4 → 0 / 2 | 53 → 125 | 10.9 → 21.4 | 4.6% → 5.8% |
-| repo-H | 9 → 11 | 33% → 0% | 2.83 → 1.83 | 33% → 17% | 3 / 13 → 2 / 7 | 39 → 30 | 8.7 → 7.9 | 7.0% → 7.6% |
-| repo-J | 163 → 48 | 36% → 53% | 1.97 → 1.18 | 26% → 7% | 5 / 16 → 3 / 7 | 37 → 54 | 8.7 → 12.7 | 7.9% → 7.8% |
-| repo-N | 20 → 35 | 36% → 31% | 2.57 → 2.44 | 7% → 6% | 2 / 7 → 1 / 4 | 54 → 130 | 11.3 → 14.3 | 4.3% → 5.2% |
+| repo-A | 315 → 50 | 32% → 65% | 1.87 → 1.00 | 33% → 8% | 3 / 7 → 3 / 6 | 56 → 66 | 9.0 → 12.7 | 5.2% → 7.0% |
+| repo-B | 101 → 8 | 43% → 60% | 1.05 → 0.40 | 24% → 0% | 1 / 3 → 0 / 5 | 86 → 63 | 13.9 → 12.4 | 3.9% → 5.4% |
+| repo-C | 68 → 52 | 60% → 86% | 0.53 → 0.24 | 20% → 2% | 2 / 6 → 1 / 4 | 38 → 77 | 10.7 → 15.8 | 7.4% → 5.5% |
+| repo-F | 42 → 31 | 50% → 50% | 1.21 → 1.32 | 16% → 4% | 1 / 2 → 0 / 2 | 61 → 109 | 13.4 → 20.4 | 4.6% → 5.8% |
+| repo-H | 9 → 11 | 33% → 0% | 2.83 → 1.83 | 33% → 17% | 2 / 11 → 0 / 6 | 49 → 40 | 11.0 → 9.8 | 7.0% → 7.6% |
+| repo-J | 163 → 48 | 36% → 53% | 1.97 → 1.18 | 26% → 7% | 3 / 11 → 2 / 7 | 49 → 56 | 12.1 → 13.5 | 7.9% → 7.8% |
+| repo-N | 20 → 35 | 36% → 31% | 2.57 → 2.44 | 7% → 6% | 2 / 6 → 1 / 4 | 59 → 139 | 12.7 → 15.2 | 4.3% → 5.2% |
 
 A wrap-up prompt became rarer in all seven. More sessions ran on the opening prompt alone in four,
 the same share in one, fewer in two. Requests per task closed rose in five of the seven, and
@@ -294,13 +300,13 @@ which he sends one moving from 483K tokens to 693K. Sessions on 0.6 are also sho
 requests against 181) and start their tasks before closing them (1.11 starts per close against
 0.77).
 
-**It costs more per task.** A task closed on 0.6 took 64 requests where one on 0.5 took 46, with
-the model held constant 67 against 46, and the tracker's part of that grew faster than the rest:
-12.2 tracker commands per close against 8.9. The release added work around each task on purpose:
+**It costs more per task.** A task closed on 0.6 took 68 requests where one on 0.5 took 55, with
+the model held constant 71 against 56, and the tracker's part of that grew in step with the rest:
+13.5 tracker commands per close against 10.9. The release added work around each task on purpose:
 a `start` that names documents, `show --docs` (0.26 per start, from zero), `lint --session` in 72%
 of sessions, a question put to the director in a third. What the table cannot say is how much of
 the rise is that ceremony and how much is the tasks themselves being larger; tasks filed per task
-closed barely moved (0.82 → 0.93), so sessions are not splitting less. A session that ends sooner
+closed barely moved (1.01 → 1.03), so sessions are not splitting less. A session that ends sooner
 also spreads its fixed opening cost over fewer closes.
 
 **The tracker's footprint has grown back to two thirds of what it replaced.** On 0.2 a session re-submitted

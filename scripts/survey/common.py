@@ -60,6 +60,24 @@ SQL_FEATURES = [(k, re.compile(v, re.I)) for k, v in (
     ("unnest", r"\bunnest\b"), ("date", r"\b(?:date_trunc|date_part|interval|now\(\)|to_timestamp)\b"))]
 
 
+# What `close` prints when it closes: `<id> <from>→done (verify exit 0)` or `(waived: …)` on a line of
+# its own, `"closed": true` under --json, and for a session author `this session: N filed, M closed`
+# last. A task's log line reads `- <stamp> doing→done — verify exit 0`, so `show` of a closed task
+# prints `→done` and closes nothing: only these shapes count, and only in the output of a `close`.
+CLOSED = re.compile(r'^[a-z0-9]+-[a-z0-9]+ [a-z]+→done \(|"closed":\s*true', re.M)
+CLOSE_TALLY = re.compile(r"this session: \d+ filed, (\d+) closed")
+
+
+def closes(ran_close, output, so_far):
+    """A session's closes after one tracker command's output: `so_far` unless the command ran `close`."""
+    if not ran_close:
+        return so_far
+    n = so_far + len(CLOSED.findall(output))
+    for tally in CLOSE_TALLY.findall(output):          # a close piped through `tail` shows only this line
+        n = max(n, int(tally))
+    return n
+
+
 def work():
     w = os.environ.get("SURVEY_WORK")
     if not w:

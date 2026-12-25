@@ -30,8 +30,8 @@ repo that is not an ask is invisible to the repo that owes it, and the coordinat
 sessions rebuilt the same recursive query four times to say where a program stood. Third, a
 cost: the lines 0.6 prints at `start`, `close` and `add` are acted on about half the time, two of
 them are wrong more often than right, and agents pipe nearly every command through `tail`, which
-now hides the status line behind the hints. A closed task takes 12.2 tracker commands where it
-took 8.9, and `show` alone is 46% of everything tracker verbs print. The proposals are, in
+now hides the status line behind the hints. A closed task takes 13.5 tracker commands where it
+took 10.9, and `show` alone is 46% of everything tracker verbs print. The proposals are, in
 order: give the director's words three more forms (not now, an answer to a question nobody held,
 a thing to do); print less and print the status last; quiet the hints that are wrong; make rank
 relative; make a need on another repo visible to it.
@@ -583,7 +583,7 @@ adds a verb.
     mark, and it should be decided with item 2 `[text]`.
 15. **Measure the lines.** `scripts/survey/features.py report` prints how often each line fires
     and what follows. A line acted on less than one time in four after a release earns removal,
-    and a new line is added with the count it is expected to move. The release added 3.3 tracker
+    and a new line is added with the count it is expected to move. The release added 2.6 tracker
     commands to every closed task, and nothing was watching that number.
 
 ### 8.4 Rank and structure

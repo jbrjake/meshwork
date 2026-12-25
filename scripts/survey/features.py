@@ -98,7 +98,8 @@ def scan(r):
                 for b in content:
                     if isinstance(b, dict) and b.get("type") == "tool_result" and b.get("tool_use_id") in tool:
                         body = ms.result_text(b.get("content"))
-                        s["done"] += len(re.findall(r"→done\b", body))
+                        ran_close = any(m.group(1) == "close" for m in ms.MW_CMD.finditer(tool[b.get("tool_use_id")]))
+                        s["done"] = c.closes(ran_close, body, s["done"])
                         for k, rx in HINTS:
                             n = len(rx.findall(body))
                             if n:
