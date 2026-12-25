@@ -44,22 +44,29 @@ impl Plan {
     /// The clone's file is not whole, or some `run` is satisfied by no
     /// runner — the need and every runner the clone has.
     pub fn of(root: &Path, preds: &[Predicate]) -> Result<Self, String> {
-        if !preds.iter().any(|p| matches!(p, Predicate::Run { .. })) {
-            return Ok(Self(vec![Vec::new(); preds.len()]));
-        }
-        let runners = runner::load(root)?;
         let only = std::env::var(runner::ONLY_ENV)
             .ok()
             .map(|name| name.trim().to_string())
             .filter(|name| !name.is_empty());
+        Self::held_to(root, preds, only.as_deref())
+    }
+
+    /// As [`Plan::of`], held to the one runner `only` names, or to none:
+    /// the variable that narrows a session's route is not read.
+    ///
+    /// # Errors
+    /// As [`Plan::of`].
+    pub fn held_to(root: &Path, preds: &[Predicate], only: Option<&str>) -> Result<Self, String> {
+        if !preds.iter().any(|p| matches!(p, Predicate::Run { .. })) {
+            return Ok(Self(vec![Vec::new(); preds.len()]));
+        }
+        let runners = runner::load(root)?;
         preds
             .iter()
             .map(|p| match p {
-                Predicate::Run { on, .. } => {
-                    runner::candidates(&runners, on.as_ref(), only.as_deref())
-                        .map(|found| found.into_iter().cloned().collect())
-                        .map_err(|e| format!("{p}: {e} \u{2014} nothing was run"))
-                }
+                Predicate::Run { on, .. } => runner::candidates(&runners, on.as_ref(), only)
+                    .map(|found| found.into_iter().cloned().collect())
+                    .map_err(|e| format!("{p}: {e} \u{2014} nothing was run")),
                 _ => Ok(Vec::new()),
             })
             .collect::<Result<Vec<_>, _>>()

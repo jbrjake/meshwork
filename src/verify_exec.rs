@@ -141,12 +141,28 @@ pub fn execute(
 /// A `manifest=` that leaves the repo or leads into the store, or a `run`
 /// that no runner of the clone satisfies. Nothing was run.
 pub fn plan(root: &Path, preds: &[Predicate]) -> Result<Plan, String> {
+    confine_manifests(root, preds)?;
+    Plan::of(root, preds)
+}
+
+/// As [`plan`], held to the one runner `only` names, or to none: the
+/// variable that narrows a session's route is not read, so the answer is
+/// the same in every process.
+///
+/// # Errors
+/// As [`plan`].
+pub fn plan_held_to(root: &Path, preds: &[Predicate], only: Option<&str>) -> Result<Plan, String> {
+    confine_manifests(root, preds)?;
+    Plan::held_to(root, preds, only)
+}
+
+fn confine_manifests(root: &Path, preds: &[Predicate]) -> Result<(), String> {
     for p in preds {
         if let Predicate::Run { argv, .. } = p {
             confine_manifest(root, argv)?;
         }
     }
-    Plan::of(root, preds)
+    Ok(())
 }
 
 /// [`execute`] over a [`plan`] already made, with how the verify stopped

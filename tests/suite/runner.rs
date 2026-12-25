@@ -323,6 +323,53 @@ fn load_reads_the_clones_file_and_ends_with_the_machine() {
     assert!(err.contains("docs/meshwork/.cache/runners.toml"), "{err}");
 }
 
+/// `linux` is every distribution and no other system: a Windows box and a
+/// Mac satisfy an `on=linux` no more than each other's.
+#[test]
+fn fails_closed_on_linux_for_what_is_no_linux() {
+    for (description, satisfied) in [
+        ("windows-x86_64-11", false),
+        ("macos-aarch64-27.2", false),
+        ("ubuntu-x86_64-24.04", true),
+    ] {
+        assert_eq!(
+            described(description).satisfies(Some(&on("linux"))),
+            satisfied,
+            "{description} for on=linux"
+        );
+    }
+}
+
+/// A machine whose version cannot be read satisfies no `on=` that asks
+/// for one: a range it cannot be held to is a range it does not meet.
+#[test]
+fn fails_closed_on_a_range_for_a_machine_with_no_version() {
+    let unversioned = Description {
+        version: None,
+        ..described("arch-x86_64-1")
+    };
+    assert!(unversioned.satisfies(Some(&on("arch"))));
+    assert!(unversioned.satisfies(Some(&on("arch-x86_64"))));
+    for ranged in ["arch-x86_64-1", "arch-any-1+", "arch-x86_64-1..9"] {
+        assert!(
+            !unversioned.satisfies(Some(&on(ranged))),
+            "no version satisfied on={ranged}"
+        );
+    }
+}
+
+/// A file that is there and cannot be read is refused, never read as a
+/// clone with no runners: that would send the build to the machine.
+#[test]
+fn fails_closed_on_a_file_that_cannot_be_read() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    crate::common::git(root, &["init", "-q"]);
+    std::fs::create_dir_all(root.join(FILE)).unwrap();
+    let err = load(root).unwrap_err();
+    assert!(err.contains(FILE) && err.contains("does not read"), "{err}");
+}
+
 /// The machine is described with no process spawned: platform and arch
 /// from the build target, the version from the system's own file.
 #[test]

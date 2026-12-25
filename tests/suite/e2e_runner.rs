@@ -280,8 +280,12 @@ fn runner_refuses_a_description_that_differs() {
     let upgraded = format!("{description}.9");
     std::fs::write(clone.state.join("description"), format!("{upgraded}\n")).unwrap();
     let id = clone.add(&format!("run on={need} cargo test a::"));
+    let names_both = |err: &str| {
+        err.contains(&format!("describes itself as {upgraded},"))
+            && err.contains(&format!("record says {description} "))
+    };
     let err = stderr_of(&clone.verb("close", &id).failure());
-    assert!(err.contains(&upgraded) && err.contains(description), "names both: {err}");
+    assert!(names_both(&err), "names both: {err}");
     assert!(err.contains("sierra"), "{err}");
     assert_eq!(clone.calls(), "describe\n", "the run was never asked for");
 
@@ -305,8 +309,60 @@ fn runner_refuses_a_description_that_differs() {
     std::fs::write(clone.state.join("description"), format!("{upgraded}\n")).unwrap();
     let id = clone.add(&format!("run on={need} cargo test b::"));
     let err = stderr_of(&clone.verb("close", &id).failure());
-    assert!(err.contains(&upgraded) && err.contains(description), "{err}");
+    assert!(names_both(&err), "{err}");
     assert_eq!(calls_of(&clone.second), "", "routed around a wrong record: {err}");
+}
+
+/// What is not a description is no answer to route around either. A box
+/// that prints a login banner, or nothing, with a second box that
+/// satisfies and is up: the close is refused naming the first, and the
+/// second is never asked. Read as a box that is down, an ssh banner would
+/// send the build to the next runner, or to the machine.
+#[test]
+fn runner_garbage_is_refused_and_never_routed_around() {
+    let need = another_platform().1;
+    for (garbage, printed) in [("Welcome to the box\nubuntu\n", "Welcome to the box"), ("", "\"\"")] {
+        let clone = RunnerClone::new();
+        clone.name_two("");
+        std::fs::write(clone.state.join("description"), garbage).unwrap();
+        let id = clone.add(&format!("run on={need} cargo test a::"));
+        for verb in ["verify", "close"] {
+            let err = stderr_of(&clone.verb(verb, &id).failure());
+            assert!(
+                err.contains("sierra did not describe itself") && err.contains(printed),
+                "{garbage:?}: {err}"
+            );
+            assert!(!err.contains("is down"), "{garbage:?} is not a box that is down: {err}");
+        }
+        assert_eq!(clone.calls(), "describe\ndescribe\n", "{garbage:?}: no run was asked for");
+        assert_eq!(calls_of(&clone.second), "", "{garbage:?}: routed around");
+        assert!(!clone.cargo_record.exists(), "{garbage:?}: built on the machine");
+    }
+}
+
+/// `--json` says where a pass ran, under the key the surface names: `ran`,
+/// the text of the line a session reads. A pass on the machine alone has
+/// no such key.
+#[test]
+fn runner_json_says_where_it_ran() {
+    let clone = RunnerClone::new();
+    let (description, need) = another_platform();
+    let ran = format!("on sierra ({description})");
+    let json = |verb: &str, id: &str| -> serde_json::Value {
+        let out = meshwork(&clone.repo).env("PATH", &clone.path).args([verb, id, "--json"]).assert();
+        serde_json::from_str(&stdout_of(&out.success())).unwrap()
+    };
+    let away = clone.add(&format!("run on={need} cargo test a::"));
+    for verb in ["verify", "close"] {
+        let data = json(verb, &away)["data"].clone();
+        assert_eq!(data["ran"], serde_json::json!(ran), "{verb}: {data}");
+    }
+    let here = clone.add(&format!("run on={} cargo test a::", meshwork::runner::here().description.platform));
+    for verb in ["verify", "close"] {
+        let data = json(verb, &here)["data"].clone();
+        assert!(data.get("ran").is_none(), "{verb} ran here alone: {data}");
+        assert_eq!(data["verify_exit"], 0, "{verb}: {data}");
+    }
 }
 
 /// MW-E7: a runner that is down is passed over for the next that

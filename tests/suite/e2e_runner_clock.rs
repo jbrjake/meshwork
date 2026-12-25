@@ -99,6 +99,7 @@ fn runner_clock_an_interrupt_ends_what_the_run_started() {
         .env("PATH", &clone.path)
         .env_remove("MESHWORK_PORTFOLIO")
         .env_remove("MESHWORK_AUTHOR")
+        .env_remove("MESHWORK_RUNNER")
         .args(["close", &id])
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())

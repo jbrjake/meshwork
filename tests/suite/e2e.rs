@@ -47,6 +47,9 @@ fn meshwork(dir: &Path) -> Command {
     // No session author unless a test names one: `add` and `close` print
     // and record more when one is set.
     cmd.env_remove("MESHWORK_AUTHOR");
+    // Every `run` takes the route the test's clone gives it: a developer's
+    // exported MESHWORK_RUNNER would hold each one to a runner of theirs.
+    cmd.env_remove("MESHWORK_RUNNER");
     cmd
 }
 

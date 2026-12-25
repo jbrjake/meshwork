@@ -133,7 +133,12 @@ fn execute(
     root: &std::path::Path,
     preds: &[meshwork::verify_dsl::Predicate],
 ) -> Result<(), String> {
-    meshwork::verify_exec::execute(root, "zz-none", preds, &mut |_| {}).map(|_| ())
+    // Held to no runner by name: these run in the test binary's own
+    // process, where a developer's MESHWORK_RUNNER would narrow the route.
+    let plan = meshwork::verify_exec::plan_held_to(root, preds, None)?;
+    meshwork::verify_exec::execute_planned(root, "zz-none", preds, &plan, &mut |_| {})
+        .map(|_| ())
+        .map_err(|stopped| stopped.to_string())
 }
 
 fn dsl(text: &str) -> Vec<meshwork::verify_dsl::Predicate> {
