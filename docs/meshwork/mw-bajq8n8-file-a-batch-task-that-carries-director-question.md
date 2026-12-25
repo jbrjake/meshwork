@@ -15,7 +15,8 @@ A batch task that carries `director-question:` is written with the key and
 `status: open`. Nothing then holds the question: `ready` offers the task,
 `blocked` says nothing is blocked, `lint` is silent, `prime` does not lead with
 it, and `reopen <id> --answer` refuses it as holding no question. Reproduced on
-2026-12-24 against a build of HEAD in a scratch store:
+2026-12-24 in a scratch store against a build of HEAD and against the v0.6.0
+release binary, so every adopter has it:
 
     ---
     title: Decide the default

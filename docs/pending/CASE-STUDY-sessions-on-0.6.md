@@ -429,8 +429,8 @@ each be one flag.
 
 ### 6.4 Filing
 
-- **A held question cannot be filed in one step.** At HEAD a batch carrying `director-question:`
-  is accepted and the key is written onto an *open* task: `ready` offers the task, `blocked` and
+- **A held question cannot be filed in one step.** On v0.6.0 and at HEAD a batch carrying
+  `director-question:` is accepted and the key is written onto an *open* task: `ready` offers the task, `blocked` and
   `lint` say nothing, `prime` does not lead with it and `reopen --answer` refuses it (§9). Filed
   as a defect: `mw-bajq8n8`. Sessions do reach for the one-step form: the adopter of §6.5 typed
   that key into batches twelve times.
@@ -702,7 +702,7 @@ Each behaviour a finding rests on, run on 2026-12-24 in a scratch store against 
 | `close <a> <b>`, `dep add a needs b`, `release <id>`, `show <id> --field …` | usage errors ending `For more information, try '--help'.` |
 | `add --verify 'contains docs/meshwork/{id}.md …'` | refused: `bad path token` |
 | `add --verify 'exists ../other/file'` | refused: `path may not traverse up` |
-| a batch task with `director-question:` | filed `open`; `ready` lists it, `blocked` and `lint` are silent, `reopen --answer` refuses it |
+| a batch task with `director-question:` | filed `open`; `ready` lists it, `blocked` and `lint` are silent, `reopen --answer` refuses it; the v0.6.0 binary does the same |
 | `q "SELECT answers FROM tasks"`, `to`, `labels` | each refused with the right hint on the second line |
 | `lint --session` | footer: `N finding(s) for the M task(s) this session touched — … warning(s) in all` |
 | `ready` with everything blocked | `nothing ready` |
