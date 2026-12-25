@@ -4,7 +4,7 @@ title: "Fix what the review of the changes since v0.6.0 found — two unapproved
 category: core/verify
 verify: children done
 docs: [docs/DESIGN-meshwork.md#12b-trust-boundary-verify-is-untrusted-input-ruled-2026-08-07, docs/DESIGN-meshwork.md#13-test-architecture--fixture-corpus-mw-j4j6]
-status: open
+status: done
 created: 2026-12-25T15:20Z
 ---
 A review of the 83 commits since v0.6.0, at 7b3db06: the `src/` diff read whole,
@@ -21,6 +21,7 @@ task.
 
 ## log
 - 2026-12-25T15:20Z created
+- 2026-12-25T17:48Z open→done — verify exit 0 @ 9bf984c+4
 
 ## comments
 - 2026-12-25T15:21Z [claude (0c1ea98b-2a0d-496b-81ee-7211077ae59c)] Found by the same review and not filed: below the line of this tree. At 7b3db06. "Re-run" means this session reproduced it; "reviewer" means one of the three independent reads did and this session did not repeat it.
@@ -46,3 +47,17 @@ task.
   - The stub in tests/bin/runner cannot answer `describe` slowly or with noise on stderr, so a describe past its clock and the split of stdout from stderr are unreached. Reviewer.
   
   **Read and found sound**: the strand model against its SQL (the test executes DESIGN's statements on three unions); `on=` parsing and version comparison; argv construction and the child's environment; the route's verdict (a run that failed on one runner is never tried on another, a killed runner fails, `ok. 0 passed` is vacuous); `q --json` number widths; the batch filing of a held question; section 7's arithmetic, its seven tests and their rows.
+- 2026-12-25T17:48Z [claude (7eda1ecb-7a51-4c63-93fb-c41f980dc8a5)] All eight children are closed, and a ninth filed and closed in the same session (mw-xvk2fn0: the fault of mw-j9x7sy5 in two more callers, and in v0.6.0). Each closed on its own verify and on a green `./verify_meshwork.sh`; eight gate runs in all, the first red on three library tests that kept a ledger outside a repository.
+  
+  What departed from the bodies as filed, each said in its task's comment:
+  
+  - mw-9z78yv8 asks the filesystem, not git by name: another spelling of the path (`RUNNERS.TOML`, a long s in `meshwork`) is the same file on APFS and a different path to git. And the refusal names `git rm`, not `git rm --cached`, which would leave the merged bytes on disk to be read as the clone's own.
+  - mw-mpehggz returns when the spawned process exits, without waiting for the clock, and passes an interrupt on to the run's process group, which a group of its own would otherwise never get.
+  - mw-9tt4wav found the published build reproducible to the byte, so what moved is exactly the fix: 6,217 closes became 4,984, and 0.6 costs 24% more requests per closed task than 0.5 where the study said 39%.
+  
+  Not verified anywhere in this tree, and for a reader to know before a release:
+  
+  - Two `cfg(not(unix))` arms are new and have not been compiled for Windows: `provenance::clone_own`'s (file identity through `same-file`) and `supervise`'s (the old thread code, moved). Both type-check in a scratch crate on macOS. The pre-release pass builds HEAD on every target and is where they are first built.
+  - `provenance::in_store` compares directory entries where canonical paths would pass every test on this machine.
+  
+  Below the line of this tree, as the first comment here lists them, and untouched: the fast-forward provenance case, the gate section 7 notes, `features.py` and `versions.py` on an empty or a 0.7 corpus, the tracked `.pyc`, and the two test notes. One more from this session: `session-ledger` and the upstream bookmark in `.cache/` are read without mw-9z78yv8's check; neither is acted on by anything that spawns.

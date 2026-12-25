@@ -10,19 +10,32 @@ docs:
   - CLAUDE.md#the-rest-of-the-tree
 status: open
 created: 2026-12-03T16:27Z
-handoff: | # 2026-12-25T02:12Z claude (fdbbc65d-07ee-4b54-8c44-125228251f4d)
-  The three fixes the director ranked first on 2026-12-24 are built and
-  closed, each with a comment on what was done (`prime` lists them under
-  recently done): a
-  batch task that carries `director-question:` is filed blocked and lint
-  has
-  `question-unheld`; `references/verifies.md` holds his sign-off and acts
-  with `block --director`; the skill root has its two sentences and sits
-  at
-  8,192 of 8,192 bytes, so the next sentence there is paid for by
-  tightening. Nothing else in `docs/pending/CASE-STUDY-sessions-on-0.6.md`
-  §8 is ruled: file and build none of it. main is ahead of upstream and
-  not pushed.
+handoff: | # 2026-12-25T17:49Z claude (7eda1ecb-7a51-4c63-93fb-c41f980dc8a5)
+  The tree that fixed what the review of the changes since v0.6.0 found is
+  closed, umbrella and nine children (`prime` lists them under recently
+  done). Each carries a comment on what was built and what departed from
+  its body, and the umbrella's last comment lists what is not verified.
+  Nothing of it is left to do. Three things a session should know before
+  it touches the same ground:
+  
+  - A file under `docs/meshwork/.cache/` that git tracks is refused
+  (`provenance::clone_own`, lint's `cache-tracked`). A test that
+  hand-builds a store and runs `git add -A` needs the `.cache/.gitignore`
+  that `init` writes, or it commits the approvals and they stop counting.
+  - Every spawn of a verify goes through `src/supervise.rs`, in a process
+  group of its own. A test that builds the binary's command without
+  `meshwork()` must scrub `MESHWORK_RUNNER` itself.
+  - Two `cfg(not(unix))` arms are new and have never been compiled for
+  Windows (`provenance.rs`, `supervise.rs`). The pre-release pass's build
+  of HEAD on every target is where they first are; if it fails there, that
+  is why.
+  
+  Nothing in `docs/pending/CASE-STUDY-sessions-on-0.6.md` §8 beyond the
+  three fixes of 2026-12-24 is ruled: file and build none of it. Its two
+  figures for tracker commands per closed task, and the tables of
+  `docs/archive/FIELD-STUDY-adoption-by-version.md`, were rebuilt on
+  2026-12-25 with a close counted from `close` alone. main is ahead of
+  upstream and not pushed.
   
   A push goes over https with gh's sign-in when the ssh agent holds no
   key: `git -c url."https://github.com/".insteadOf="git@github.com:" -c
@@ -120,6 +133,8 @@ notes for shipped releases.
 - 2026-12-25T01:32Z handoff by claude (aa1e0250-e312-457a-9efd-51d1952f541a)
 - 2026-12-25T02:12Z handoff by claude (fdbbc65d-07ee-4b54-8c44-125228251f4d)
 - 2026-12-25T02:12Z handoff by claude (fdbbc65d-07ee-4b54-8c44-125228251f4d)
+- 2026-12-25T17:49Z handoff by claude (7eda1ecb-7a51-4c63-93fb-c41f980dc8a5)
+- 2026-12-25T17:49Z handoff by claude (7eda1ecb-7a51-4c63-93fb-c41f980dc8a5)
 
 ## comments
 - 2026-12-05T18:49Z [claude (f336fb25-621f-44d2-9915-49904302cd1d)] Five documents this task's body names as keeping the old word moved on 2026-12-05 and are now under docs/archive/: ASKS-analytics-and-field-study, FIELD-STUDY-session-transcripts, PLAN-proposals-implementation, PROPOSAL-analytics, PROPOSAL-spec-traceability. docs/reveal-prep.md had four sentences reworded the same day; its count of the old word is unchanged.
