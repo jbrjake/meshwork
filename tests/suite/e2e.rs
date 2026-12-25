@@ -144,6 +144,7 @@ include!("e2e_registry.rs");
 include!("e2e_render_sanitized.rs");
 include!("e2e_runner.rs");
 include!("e2e_runner_clock.rs");
+include!("e2e_runner_start.rs");
 include!("e2e_search.rs");
 include!("e2e_session_tally.rs");
 include!("e2e_set.rs");

@@ -5,6 +5,7 @@
 # environment, so the stub takes its orders from files in the state
 # directory and never from a variable:
 #   description   what `describe` prints
+#   mute          seconds `describe` waits before it prints
 #   down          when present, every call fails as an unreachable box does
 #   output        what `run` prints in place of one passing test
 #   exit          the status `run` exits with in place of 0
@@ -26,6 +27,7 @@ if [ -e "$state/down" ]; then
 fi
 case $1 in
 describe)
+  [ -e "$state/mute" ] && sleep "$(cat "$state/mute")"
   cat "$state/description"
   ;;
 run)

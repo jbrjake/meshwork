@@ -18,6 +18,7 @@ pub(super) fn red_check(
     verify: &str,
 ) -> Result<(), String> {
     use crate::verify_dsl::{classify, Classified, Predicate};
+    use crate::verify_route::Stopped;
     let trusted = || crate::trust::env_trusted() || crate::trust::is_approved(root, id, verify);
     match classify(verify) {
         // A verify close would refuse is refused here too (mw-8e769q0):
@@ -46,20 +47,34 @@ pub(super) fn red_check(
                 );
                 return Ok(());
             }
+            // A check that ran nothing has seen nothing, and says so in
+            // the words a `verify` is refused with: only a verify that was
+            // evaluated and failed is one seen red.
+            let ran_nothing =
+                |why: &str| eprintln!("note: red-check ran nothing for {id} \u{2014} {why}");
+            let plan = match crate::verify_exec::plan(root, &preds) {
+                Ok(plan) => plan,
+                Err(why) => {
+                    ran_nothing(&why);
+                    return Ok(());
+                }
+            };
             if has_run {
-                announce(id);
+                announce(id, plan.clock());
             }
-            let checked = crate::verify_exec::execute(root, id, &preds, &mut |passed_over| {
-                eprintln!("note: {passed_over}");
-            });
+            let checked =
+                crate::verify_exec::execute_planned(root, id, &preds, &plan, &mut |passed_over| {
+                    eprintln!("note: {passed_over}");
+                });
             match checked {
                 Ok(_) => eprintln!(
                     "warning: red-check: {id}'s verify is already green — it \
                      cannot detect the work; tighten it, or close if the work \
                      is done"
                 ),
-                Err(e) if e.contains("timeout after") => timed_out(id),
-                Err(_) => {}
+                Err(Stopped::TimedOut(_, clock)) => timed_out(id, clock),
+                Err(Stopped::Unrun(why)) => ran_nothing(&why),
+                Err(Stopped::Failed(_)) => {}
             }
         }
         Classified::LegacyShell => {
@@ -73,7 +88,7 @@ pub(super) fn red_check(
             // The same wall clock and output cap as a DSL run
             // (mw-82thxwz): an unscoped `cargo test` compiled for minutes
             // in silence, and the agent hand-flipped the status.
-            announce(id);
+            announce(id, crate::verify_exec::run_timeout());
             let argv = ["sh", "-c", verify].map(String::from);
             let outcome = crate::verify_exec::spawn_capped(
                 root,
@@ -95,7 +110,7 @@ pub(super) fn red_check(
                     ),
                     _ => {}
                 },
-                Err(crate::verify_exec::SpawnError::Timeout(_)) => timed_out(id),
+                Err(crate::verify_exec::SpawnError::Timeout(clock)) => timed_out(id, clock),
                 Err(e) => eprintln!("warning: red-check: could not run {id}'s verify: {e}"),
             }
         }
@@ -104,22 +119,23 @@ pub(super) fn red_check(
 }
 
 /// Said before a verify that may build runs, so a slow compile reads as
-/// work in progress, never a hang.
-fn announce(id: &str) {
+/// work in progress, never a hang. `clock` is the longest it may take:
+/// the wall clock here, a runner's own where it has one.
+fn announce(id: &str, clock: std::time::Duration) {
     eprintln!(
         "note: red-checking {id}'s verify — may build; up to {}s",
-        crate::verify_exec::run_timeout().as_secs()
+        clock.as_secs()
     );
 }
 
-/// A red-check that hit the wall clock: a warning, and the start still
-/// transitions — close runs the verify in full.
-fn timed_out(id: &str) {
+/// A red-check that started and hit `clock`: a warning, and the start
+/// still transitions — close runs the verify in full.
+fn timed_out(id: &str, clock: std::time::Duration) {
     eprintln!(
         "warning: red-check: {id}'s verify did not finish within {}s — close \
          will run it in full; scope it (a test filter, a package) so it runs \
          fast",
-        crate::verify_exec::run_timeout().as_secs()
+        clock.as_secs()
     );
 }
 

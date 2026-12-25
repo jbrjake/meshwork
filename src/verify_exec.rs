@@ -13,7 +13,7 @@
 //! like legacy shell whenever the guard fails.
 
 use crate::verify_dsl::{Pattern, Predicate};
-use crate::verify_route::{Plan, Ran};
+use crate::verify_route::{Plan, Ran, Stopped};
 use std::path::Path;
 use std::time::Duration;
 
@@ -129,80 +129,114 @@ pub fn execute(
     preds: &[Predicate],
     note: &mut dyn FnMut(&str),
 ) -> Result<Ran, String> {
-    // Every `run` is held to the repo and matched to its runners first, so
-    // a verify that cannot run whole spawns nothing.
+    let plan = plan(root, preds)?;
+    execute_planned(root, id, preds, &plan, note).map_err(|stopped| stopped.to_string())
+}
+
+/// Where each `run` of a verify may go, settled before anything runs:
+/// every `run` is held to the repo and matched to its runners first, so a
+/// verify that cannot run whole spawns nothing.
+///
+/// # Errors
+/// A `manifest=` that leaves the repo or leads into the store, or a `run`
+/// that no runner of the clone satisfies. Nothing was run.
+pub fn plan(root: &Path, preds: &[Predicate]) -> Result<Plan, String> {
     for p in preds {
         if let Predicate::Run { argv, .. } = p {
             confine_manifest(root, argv)?;
         }
     }
-    let plan = Plan::of(root, preds)?;
+    Plan::of(root, preds)
+}
+
+/// [`execute`] over a [`plan`] already made, with how the verify stopped
+/// kept apart: `start`'s red-check is there to see the verify fail, and
+/// one that was refused before anything ran has seen nothing.
+///
+/// # Errors
+/// As [`execute`], each as the [`Stopped`] it is.
+pub fn execute_planned(
+    root: &Path,
+    id: &str,
+    preds: &[Predicate],
+    plan: &Plan,
+    note: &mut dyn FnMut(&str),
+) -> Result<Ran, Stopped> {
     let mut ran = Ran::default();
     for (p, candidates) in preds.iter().zip(plan.candidates()) {
-        match p {
-            // The arm cannot be green before the work exists: a task
-            // nothing names is refused, as `lacks` refuses a missing file.
-            Predicate::ChildrenDone => {
-                let kids = children(root, id).map_err(|e| format!("children done: {e}"))?;
-                if let Some(file) = kids.unreadable.first() {
-                    return Err(format!(
-                        "children done: {file} does not parse, so its parent cannot be \
-                         read \u{2014} lint names the error, and the arm holds until every \
-                         task file parses"
-                    ));
-                }
-                if kids.total == 0 {
-                    return Err(format!(
-                        "children done: {id} has no children \u{2014} no task names it as \
-                         parent, and the arm refuses a task that never had one"
-                    ));
-                }
-                if !kids.live.is_empty() {
-                    return Err(format!(
-                        "children done: {} of {} children live",
-                        kids.live.len(),
-                        kids.total
-                    ));
-                }
-            }
-            Predicate::Exists { path } if path.contains('*') => {
-                if !glob_exists(root, path)? {
-                    return Err(format!("exists {path}: nothing matches"));
-                }
-            }
-            Predicate::Exists { path } => {
-                if !safe_join(root, path)?.exists() {
-                    return Err(format!("exists {path}: no such path"));
-                }
-            }
-            Predicate::Absent { path } => {
-                if safe_join(root, path)?.exists() {
-                    return Err(format!("absent {path}: path exists"));
-                }
-            }
-            Predicate::Contains { path, pattern } => {
-                let text = read_file(root, "contains", path)?;
-                if !matches(&text, pattern)? {
-                    return Err(format!("contains {path} {pattern}: no match"));
-                }
-            }
-            // MW-N3: the inverse, with one asymmetry — a file that is not
-            // there is not a file that lacks the pattern.
-            Predicate::Lacks { path, pattern } => {
-                let text = read_file(root, "lacks", path)?;
-                if matches(&text, pattern)? {
-                    return Err(format!("lacks {path} {pattern}: found"));
-                }
-            }
-            Predicate::Run { argv, .. } => {
-                let spawned = spawn_argv(argv);
-                let out = crate::verify_route::run(root, candidates, &spawned, &mut ran, note)
-                    .map_err(|e| format!("{p}: {e}"))?;
-                require_non_vacuous(&spawned, &out)?;
-            }
-        }
+        let Predicate::Run { argv, .. } = p else {
+            holds(root, id, p)?;
+            continue;
+        };
+        let spawned = spawn_argv(argv);
+        let out = crate::verify_route::run(root, candidates, &spawned, &mut ran, note)
+            .map_err(|stopped| stopped.map(|why| format!("{p}: {why}")))?;
+        require_non_vacuous(&spawned, &out)?;
     }
     Ok(ran)
+}
+
+/// One predicate that spawns nothing, evaluated where it stands.
+fn holds(root: &Path, id: &str, p: &Predicate) -> Result<(), String> {
+    match p {
+        // The arm cannot be green before the work exists: a task
+        // nothing names is refused, as `lacks` refuses a missing file.
+        Predicate::ChildrenDone => {
+            let kids = children(root, id).map_err(|e| format!("children done: {e}"))?;
+            if let Some(file) = kids.unreadable.first() {
+                return Err(format!(
+                    "children done: {file} does not parse, so its parent cannot be \
+                         read \u{2014} lint names the error, and the arm holds until every \
+                         task file parses"
+                ));
+            }
+            if kids.total == 0 {
+                return Err(format!(
+                    "children done: {id} has no children \u{2014} no task names it as \
+                         parent, and the arm refuses a task that never had one"
+                ));
+            }
+            if !kids.live.is_empty() {
+                return Err(format!(
+                    "children done: {} of {} children live",
+                    kids.live.len(),
+                    kids.total
+                ));
+            }
+        }
+        Predicate::Exists { path } if path.contains('*') => {
+            if !glob_exists(root, path)? {
+                return Err(format!("exists {path}: nothing matches"));
+            }
+        }
+        Predicate::Exists { path } => {
+            if !safe_join(root, path)?.exists() {
+                return Err(format!("exists {path}: no such path"));
+            }
+        }
+        Predicate::Absent { path } => {
+            if safe_join(root, path)?.exists() {
+                return Err(format!("absent {path}: path exists"));
+            }
+        }
+        Predicate::Contains { path, pattern } => {
+            let text = read_file(root, "contains", path)?;
+            if !matches(&text, pattern)? {
+                return Err(format!("contains {path} {pattern}: no match"));
+            }
+        }
+        // MW-N3: the inverse, with one asymmetry — a file that is not
+        // there is not a file that lacks the pattern.
+        Predicate::Lacks { path, pattern } => {
+            let text = read_file(root, "lacks", path)?;
+            if matches(&text, pattern)? {
+                return Err(format!("lacks {path} {pattern}: found"));
+            }
+        }
+        // Spawned by the caller, through the plan.
+        Predicate::Run { .. } => {}
+    }
+    Ok(())
 }
 
 /// A `manifest=` value is a path the tool will read, so it is confined

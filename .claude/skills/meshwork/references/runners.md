@@ -42,9 +42,14 @@ still satisfy: `MESHWORK_RUNNER=here meshwork verify <id>` runs it on the
 machine.
 
 A runner that is down is passed over for the next that satisfies, with a
-`note:` as it happens. Down means its command could not be started or did
-not answer `describe`. So with every box down, a `run` with no `on=` ends
-on the machine: a `run` that must never build there says `on=`.
+`note:` that names both as it happens. Down means its command could not
+be started or did not answer `describe`. So with every box down, a `run`
+with no `on=` ends on the machine: a `run` that must never build there
+says `on=`.
+
+`start` red-checks through the same route. When nothing ran, it says
+`red-check ran nothing for <id>` and why, and starts the task: the verify
+has not been seen red, so run `verify <id>` once a runner is up.
 
 When no runner satisfies, the close is refused with nothing run, and the
 refusal names the `on=` and every runner the clone has. When none that

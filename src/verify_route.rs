@@ -18,7 +18,9 @@
 
 use crate::runner::{self, Description, Runner};
 use crate::verify_dsl::Predicate;
-use crate::verify_exec::{output_tail, run_argv, run_timeout, spawn_streams, OUTPUT_CAP};
+use crate::verify_exec::{
+    output_tail, run_timeout, spawn_capped, spawn_streams, SpawnError, OUTPUT_CAP,
+};
 use std::path::Path;
 use std::time::Duration;
 
@@ -67,6 +69,61 @@ impl Plan {
     /// The runners of each predicate, in the predicates' order.
     pub fn candidates(&self) -> impl Iterator<Item = &[Runner]> {
         self.0.iter().map(Vec::as_slice)
+    }
+
+    /// The longest one `run` of the verify may take: the longest clock
+    /// among the runners it may go to, each runner's own where it has one.
+    #[must_use]
+    pub fn clock(&self) -> Duration {
+        self.0
+            .iter()
+            .flatten()
+            .map(|runner| runner.timeout.unwrap_or_else(run_timeout))
+            .max()
+            .unwrap_or_else(run_timeout)
+    }
+}
+
+/// How a verify that did not pass ended. The three read alike in a
+/// refusal and are not alike to `start`, whose red-check is there to see
+/// the verify fail: only the last has seen anything.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Stopped {
+    /// Nothing was run: no runner that satisfies a `run` is up, one
+    /// answered with a description the clone does not record, the verify
+    /// was refused before its first predicate, or a command did not start.
+    Unrun(String),
+    /// A `run` started and passed its clock, which is given.
+    TimedOut(String, Duration),
+    /// A predicate was evaluated and did not hold: a `run` that started
+    /// and failed, or a native predicate.
+    Failed(String),
+}
+
+impl Stopped {
+    /// The same ending, its words rewritten.
+    #[must_use]
+    pub fn map(self, words: impl FnOnce(String) -> String) -> Self {
+        match self {
+            Self::Unrun(why) => Self::Unrun(words(why)),
+            Self::TimedOut(why, clock) => Self::TimedOut(words(why), clock),
+            Self::Failed(why) => Self::Failed(words(why)),
+        }
+    }
+}
+
+impl std::fmt::Display for Stopped {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Unrun(why) | Self::TimedOut(why, _) | Self::Failed(why) => f.write_str(why),
+        }
+    }
+}
+
+/// A predicate's own refusal is a predicate that did not hold.
+impl From<String> for Stopped {
+    fn from(why: String) -> Self {
+        Self::Failed(why)
     }
 }
 
@@ -143,46 +200,57 @@ fn place(runner: &Runner) -> String {
 /// happens, since the `run` that follows may take minutes.
 ///
 /// # Errors
-/// No runner that satisfies the `run` is up — each one, and why; a runner
-/// answered with a description the clone's file does not record; or the
-/// run, once started, exited non-zero, timed out or was cut off.
+/// Nothing was run: no runner that satisfies the `run` is up — each one,
+/// and why — or a runner answered with a description the clone's file
+/// does not record. Or the run, once started, exited non-zero or passed
+/// its clock.
 pub fn run(
     root: &Path,
     candidates: &[Runner],
     argv: &[String],
     ran: &mut Ran,
     note: &mut dyn FnMut(&str),
-) -> Result<String, String> {
-    for runner in candidates {
+) -> Result<String, Stopped> {
+    for (at, runner) in candidates.iter().enumerate() {
         if ran.why_down(runner).is_some() {
             continue;
         }
         if !runner.is_here() {
             match describe(root, runner) {
                 Answer::Up => {}
-                Answer::Refused(why) => return Err(why),
+                Answer::Refused(why) => return Err(Stopped::Unrun(why)),
                 Answer::Down(why) => {
-                    note(&format!(
-                        "{} is down ({why}) \u{2014} passed over for a runner that is up",
-                        runner.name
-                    ));
+                    // Said only where there is a next to pass it over
+                    // for; with none, the refusal below names it.
+                    let next = candidates[at + 1..]
+                        .iter()
+                        .find(|next| ran.why_down(next).is_none());
+                    if let Some(next) = next {
+                        note(&format!(
+                            "{} is down ({why}) \u{2014} passed over for {}",
+                            runner.name, next.name
+                        ));
+                    }
                     ran.down.push((runner.name.clone(), why));
                     continue;
                 }
             }
         }
         let out = if runner.is_here() {
-            run_argv(root, argv, run_timeout(), OUTPUT_CAP)?
+            started(root, argv, run_timeout())?
         } else {
             let mut call = command(root, runner);
             call.push("run".to_string());
             call.extend(argv.iter().cloned());
             let clock = runner.timeout.unwrap_or_else(run_timeout);
-            run_argv(root, &call, clock, OUTPUT_CAP).map_err(|e| {
-                format!(
-                    "on {}: {e} \u{2014} a run that started on a runner is not tried on another",
-                    place(runner)
-                )
+            started(root, &call, clock).map_err(|stopped| {
+                stopped.map(|why| {
+                    format!(
+                        "on {}: {why} \u{2014} a run that started on a runner is not tried on \
+                         another",
+                        place(runner)
+                    )
+                })
             })?
         };
         ran.note(runner);
@@ -192,10 +260,27 @@ pub fn run(
         .iter()
         .filter_map(|r| ran.why_down(r).map(|why| format!("{}: {why}", r.name)))
         .collect();
-    Err(format!(
+    Err(Stopped::Unrun(format!(
         "no runner that satisfies it is up \u{2014} {} \u{2014} nothing was run",
         tried.join("; ")
-    ))
+    )))
+}
+
+/// Spawn one call under its clock and say how it ended, in the words
+/// [`crate::verify_exec::run_argv`] gives a failure.
+fn started(root: &Path, call: &[String], clock: Duration) -> Result<String, Stopped> {
+    match spawn_capped(root, call, clock, OUTPUT_CAP) {
+        Ok((status, out)) if status.success() => Ok(out),
+        Ok((status, out)) => Err(Stopped::Failed(format!(
+            "{status}; output tail: {}",
+            output_tail(&out)
+        ))),
+        Err(SpawnError::Timeout(clock)) => Err(Stopped::TimedOut(
+            SpawnError::Timeout(clock).to_string(),
+            clock,
+        )),
+        Err(unstarted) => Err(Stopped::Unrun(unstarted.to_string())),
+    }
 }
 
 /// What a runner said when it was asked what it is.

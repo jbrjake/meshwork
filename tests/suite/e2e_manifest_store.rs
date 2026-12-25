@@ -101,7 +101,11 @@ fn manifest_inside_the_store_through_a_link_is_refused() {
         let err = stderr_of(&trusted(verb).failure());
         assert!(err.contains("inside docs/meshwork/"), "{verb}: {err}");
     }
-    trusted("start").success();
+    let started = stderr_of(&trusted("start").success());
+    assert!(
+        started.contains("red-check ran nothing") && started.contains("inside docs/meshwork/"),
+        "start says its check ran nothing, and why: {started}"
+    );
 
     // A link that spells the store in another case leads there wherever
     // the filesystem folds case, and is refused as the first is.
