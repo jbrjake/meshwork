@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Find the owner's own prompts that match a regex, across session transcripts — the check
+"""Find the director's own prompts that match a regex, across session transcripts — the check
 behind "nothing after 2026-09-20 brought bands back" (Appendix A). Read-only; prints to stdout
 and writes nothing, because the output is private prompt text.
 

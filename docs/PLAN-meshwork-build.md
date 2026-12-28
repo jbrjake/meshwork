@@ -4,13 +4,13 @@
 
 Conventions: each item is done only when its `verify:` exits 0 AND `./verify_meshwork.sh` stays green. Items are ordered; no item starts before its predecessors' verifies pass. House numbers apply to meshwork's own code: 500 warn / 750 fail per file, 80% coverage, N≥7 bench reps.
 
-**Position: M4 code complete (4.1 ✓ 4.2 ✓ 2026-08-14) — next = store worklist; 4.3 (v1 acceptance `--strict`) needs TRACE fully done and is placed behind the park at seq 960 (`mw-v4ej`, owner ruling 2026-09-20 — `archive/PLAN-proposals-implementation.md` R-C item C.6: REQUIREMENTS §4 keeps its mirror clause, so v1 is deferred as long as the mirror is, and says so). M3 (mirror, 3.1–3.5) stays DEFERRED indefinitely (owner ruling 2026-08-14).** (Mirror tasks mw-cvw8/wm9w/vmzg/ws31/a413 deprioritized to seq 900–940, relative order preserved; ruling recorded on mw-cvw8. M2 COMPLETE — leras joined, stop-line met 2026-08-13; portfolio repo at `~/Documents/code/portfolio` registers sazed+leras+meshwork, first real edge leras#le-qfg98a0 `needs` sazed#sa-87jpgw8 resolves portfolio-wide. The store is the live worklist.)
+**Position: M4 code complete (4.1 ✓ 4.2 ✓ 2026-08-14) — next = store worklist; 4.3 (v1 acceptance `--strict`) needs TRACE fully done and is placed behind the park at seq 960 (`mw-v4ej`, director ruling 2026-09-20 — `archive/PLAN-proposals-implementation.md` R-C item C.6: REQUIREMENTS §4 keeps its mirror clause, so v1 is deferred as long as the mirror is, and says so). M3 (mirror, 3.1–3.5) stays DEFERRED indefinitely (director ruling 2026-08-14).** (Mirror tasks mw-cvw8/wm9w/vmzg/ws31/a413 deprioritized to seq 900–940, relative order preserved; ruling recorded on mw-cvw8. M2 COMPLETE — leras joined, stop-line met 2026-08-13; portfolio repo at `~/Documents/code/portfolio` registers sazed+leras+meshwork, first real edge leras#le-qfg98a0 `needs` sazed#sa-87jpgw8 resolves portfolio-wide. The store is the live worklist.)
 
 ## 1. Bootstrap (B0–B4, first session)
 
 | id | item | verify |
 |---|---|---|
-| B0 ✓ | crate at `~/Documents/code/meshwork` (repo pre-created by owner); deps pinned: clap 4, serde 1, `serde_yaml_ng`, serde_json, toml, datafusion 51 (sahjhan's major), tokio (rt), thiserror 2; dev: assert_cmd, predicates, tempfile | `cargo build` ✓ 2026-08-04 |
+| B0 ✓ | crate at `~/Documents/code/meshwork` (repo pre-created by the director); deps pinned: clap 4, serde 1, `serde_yaml_ng`, serde_json, toml, datafusion 51 (sahjhan's major), tokio (rt), thiserror 2; dev: assert_cmd, predicates, tempfile | `cargo build` ✓ 2026-08-04 |
 | B1 ✓ | `verify_meshwork.sh` — all 8 sections (DESIGN §14); §§3–4 pass trivially on the empty crate; §6 runs in *pending* mode (TRACE.md rows may be marked `planned`; the v1 acceptance run uses `--strict`, where `planned` fails) | `./verify_meshwork.sh` ✓ 2026-08-04 |
 | B2 ✓ | Commit `TRACE.md` seeded from §3 below, all rows `planned` | `./verify_meshwork.sh` (§6 pending mode) ✓ 2026-08-04 |
 | B3 ✓ | Fixture corpus skeleton: `fixtures/{alpha,alpha-broken,beta,portfolio,golden}` per DESIGN §13, plus `fixtures::corpus_covers_features` — a test asserting the corpus contains ≥1 instance of every feature/failure DESIGN §13 lists (this test keeps the corpus honest forever) | `cargo test fixtures::` ✓ 2026-08-04 |
@@ -60,9 +60,9 @@ Conventions: each item is done only when its `verify:` exits 0 AND `./verify_mes
 | 2.5 ✓ | Gate §7 perf: synthetic generators (seeded), 1K tasks / 20 repos, N≥7 median (C4) | `./verify_meshwork.sh` (§7) ✓ 2026-08-10 (medians 31ms ready@1K / 32ms portfolio@20; check-perf.sh + bench-baseline.json seeded) |
 | 2.6 ✓ | **Manual:** leras registered; one real cross-repo `needs` sazed↔leras | `portfolio ready` shows it; REQUIREMENTS §4 clause 3 ✓ 2026-08-13 (portfolio repo live: sazed+leras+meshwork; leras#le-qfg98a0 needs sazed#sa-87jpgw8 resolves `(open)`, edges row resolved=true, dependent held out of ready) |
 
-### M3 — mirror (stop-line: OEM-face visibility) — DEFERRED indefinitely (owner ruling 2026-08-14)
+### M3 — mirror (stop-line: OEM-face visibility) — DEFERRED indefinitely (director ruling 2026-08-14)
 
-Do not start these without a fresh owner re-prioritization. Requirements (MW-H*) stand; the store carries the tasks at seq 900–940.
+Do not start these without a fresh director re-prioritization. Requirements (MW-H*) stand; the store carries the tasks at seq 900–940.
 
 | id | item (MW refs) | verify |
 |---|---|---|
@@ -139,4 +139,4 @@ Do not start these without a fresh owner re-prioritization. Requirements (MW-H*)
 
 ## 4. What "go" does NOT include
 
-Everything in REQUIREMENTS §3 (non-goals), plus: no MCP server, no CI service (the gate is local, house pattern), no publishing to crates.io, no README marketing. Scope changes route through an owner ruling amending REQUIREMENTS §3 — not through this plan.
+Everything in REQUIREMENTS §3 (non-goals), plus: no MCP server, no CI service (the gate is local, house pattern), no publishing to crates.io, no README marketing. Scope changes route through a director ruling amending REQUIREMENTS §3 — not through this plan.

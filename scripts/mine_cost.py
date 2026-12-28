@@ -391,7 +391,7 @@ def render(r, ts):
     w(f"- Meshwork calls whose result took more than {LONG_CALL_S // 60} minutes: **{lg['n']}**, {lg['hours']:.1f} h of wall "
       f"time in {lg['sessions']} sessions (longest {lg['max_min']:.0f} min). {lg['runs']} of them were `start`/`close`/`verify` "
       f"({lg['runs_h']:.1f} h — a build, or an approval hold); the other {lg['holds']} ({lg['holds_h']:.1f} h) were verbs that "
-      f"run nothing ({dict(lg['holds_by_verb'])}) and can only be the owner holding an approval: §1.6's wait, at "
+      f"run nothing ({dict(lg['holds_by_verb'])}) and can only be the director holding an approval: §1.6's wait, at "
       "the permission prompt.\n")
     w("## Method\n")
     w("- **Session** = one transcript file. **Message** = one assistant API response, identified by `message.id`; "

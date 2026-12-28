@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cut a release mechanically — one command, no memory required (owner ruling
+# Cut a release mechanically — one command, no memory required (director ruling
 # 2026-08-14, after three stale-version incidents in one day: install.md's
 # hardcoded pin, plugin.json's manifest version twice). Everything that
 # states a version moves in lockstep with the tag; smoke re-checks the
@@ -17,7 +17,7 @@ VER=${TAG#v}
 
 # The release notes are a precondition of the tag, same standing as the
 # version stamps: release.yml publishes this file as the release body, so a
-# tag without it ships boilerplate (v0.4.0 did). Owner-voiced, user impact
+# tag without it ships boilerplate (v0.4.0 did). Director-voiced, user impact
 # first — docs/release-notes/TEMPLATE.md is the shape.
 NOTES="docs/release-notes/RELEASE-NOTES-$TAG.md"
 [[ -f $NOTES ]] || {

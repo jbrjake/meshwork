@@ -1,9 +1,9 @@
 # Reveal prep — everything short of the flip
 
-The flip, announcing meshwork, is the owner's decision and takes one word.
+The flip, announcing meshwork, is the director's decision and takes one word.
 This is the checklist that gets everything else done first (step 4 of the
 stated sequence: worklist → release → migrations → reveal). Nothing here
-announces anything: publication stays a separate owner decision.
+announces anything: publication stays a separate director decision.
 
 **What the reveal is for.** Adoption, and the feedback that comes with it: get
 a usable tool in front of people and find out whether it attracts users who
@@ -38,7 +38,7 @@ denominators inside) and the README's measured numbers:
       `/plugin install meshwork@jbrjake` resolves the newest tag, so cutting a
       release publishes it. Pinned-binary ritual (README §getting it) and
       `cargo install --git` are the secondary paths.
-- [x] **README front door** — what/why/demo/install, owner-passed numbers.
+- [x] **README front door** — what/why/demo/install, director-passed numbers.
 - [x] **60-second demo** — `./scripts/demo.sh`: the whole loop on a scratch
       repo, one command, zero network, deletes itself.
 - [x] **Spec** — FORMAT.md versioned and self-contained; third parties
@@ -50,13 +50,13 @@ denominators inside) and the README's measured numbers:
 ## Settled
 
 - **Licensing.** meshwork ships MIT, LICENSE committed. The portfolio-wide
-  call was STRUCK by owner ruling 2026-08-21 (`portfolio#po-g55b2d1`), interim
+  call was STRUCK by director ruling 2026-08-21 (`portfolio#po-g55b2d1`), interim
   posture of record: *"nothing goes public that the owner wouldn't share as
   MIT."* The reveal needs nothing further here.
 - **crates.io.** Not the channel: distribution is the
   Claude Code plugin marketplace, where a cut release publishes itself.
 
-## The flip's open decisions (owner-only)
+## The flip's open decisions (director-only)
 
 - [ ] **Which docs stay private.** The reveal-adjacent analyses
       (REVIEW-fresh-eyes, DESIGN-thought-mill, STATUS/PATHS) live at the
@@ -79,4 +79,4 @@ denominators inside) and the README's measured numbers:
 4. Releases publishable: `gh release list -R jbrjake/meshwork` shows no
    drafts (a deleted-then-repushed tag flips its release to draft;
    `gh release edit <tag> --draft=false` repairs).
-5. Announce (the one word that stays the owner's).
+5. Announce (the one word that stays the director's).

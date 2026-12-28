@@ -13,7 +13,7 @@ regenerates this file; `--check` is its self-test.
 - Per task, by category (n ≥ 7 tasks): medians span **24.2×**, from `skill` to `kwaan` — the prioritization ladder's rung-0 question (*does cost vary ≥ 3× across categories?*) is answered **yes** on 8 categories.
 - Sessions that loaded the skill (≥ 10 meshwork calls) spend a median **21.0k fresh tokens per meshwork call** against 28.3k without it (n=94/108); hand-edits per session do not move (median 1 both ways).
 - Hand-edits of task files cost **650 API turns** in 210 sessions — 615k output tokens (1% of all output) on turns carrying 150M tokens of context, nearly all of it cache reads.
-- Meshwork calls whose result took more than 5 minutes: **72**, 16.4 h of wall time in 52 sessions (longest 172 min). 20 of them were `start`/`close`/`verify` (5.7 h — a build, or an approval hold); the other 52 (10.7 h) were verbs that run nothing ({'comment': 13, 'lint': 10, 'set': 7, 'show': 5, 'q': 3, 'portfolio': 3}) and can only be the owner holding an approval: §1.6's wait, at the permission prompt.
+- Meshwork calls whose result took more than 5 minutes: **72**, 16.4 h of wall time in 52 sessions (longest 172 min). 20 of them were `start`/`close`/`verify` (5.7 h — a build, or an approval hold); the other 52 (10.7 h) were verbs that run nothing ({'comment': 13, 'lint': 10, 'set': 7, 'show': 5, 'q': 3, 'portfolio': 3}) and can only be the director holding an approval: §1.6's wait, at the permission prompt.
 
 ## Method
 

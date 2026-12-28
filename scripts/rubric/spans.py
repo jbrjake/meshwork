@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Time to completion per task, from Claude Code session transcripts. Read-only.
 
-The span is the owner's (2026-12-02; docs/pending/SPIKE-prioritization-rubric.md Appendix A.1): from the
+The span is the director's (2026-12-02; docs/pending/SPIKE-prioritization-rubric.md Appendix A.1): from the
 agent reading the task to its close, not from `start`. "find when they move to doing, then go
 back to when they read/show, and if they didn't read any other tasks in the interim, start with
-the read, not the doing." A task the session filed counts from its filing (owner, same day).
+the read, not the doing." A task the session filed counts from its filing (the director, same day).
 
-    python3 -I scripts/rubric/spans.py <out.json>                 # the owner's rule
+    python3 -I scripts/rubric/spans.py <out.json>                 # the director's rule
     python3 -I scripts/rubric/spans.py <out.json> --prime         # + the SessionStart digest reads
     python3 -I scripts/rubric/spans.py <out.json> --linked        # reads of linked tasks don't break a run
     python3 -I scripts/rubric/spans.py <out.json> --stop-at-transitions   # nor does it cross another task's start/close

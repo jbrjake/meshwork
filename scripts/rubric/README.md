@@ -6,10 +6,10 @@ session transcripts and the stores.
 
 **Privacy.** No script names a project. Task-id prefixes come from the `alias` in each sibling
 checkout's `docs/meshwork/config.toml`. Span files carry session and task ids, so `spans.py`
-refuses an output path inside this repository. `prompts.py` prints the owner's prompt text, and
+refuses an output path inside this repository. `prompts.py` prints the director's prompt text, and
 writes nothing.
 
-**Transcripts.** The standard `~/.claude/projects` only. The owner, 2026-12-02: *"cost miner
+**Transcripts.** The standard `~/.claude/projects` only. The director, 2026-12-02: *"cost miner
 cannot assume full transcript archive access, just the standard ~/.claude, and we cannot assume
 that access will be granted by all users."* `CLAUDE_PROJECTS` overrides the root, for fixtures.
 The session running a script is skipped (`CLAUDE_CODE_SESSION_ID`): a session that studies
@@ -17,15 +17,15 @@ transcripts quotes their transition lines, and they would be counted as its own.
 
 ## Time to completion
 
-The span is the owner's (2026-12-02). It starts when the agent reads the task, not when it
+The span is the director's (2026-12-02). It starts when the agent reads the task, not when it
 starts it: *"find when they move to doing, then go back to when they read/show, and if they
 didn't read any other tasks in the interim, start with the read, not the doing."* A task the
-session filed itself counts from its filing (the owner, same day: *"yes"*).
+session filed itself counts from its filing (the director, same day: *"yes"*).
 
     export OUT=<a directory outside the repo>
     python3 -I scripts/rubric/test_spans.py                   # the rule's checks; exit 0
     python3 -I scripts/rubric/test_spans.py --mutate          # each of 5 broken copies must fail
-    python3 -I scripts/rubric/spans.py $OUT/spans.json        # the owner's rule
+    python3 -I scripts/rubric/spans.py $OUT/spans.json        # the director's rule
     python3 -I scripts/rubric/report.py $OUT/spans.json       # Appendix A.1's tables
     python3 -I scripts/rubric/interim.py $OUT/spans.json      # what was read between a read and the start
     python3 -I scripts/rubric/why_unread.py $OUT/spans.json   # tasks with nothing to walk back to
@@ -64,7 +64,7 @@ Known limits:
 wrapper restores the helpers it lost and patches its one bad expression in memory, without
 editing it. It refuses to run once `mine_rubric.py` no longer carries the faulty expression.
 
-## The owner's prompts
+## The director's prompts
 
     python3 -I scripts/rubric/prompts.py '\bbands?\b' --since 2026-09-20
 

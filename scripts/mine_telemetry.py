@@ -44,7 +44,7 @@ def load_event(line):
 
 
 def wait_table(rows):
-    """What the owner costs the agents: the waits after end_turn, with denominators. Reads the
+    """What the director costs the agents: the waits after end_turn, with denominators. Reads the
     per-session `waits` and `unanswered_stops` mine_sessions.py computes (its header defines both)."""
     waits = [(r, w) for r in rows for w in r.get("waits", [])]
     stops = Counter()
@@ -85,16 +85,16 @@ def wait_table(rows):
         known = [w for w in ws if w.get("live_at_stop") is not None]
         live = sum(1 for w in known if w["live_at_stop"])
         live_h = sum(w.get("live_min") or 0 for w in ws) / 60
-        owner = [w.get("owner_min") or 0 for w in ws]
-        owner_h = sum(owner) / 60
-        med_owner = statistics.median(owner) if owner else 0
-        over30 = sum(1 for m in owner if m >= 30)
+        director = [w.get("director_min") or 0 for w in ws]
+        director_h = sum(director) / 60
+        med_director = statistics.median(director) if director else 0
+        over30 = sum(1 for m in director if m >= 30)
         wdays = {w["at"][:10] for w in ws}
-        o[label] = {"n": len(ws), "idle_h": idle, "live_at_stop": live, "live_h": live_h, "owner_h": owner_h,
-                    "owner_min_median": med_owner, "owner_ge30": over30, "days": len(wdays)}
+        o[label] = {"n": len(ws), "idle_h": idle, "live_at_stop": live, "live_h": live_h, "director_h": director_h,
+                    "director_min_median": med_director, "director_ge30": over30, "days": len(wdays)}
         print(f"  waits ≥ {floor} min: {len(ws)}, {idle:.0f} h idle; began while another session was live: "
               f"{pct(live, len(known))}; minutes another transcript was live inside them {live_h:.0f} h; minutes the "
-              f"owner was attending another transcript {owner_h:.0f} h (median {med_owner:.0f} min per wait; "
+              f"director was attending another transcript {director_h:.0f} h (median {med_director:.0f} min per wait; "
               f"≥ 30 min in {over30}); on {len(wdays)} of {span} days")
     per_repo = Counter()
     for r, w in waits:
@@ -112,7 +112,7 @@ def wait_table(rows):
     o["orphan_tool_uses"] = sum(r.get("orphan_tool_uses", 0) for r in settled)
     o["denials_all_tools"] = sum(r.get("denials_all", 0) for r in rows)
     print(f"  tool_use blocks in transcripts not touched today: {o['tool_uses']}, never answered by a tool_result: "
-          f"{o['orphan_tool_uses']}; tool calls the owner declined, all tools: {o['denials_all_tools']}")
+          f"{o['orphan_tool_uses']}; tool calls the director declined, all tools: {o['denials_all_tools']}")
     return o
 
 

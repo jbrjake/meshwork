@@ -460,7 +460,7 @@ It shows no `init`, because that happens in each repo's day-0 history. It shows 
 
 It should also end by printing the archived task file, as the quick-start does.
 
-**README.** The full demo needs a sentence in the README pointing at `scripts/demo-full.sh`. Its wording is the owner's.
+**README.** The full demo needs a sentence in the README pointing at `scripts/demo-full.sh`. Its wording is the director's.
 
 ## Work breakdown
 
@@ -471,7 +471,7 @@ The order below is the dependency order. Ids are suggestions for whoever files t
 | Id | Work | Depends on | Verify |
 |---|---|---|---|
 | M1 | Add `scripts/demo-full.sh`, the clone-and-replay wrapper; CLAUDE.md line | R6 | `contains scripts/demo-full.sh /story\/replay\.sh/` |
-| M2 | Propose the README sentence for the full demo to the owner | M1 | owner-gated |
+| M2 | Propose the README sentence for the full demo to the director | M1 | director-gated |
 | M3 | Make `scripts/demo.sh` play the quick-start loop it claims: DSL verifies, no `--approve`, no `true` verify, end on the archived file | — | `all(lacks scripts/demo.sh /--approve/, lacks scripts/demo.sh /verify "true"/, contains scripts/demo.sh /docs\/meshwork\/archive/)` |
 
 **GitHub**

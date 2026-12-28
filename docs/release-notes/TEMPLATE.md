@@ -1,6 +1,6 @@
 # meshwork vX.Y.Z
 
-One paragraph: the theme of the release and why a user should care. Lead with user impact — new features, fixes that change what the tool does or says. Internal refactors, store chores and task ids do not belong here. Plain English; an agent drafts, the owner lands the prose.
+One paragraph: the theme of the release and why a user should care. Lead with user impact — new features, fixes that change what the tool does or says. Internal refactors, store chores and task ids do not belong here. Plain English; an agent drafts, the director lands the prose.
 
 ## the headline change
 

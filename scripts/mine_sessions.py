@@ -43,11 +43,11 @@ Event stream (--events, JSONL) — the event envelope
     detail   kind-specific payload: call → turn, verbs, ids, sidechain, help, hop, waive,
              set_verify, err, err_line, denied, out_bytes; hand-edit → turn, tool, ids,
              sidechain; shell-read → turn, sidechain; prompt → turn, heated, mentions, queued;
-             stop → turn, wait_min, until, queued, live_at_stop, live_min, owner_min
+             stop → turn, wait_min, until, queued, live_at_stop, live_min, director_min
   Filter on `kind`, never on the payload's shape. The store side of the same timeline is
   `SELECT repo, gid, kind, at, actor, note FROM events` once the view is registered.
 
-Waits — what the owner costs the agents
+Waits — what the director costs the agents
   A `stop` event is a main-chain assistant message whose stop_reason is end_turn: the agent
   finished its turn and had nothing to do until a human typed. Its wait is the time from that
   stop to the next human prompt on the same chain, measured from when the prompt was TYPED —
@@ -59,7 +59,7 @@ Waits — what the owner costs the agents
   it carries records in, so each wait also reports whether another session was live within
   five minutes of the stop (live_at_stop), how many minutes of the wait carried a record in
   another transcript (live_min — the machine busy, which includes other agents working alone),
-  and how many fell while the owner was ATTENDING another transcript (owner_min): within five
+  and how many fell while the director was ATTENDING another transcript (director_min): within five
   minutes after a human prompt there, or between two prompts there under fifteen minutes apart.
 """
 import argparse
@@ -204,7 +204,7 @@ ATTEND_AFTER, ATTEND_BRIDGE = 5, 15
 
 
 def attended_minutes(prompt_minutes):
-    """Minutes the owner was attending a transcript: five after each prompt, and the whole gap
+    """Minutes the director was attending a transcript: five after each prompt, and the whole gap
     between two prompts under fifteen minutes apart."""
     out, prev = set(), None
     for p in sorted(m for m in prompt_minutes if m is not None):
@@ -507,7 +507,7 @@ def repo_of(slug):
 def annotate_waits(st, any_idx, attended_idx):
     """Cross-transcript context for each of a session's stops: was the machine live elsewhere
     within five minutes of the stop; how many minutes of the wait carried a record in another
-    transcript; how many fell while the owner was attending another transcript. A session's
+    transcript; how many fell while the director was attending another transcript. A session's
     own minutes are subtracted from the index."""
     mine, my_prompts = st["minutes"], st["attended"]
 
@@ -521,11 +521,11 @@ def annotate_waits(st, any_idx, attended_idx):
         a = minute_of(ev["at"])
         b = minute_of(d["until"]) if d["until"] else a
         if a is None or b is None or b < a:
-            d["live_at_stop"], d["live_min"], d["owner_min"] = None, None, None
+            d["live_at_stop"], d["live_min"], d["director_min"] = None, None, None
             continue
         d["live_at_stop"] = any(elsewhere(any_idx, mine, m) for m in range(a, min(a + 5, b) + 1))
         d["live_min"] = sum(1 for m in range(a, b + 1) if elsewhere(any_idx, mine, m))
-        d["owner_min"] = sum(1 for m in range(a, b + 1) if elsewhere(attended_idx, my_prompts, m))
+        d["director_min"] = sum(1 for m in range(a, b + 1) if elsewhere(attended_idx, my_prompts, m))
 
 
 def main():
