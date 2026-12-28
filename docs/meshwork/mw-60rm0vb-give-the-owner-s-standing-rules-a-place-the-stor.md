@@ -1,6 +1,6 @@
 ---
 id: mw-60rm0vb
-title: Give the owner's standing rules a place the store repeats — a short owner-written list prime prints in its footer
+title: Give the director's standing rules a place the store repeats — a short director-written list prime prints in its footer
 status: open
 category: product/prime
 verify: run cargo test e2e::prime_prints_standing_rules

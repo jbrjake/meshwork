@@ -6,7 +6,7 @@ seq: 100
 verify: children done
 docs:
   - docs/DESIGN-meshwork.md#6-cli-surface-complete-for-v1--anything-not-here-is-a-non-goal
-status: open
+status: done
 created: 2026-12-03T16:27Z
 ---
 The person a session answers to is called the director, on every surface
@@ -21,3 +21,4 @@ studies, spikes and proposals under `docs/`.
 
 ## log
 - 2026-12-03T16:27Z created
+- 2026-12-28T15:04Z open→done — verify exit 0 @ 8d87325+17
