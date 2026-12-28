@@ -33,6 +33,7 @@ weather:
 - flow 7d: filed 1 (0 from other tasks) · done 0 · dropped 0 · backlog 1 (+1)
 - queue: ready 1 of 1 open · doing 0 (0 stale) · blocked 0 · open age med 0.0d · 0 past 14d
 next → ac-acnxdkg Do the thing with the stuff
+  last log: 2026-08-12T21:28Z created
   [stuff/doodads]
   verify: run cargo test stuff::thing
 rules: an instruction becomes a task before the work starts (the answer is an id) · an ask is a to: line in your own store
@@ -424,6 +425,7 @@ weather:
 - graph: 1 lanes · unlocks most sa-38wd6se (2) · needs-behind 0 · blocked on foreign 0 · unresolved 0 · owed to others 0
 - friction 7d: close attempts 1 · reopens 0 · blocks 0 · thrash 0 · handoffs citing closed tasks 1
 next → sa-38wd6se Fix spill batch sizing
+  last log: 2026-08-06T21:59Z handoff by claude (f6becfe7-275e-5bd9-8bd1-25d42474a9ce)
   » Cliff is governor wakeup, not batch size — don't burn a session
   » re-deriving that (comment on sa-nmvpyqr has the repro). Try wakeup=250ms
   » before touching batch math.
@@ -537,7 +539,7 @@ sa-bbds8pt | 1 | 1
 (2 rows)
 ```
 
-`unlock` is how many live tasks transitively wait on that one, which is what prime's `unlocks most` reads.
+`unlock` is how many live tasks wait on that one task, directly or indirectly, across your portfolio of projects. It's also what prime's `unlocks most` reads.
 
 `stats` renders the whole layer as a report: the weekly flow, a close-hazard table saying what fraction of tasks survive each day unclosed, spans by state, the lanes of connected work, and the ten tasks the rest of the store points at most. `prime`'s weather is the same numbers boiled down to a handful of lines. The views are specified in [FORMAT.md](FORMAT.md) next to the file format and pinned by a conformance corpus, so a third-party reader can implement them. `q --help` lists every table and view with its columns.
 
@@ -579,7 +581,7 @@ You don't have to remember to run the audit yourself. `lint` reports `spec-drift
 
 Every repo keeps its own store, and one repo's queue doesn't care about another's...until it does. You can always express interdependencies as `project_name#task_id`.
 
-With a lightweight [portfolio](docs/portfolios.md) (it's just a tiny git repo holding a `repos.toml`), meshwork can span locally cloned git repos. It can prioritize what work is ready across all of them, tracing blocking interdependencies. And you can query all your projects' tasks together with one SQL statement, views included. `portfolio stats` and `portfolio search` run the report and the text search over every store the same way. The portfolio reads local checkouts only and never clones.
+With a lightweight [portfolio](docs/portfolios.md) (it's just a tiny git repo holding a `repos.toml`), meshwork can span locally cloned git repos. It can prioritize what work is ready across all of them, tracing blocking interdependencies. And you can query all your projects' tasks together with one SQL statement, views included. `portfolio stats` and `portfolio search` run the report and the text search over every store the same way. `portfolio strand` traces one task tree across them, starting from a root task or a label. The portfolio reads local checkouts only and never clones.
 
 ### that generates its own work
 
@@ -596,6 +598,7 @@ sa-z1ecwc8
 this session: 6 filed, 1 closed
 $ meshwork dep add sa-38wd6se --needs sa-z1ecwc8
 sa-38wd6se --needs sa-z1ecwc8 added (now: [sa-nmvpyqr, sa-z1ecwc8])
+sa-38wd6se now waits on an ask to governor, filed today — it is held out of ready until sa-z1ecwc8 is done; if the work can run now, relates is the edge: `dep rm sa-38wd6se sa-z1ecwc8`, then `set sa-38wd6se --relates sa-z1ecwc8`
 $ meshwork ready
 sa-jt7zg9w  Write the spill postmortem
 asks out (1):
@@ -655,7 +658,7 @@ Both sides watched that happen and nobody sent a message. Each verify checks its
 - **Never stores your data outside your repo, never requires custom config.** meshwork is intended to be light, portable, easy to use, and setup-free. It doesn't rely on a bunch of dependencies or services being carefully maintained in a delicate ecosystem.
   - No databases, no LLMs, no API tokens. No git hooks. No hidden .caches of your data or your configuration. And that means no anxiety migrating to a different environment or adding collaborators. There are no moving parts to break.
   - The SessionStart Claude Code hook that injects `prime` ships with the plugin, not in your project's settings. The only thing meshwork writes outside your repos is a shared `~/.meshwork/versions/` cache of its binary releases.
-  - What it does keep per clone is a gitignored `docs/meshwork/.cache/` with the verify checks you've approved, a tally of what each session filed and closed, and a bookmark for `prime`. None of it is your tasks, and none of it needs to come with you. Lose it and the worst that happens is re-approving a verification.
+  - What it does keep per clone is a gitignored `docs/meshwork/.cache/` with the verify checks you've approved, your local list of remote runner boxes, a tally of what each session filed and closed, and a bookmark for `prime`. None of it is your tasks, and none of it needs to come with you. Lose it and the worst that happens is re-approving a verification or listing your boxes again.
 - **Zero network required.** A one-way, append-only GitHub mirror (issues created, comments appended, nothing ever edited or closed remotely) is planned at some point.
 - **`verify:` is untrusted input.** Anything arriving by merge or hand-edit doesn't shell out until the checkout's operator approves the exact text (`close --approve`; `MESHWORK_TRUST=1` for checkouts reviewed before the runner touched them).
 - **The CLI surface is frozen.** Anything not in the design doc's verb table is a non-goal, enforced by a test that diffs `--help` against the spec. Feature ideas default to the rejection list so this doesn't turn into Jira.
