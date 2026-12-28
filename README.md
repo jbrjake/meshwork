@@ -539,7 +539,7 @@ sa-bbds8pt | 1 | 1
 (2 rows)
 ```
 
-`unlock` is how many live tasks wait on that one task, directly or indirectly, across your portfolio of projects. It's also what prime's `unlocks most` reads.
+A plain `meshwork q`'s `unlock` column is how many live tasks wait on that one task, directly or indirectly. `meshwork portfolio q` counts it across your portfolio of projects. That's also what prime's `unlocks most` works off of.
 
 `stats` renders the whole layer as a report: the weekly flow, a close-hazard table saying what fraction of tasks survive each day unclosed, spans by state, the lanes of connected work, and the ten tasks the rest of the store points at most. `prime`'s weather is the same numbers boiled down to a handful of lines. The views are specified in [FORMAT.md](FORMAT.md) next to the file format and pinned by a conformance corpus, so a third-party reader can implement them. `q --help` lists every table and view with its columns.
 
